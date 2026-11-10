@@ -16,10 +16,15 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.shortcuts import redirect
 import debug_toolbar
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('accounts/', include('allauth.urls')),
     path('dashboard/', include('dashboard.urls')),
+    path('', lambda request: redirect('login', permanent=False)),
+    path('login/', lambda request: redirect('login', permanent=False)),
+    path('logout/', lambda request: redirect('login', permanent=False)),
     path('__debug__/', include('debug_toolbar.urls')),
 ]

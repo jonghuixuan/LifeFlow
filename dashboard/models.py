@@ -1,82 +1,219 @@
+import datetime
 from django.db import models
+from django.contrib.auth.models import User
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+from django.utils import timezone
 
-class Tag(models.Model):
-    name = models.CharField(max_length=50, unique=True, verbose_name="Tag Name")
+
+# ==========================================
+# MODULE 1: Smart Expense & Budget Management
+# ==========================================
+class Transaction(models.Model):
+    TRANSACTION_TYPES = [
+        ('INCOME', 'Income'),
+        ('EXPENSE', 'Expense'),
+    ]
+
+    CATEGORY_CHOICES = [
+        ('FOOD', 'Food & Dining'),
+        ('ACADEMIC', 'Academic & Books'),
+        ('ENTERTAINMENT', 'Entertainment'),
+        ('TRANSPORT', 'Transport'),
+        ('HEALTH', 'Health & Fitness'),
+        ('UTILITIES', 'Utilities & Bills'),
+        ('OTHER', 'Other'),
+    ]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='transactions')
+    title = models.CharField(max_length=200)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    transaction_type = models.CharField(max_length=10, choices=TRANSACTION_TYPES, default='EXPENSE')
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='OTHER')
+    date = models.DateField(default=timezone.now)
+    receipt_image = models.ImageField(upload_to='receipts/', blank=True, null=True)
+    notes = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-date', '-created_at']
 
     def __str__(self):
-        return self.name
+        return f"{self.user.username} - {self.title} ({self.amount})"
 
+
+# ==========================================
+# MODULE 2: Physical Health & Fitness Tracking
+# ==========================================
+class FitnessLog(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='fitness_logs')
+    activity_name = models.CharField(max_length=100)  # e.g., Running, Gym, Swimming
+    duration_minutes = models.PositiveIntegerField()
+    calories_burned = models.PositiveIntegerField(default=0)
+    date = models.DateField(default=timezone.now)
+
+    def __str__(self):
+        return f"{self.user.username} - {self.activity_name} ({self.duration_minutes} mins)"
+
+
+class HealthMetric(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='health_metrics')
+    date = models.DateField(default=timezone.now)
+    weight_kg = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    water_intake_ml = models.PositiveIntegerField(default=0)  # Total ml for the day
+    target_weight_kg = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    target_water_ml = models.PositiveIntegerField(default=2000)
+
+    class Meta:
+        unique_together = ['user', 'date']
+
+    def __str__(self):
+        return f"{self.user.username} - Health ({self.date})"
+
+
+# ==========================================
+# MODULE 3: Task & Academic Goal Management
+# ==========================================
 class Task(models.Model):
-    title = models.CharField(max_length=200, verbose_name="Task Title")
-    description = models.TextField(blank=True, verbose_name="Description")
-    due_date = models.DateField(verbose_name="Due Date")
-    is_completed = models.BooleanField(default=False, verbose_name="Is Completed")
+    STATUS_CHOICES = [
+        ('TODO', 'To-Do'),
+        ('IN_PROGRESS', 'In Progress'),
+        ('DONE', 'Done'),
+    ]
+
+    PRIORITY_CHOICES = [
+        ('LOW', 'Low'),
+        ('MEDIUM', 'Medium'),
+        ('HIGH', 'High'),
+    ]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='tasks')
+    title = models.CharField(max_length=200)
+    subject = models.CharField(max_length=100, blank=True, null=True)  # e.g., Math, CS
+    deadline = models.DateTimeField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='TODO')
+    priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default='MEDIUM')
+    estimated_hours = models.DecimalField(max_digits=4, decimal_places=1, default=1.0)
+    total_focus_seconds = models.PositiveIntegerField(default=0)  # Recorded by Focus Timer
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['deadline', '-priority']
+
+    def __str__(self):
+        return f"{self.title} [{self.status}]"
+
+
+# ==========================================
+# MODULE 4: Mental Well-being & Mood Tracker
+# ==========================================
+class MoodEntry(models.Model):
+    MOOD_CHOICES = [
+        (1, 'Very Bad 😠'),
+        (2, 'Bad 🙁'),
+        (3, 'Neutral 😐'),
+        (4, 'Good 🙂'),
+        (5, 'Great 😊'),
+    ]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='mood_entries')
+    date = models.DateField(default=timezone.now)
+    mood_rating = models.IntegerField(choices=MOOD_CHOICES, default=3)
+    stress_level = models.IntegerField(default=5)  # 1 to 10 scale
+    journal_text = models.TextField(blank=True, null=True)
+    sentiment_score = models.FloatField(default=0.0)  # Calculated via NLP (TextBlob)
+
+    class Meta:
+        ordering = ['-date']
+
+    def __str__(self):
+        return f"{self.user.username} - Mood {self.mood_rating}/5 ({self.date})"
+
+
+# ==========================================
+# MODULE 5: Habit Building & Streak Tracker
+# ==========================================
+class Habit(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='habits')
+    name = models.CharField(max_length=150)  # e.g., Read 20 Mins
+    target_days_per_week = models.PositiveIntegerField(default=7)
+    current_streak = models.PositiveIntegerField(default=0)
+    longest_streak = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return self.title
+        return f"{self.name} (Streak: 🔥 {self.current_streak})"
 
-class Habit(models.Model):
-    name = models.CharField(max_length=100, unique=True, verbose_name="Habit Name")
-    target_days = models.IntegerField(default=21, verbose_name="Target Days")
-    current_streak = models.IntegerField(default=0, verbose_name="Current Streak")
-    created_at = models.DateField(auto_now_add=True)
+
+class HabitLog(models.Model):
+    habit = models.ForeignKey(Habit, on_delete=models.CASCADE, related_name='logs')
+    date = models.DateField(default=timezone.now)
+    completed = models.BooleanField(default=True)
+
+    class Meta:
+        unique_together = ['habit', 'date']
 
     def __str__(self):
-        return self.name
+        return f"{self.habit.name} - {self.date}"
 
-class Transaction(models.Model):
-    TRANSACTION_TYPES = [
-        ('income', 'Income'),
-        ('expense', 'Expense'),
+
+# --- Django Signal for Automated Streak Calculation ---
+@receiver(post_save, sender=HabitLog)
+def update_habit_streak(sender, instance, created, **kwargs):
+    if created and instance.completed:
+        habit = instance.habit
+        today = timezone.now().date()
+        logs = habit.logs.filter(completed=True).values_list('date', flat=True).order_by('-date')
+
+        # Recalculate consecutive streak
+        streak = 0
+        check_date = today
+        for log_date in logs:
+            if log_date == check_date:
+                streak += 1
+                check_date -= datetime.timedelta(days=1)
+            elif log_date < check_date:
+                break
+
+        habit.current_streak = streak
+        if streak > habit.longest_streak:
+            habit.longest_streak = streak
+        habit.save()
+
+
+# ==========================================
+# MODULE 6: Subscription & Recurring Payments
+# ==========================================
+class Subscription(models.Model):
+    BILLING_CYCLES = [
+        ('MONTHLY', 'Monthly'),
+        ('YEARLY', 'Yearly'),
     ]
-    title = models.CharField(max_length=200, verbose_name="Transaction Title")
-    amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Amount")
-    transaction_type = models.CharField(max_length=10, choices=TRANSACTION_TYPES, verbose_name="Transaction Type")
-    date = models.DateField(verbose_name="Date")
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='subscriptions')
+    service_name = models.CharField(max_length=100)  # e.g., Netflix, Spotify
+    cost = models.DecimalField(max_digits=8, decimal_places=2)
+    billing_cycle = models.CharField(max_length=10, choices=BILLING_CYCLES, default='MONTHLY')
+    next_billing_date = models.DateField()
+    payment_method = models.CharField(max_length=50, blank=True, null=True)  # e.g., Visa **** 1234
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['next_billing_date']
+
+    @property
+    def is_expiring_soon(self):
+        """Returns True if billing date is within 3 days."""
+        today = timezone.now().date()
+        days_left = (self.next_billing_date - today).days
+        return 0 <= days_left <= 3
+
+    @property
+    def annual_cost(self):
+        """Converts monthly fees to annual cost."""
+        if self.billing_cycle == 'MONTHLY':
+            return self.cost * 12
+        return self.cost
 
     def __str__(self):
-        return f"{self.title} ({self.amount})"
-
-class WishList(models.Model):
-    CATEGORY_CHOICES = [
-        ('MOVIES', 'Movies'),
-        ('BOOKS', 'Books'),
-    ]
-
-    STATUS_CHOICES = [
-        ('WANT', 'Want to Read/Watch'),
-        ('IN_PROGRESS', 'In Progress'),
-        ('DONE', 'Completed'),
-    ]
-
-    title = models.CharField(max_length=200, verbose_name="Wish List Item")
-    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, verbose_name="Category")
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='WANT', verbose_name="Status")
-    
-    def __str__(self):
-        return self.title
-
-class Diary(models.Model):
-    title = models.CharField(max_length=200, verbose_name="Diary Title")
-    content = models.TextField(verbose_name="Content")
-    mood = models.CharField(max_length=50, verbose_name="Mood")
-    date = models.DateField(auto_now_add=True, verbose_name="Date")
-
-    def __str__(self):
-        return self.title
-
-class Milestone(models.Model):
-    title = models.CharField(max_length=200, verbose_name="Milestone Title")
-    target_date = models.DateField(verbose_name="Target Date")
-
-    def __str__(self):
-        return self.title
-
-class Bookmark(models.Model):
-    title = models.CharField(max_length=200, verbose_name="Bookmark Title")
-    url = models.URLField(verbose_name="URL")
-    remark = models.TextField(blank=True, verbose_name="Remark")
-
-    def __str__(self):
-        return self.title
+        return f"{self.service_name} - RM{self.cost} ({self.billing_cycle})"
