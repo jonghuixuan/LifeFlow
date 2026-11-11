@@ -1,7 +1,6 @@
-{% load static %}
-{% load socialaccount %}
+{% load static %} {% load socialaccount %}
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -18,6 +17,38 @@
     />
 
     <style>
+      :root {
+        /* Light Theme Variables (Default) */
+        --bg-main: #f8fafc;
+        --panel-bg: #ffffff;
+        --text-main: #0f172a;
+        --text-sub: #64748b;
+        --input-bg: #f1f5f9;
+        --input-border: #cbd5e1;
+        --input-focus-bg: #ffffff;
+        --input-text: #0f172a;
+        --divider-line: #e2e8f0;
+        --social-btn-bg: #ffffff;
+        --social-btn-border: #cbd5e1;
+        --social-btn-text: #0f172a;
+      }
+
+      [data-theme="dark"] {
+        /* Dark Theme Variables */
+        --bg-main: #212429;
+        --panel-bg: #25282e;
+        --text-main: #ffffff;
+        --text-sub: #94a3b8;
+        --input-bg: #1e2126;
+        --input-border: #333842;
+        --input-focus-bg: #1a1d22;
+        --input-text: #ffffff;
+        --divider-line: #333842;
+        --social-btn-bg: #ffffff;
+        --social-btn-border: #333842;
+        --social-btn-text: #212429;
+      }
+
       * {
         margin: 0;
         padding: 0;
@@ -25,21 +56,26 @@
         font-family:
           -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
           Arial, sans-serif;
+        transition:
+          background-color 0.3s ease,
+          color 0.3s ease,
+          border-color 0.3s ease,
+          box-shadow 0.3s ease;
       }
 
       html,
       body {
         height: 100vh;
-        overflow: hidden; /* Prevents whole-page scrolling */
-        background-color: #212429;
-        color: #ffffff;
+        overflow: hidden;
+        background-color: var(--bg-main);
+        color: var(--text-main);
       }
 
       .auth-container {
         height: 100vh;
       }
 
-      /* Left Hero / Branding Panel */
+      /* Left Hero Panel */
       .brand-panel {
         background: url("{% static 'dashboard/images/login_signup.jpeg' %}")
           center/cover no-repeat;
@@ -48,13 +84,37 @@
 
       /* Right Form Panel */
       .form-panel {
-        background-color: #25282e;
+        background-color: var(--panel-bg);
         height: 100vh;
         display: flex;
         flex-direction: column;
         justify-content: center;
         align-items: center;
         padding: 1.5rem;
+        position: relative;
+      }
+
+      /* Theme Toggle Switch Button */
+      .theme-toggle-btn {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: var(--input-bg);
+        border: 1px solid var(--input-border);
+        color: var(--text-main);
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 10;
+        font-size: 1.1rem;
+      }
+
+      .theme-toggle-btn:hover {
+        transform: scale(1.08);
       }
 
       .form-wrapper {
@@ -66,15 +126,15 @@
         font-size: 1.85rem;
         font-weight: 700;
         margin-bottom: 0.25rem;
+        color: var(--text-main);
       }
 
       .form-header p {
-        color: #94a3b8;
+        color: var(--text-sub);
         font-size: 0.88rem;
         margin-bottom: 1.25rem;
       }
 
-      /* Compact Custom Inputs */
       .custom-input-group {
         position: relative;
         margin-bottom: 0.85rem;
@@ -85,31 +145,30 @@
         left: 16px;
         top: 50%;
         transform: translateY(-50%);
-        color: #94a3b8;
+        color: var(--text-sub);
         font-size: 1rem;
         z-index: 5;
       }
 
       .custom-input {
         width: 100%;
-        background-color: #1e2126;
-        border: 1px solid #333842;
+        background-color: var(--input-bg);
+        border: 1px solid var(--input-border);
         border-radius: 20px;
         padding: 10px 42px 10px 44px;
-        color: #ffffff;
+        color: var(--input-text);
         font-size: 0.9rem;
-        transition: all 0.2s ease;
       }
 
       .custom-input:focus {
         outline: none;
         border-color: #3b82f6;
-        background-color: #1a1d22;
+        background-color: var(--input-focus-bg);
         box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
       }
 
       .custom-input::placeholder {
-        color: #64748b;
+        color: var(--text-sub);
       }
 
       .toggle-password {
@@ -117,17 +176,16 @@
         right: 16px;
         top: 50%;
         transform: translateY(-50%);
-        color: #64748b;
+        color: var(--text-sub);
         cursor: pointer;
         z-index: 5;
         font-size: 0.9rem;
       }
 
       .toggle-password:hover {
-        color: #94a3b8;
+        color: var(--text-main);
       }
 
-      /* Primary Action Button */
       .btn-blue {
         width: 100%;
         background-color: #3b82f6;
@@ -138,20 +196,18 @@
         font-weight: 600;
         font-size: 0.95rem;
         margin-top: 0.25rem;
-        transition: background-color 0.2s ease;
       }
 
       .btn-blue:hover {
         background-color: #2563eb;
       }
 
-      /* Divider */
       .divider-container {
         display: flex;
         align-items: center;
         text-align: center;
         margin: 1rem 0;
-        color: #64748b;
+        color: var(--text-sub);
         font-size: 0.8rem;
       }
 
@@ -159,54 +215,37 @@
       .divider-container::after {
         content: "";
         flex: 1;
-        border-bottom: 1px solid #333842;
+        border-bottom: 1px solid var(--divider-line);
       }
 
       .divider-container span {
         padding: 0 10px;
       }
 
-      /* Social Icon Buttons */
-      .social-group {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 1.25rem;
-      }
-
       .social-btn {
-        flex: 1;
         height: 42px;
-        background-color: #ffffff;
+        background-color: var(--social-btn-bg);
         border-radius: 10px;
         display: flex;
         justify-content: center;
         align-items: center;
         cursor: pointer;
         text-decoration: none;
-        transition:
-          transform 0.15s ease,
-          box-shadow 0.15s ease;
       }
 
       .social-btn:hover {
         transform: translateY(-2px);
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
       }
 
-      .social-btn i {
-        font-size: 1.15rem;
-      }
-
-      /* Footer Link */
       .auth-footer {
         text-align: center;
-        color: #94a3b8;
+        color: var(--text-sub);
         font-size: 0.85rem;
       }
 
       .auth-footer a {
-        color: #ffffff;
+        color: #3b82f6;
         font-weight: 600;
         text-decoration: none;
         margin-left: 4px;
@@ -215,8 +254,14 @@
       .auth-footer a:hover {
         text-decoration: underline;
       }
+
+      .alert-fade-out {
+        opacity: 0;
+        transition: opacity 0.5s ease;
+      }
     </style>
   </head>
+
   <body>
     <div class="container-fluid p-0">
       <div class="row g-0 auth-container">
@@ -225,6 +270,16 @@
 
         <!-- Right Form Panel -->
         <div class="col-lg-6 form-panel">
+          <!-- Theme Toggle Button -->
+          <button
+            type="button"
+            class="theme-toggle-btn"
+            id="themeToggleBtn"
+            title="Toggle Light/Dark Theme"
+          >
+            <i class="fa-solid fa-moon" id="themeIcon"></i>
+          </button>
+
           <div class="form-wrapper">
             <!-- Messages -->
             {% if messages %} {% for message in messages %}
@@ -250,7 +305,11 @@
                 <p>Your personal life dashboard awaits.</p>
               </div>
 
-              <form method="POST" action="{% url 'login' %}">
+              <form
+                method="POST"
+                action="{% url 'login_view' %}"
+                autocomplete="off"
+              >
                 {% csrf_token %}
                 <input type="hidden" name="action" value="login" />
 
@@ -260,7 +319,8 @@
                     type="text"
                     name="email"
                     class="custom-input"
-                    placeholder="Email address"
+                    placeholder="Email address or username"
+                    autocomplete="off"
                     required
                   />
                 </div>
@@ -273,6 +333,7 @@
                     id="loginPassword"
                     class="custom-input"
                     placeholder="Password"
+                    autocomplete="new-password"
                     required
                   />
                   <i
@@ -281,21 +342,30 @@
                   ></i>
                 </div>
 
-                <button type="submit" class="btn-blue">Sign In</button>
+                <button type="submit" id="signInBtn" class="btn-blue">
+                  Sign In
+                </button>
               </form>
 
               <div class="divider-container">
                 <span>or continue with</span>
               </div>
 
-              <div class="social-group">
-                <div class="social-btn">
-                  <i class="fa-brands fa-apple text-dark"></i>
-                </div>
-                
-                <!-- Google Login Button -->
-                <a href="{% provider_login_url 'google' %}" class="social-btn">
-                  <svg width="20" height="20" viewBox="0 0 48 48">
+              <!-- Google Login Button -->
+              <div class="d-flex justify-content-center mb-4">
+                <a
+                  href="{% provider_login_url 'google' %}"
+                  class="social-btn"
+                  onclick="
+                    this.style.pointerEvents = 'none';
+                    this.style.opacity = '0.6';
+                  "
+                  style="
+                    width: 100%;
+                    border: 1px solid var(--social-btn-border);
+                  "
+                >
+                  <svg width="20" height="20" viewBox="0 0 48 48" class="me-2">
                     <path
                       fill="#FFC107"
                       d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
@@ -313,11 +383,15 @@
                       d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
                     />
                   </svg>
+                  <span
+                    style="
+                      color: var(--social-btn-text);
+                      font-weight: 600;
+                      font-size: 0.9rem;
+                    "
+                    >Google</span
+                  >
                 </a>
-
-                <div class="social-btn">
-                  <i class="fa-regular fa-envelope text-dark"></i>
-                </div>
               </div>
 
               <div class="auth-footer">
@@ -335,7 +409,11 @@
                 <p>Join LifeFlow to start tracking your life.</p>
               </div>
 
-              <form method="POST" action="{% url 'login' %}">
+              <form
+                method="POST"
+                action="{% url 'login_view' %}"
+                autocomplete="off"
+              >
                 {% csrf_token %}
                 <input type="hidden" name="action" value="register" />
 
@@ -346,6 +424,7 @@
                     name="username"
                     class="custom-input"
                     placeholder="Username"
+                    autocomplete="off"
                     required
                   />
                 </div>
@@ -357,6 +436,7 @@
                     name="email"
                     class="custom-input"
                     placeholder="Email address"
+                    autocomplete="off"
                     required
                   />
                 </div>
@@ -369,6 +449,7 @@
                     id="registerPassword"
                     class="custom-input"
                     placeholder="Password"
+                    autocomplete="new-password"
                     required
                   />
                   <i
@@ -377,21 +458,30 @@
                   ></i>
                 </div>
 
-                <button type="submit" class="btn-blue">Sign Up</button>
+                <button type="submit" id="signUpBtn" class="btn-blue">
+                  Sign Up
+                </button>
               </form>
 
               <div class="divider-container">
                 <span>or continue with</span>
               </div>
 
-              <div class="social-group">
-                <div class="social-btn">
-                  <i class="fa-brands fa-apple text-dark"></i>
-                </div>
-
-                <!-- Google Login Button -->
-                <a href="{% provider_login_url 'google' %}" class="social-btn">
-                  <svg width="20" height="20" viewBox="0 0 48 48">
+              <!-- Google Login Button -->
+              <div class="d-flex justify-content-center mb-4">
+                <a
+                  href="{% provider_login_url 'google' %}"
+                  class="social-btn"
+                  onclick="
+                    this.style.pointerEvents = 'none';
+                    this.style.opacity = '0.6';
+                  "
+                  style="
+                    width: 100%;
+                    border: 1px solid var(--social-btn-border);
+                  "
+                >
+                  <svg width="20" height="20" viewBox="0 0 48 48" class="me-2">
                     <path
                       fill="#FFC107"
                       d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
@@ -409,11 +499,15 @@
                       d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
                     />
                   </svg>
+                  <span
+                    style="
+                      color: var(--social-btn-text);
+                      font-weight: 600;
+                      font-size: 0.9rem;
+                    "
+                    >Google</span
+                  >
                 </a>
-
-                <div class="social-btn">
-                  <i class="fa-regular fa-envelope text-dark"></i>
-                </div>
               </div>
 
               <div class="auth-footer">
@@ -432,6 +526,45 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>
+      // Handle browser Back/Forward cache navigation (bfcache)
+      window.addEventListener("pageshow", function (event) {
+        // If loaded from back-forward cache or page re-accessed
+        if (
+          event.persisted ||
+          (window.performance && window.performance.navigation.type === 2)
+        ) {
+          // 1. Reset forms to clear pre-filled credentials
+          const signInForm = document.querySelector("#signInContainer form");
+          const signUpForm = document.querySelector("#signUpContainer form");
+          if (signInForm) signInForm.reset();
+          if (signUpForm) signUpForm.reset();
+
+          // 2. Restore Sign In button state
+          const signInBtn = document.getElementById("signInBtn");
+          if (signInBtn) {
+            signInBtn.disabled = false;
+            signInBtn.style.opacity = "1";
+            signInBtn.style.cursor = "pointer";
+            signInBtn.innerHTML = "Sign In";
+          }
+
+          // 3. Restore Sign Up button state
+          const signUpBtn = document.getElementById("signUpBtn");
+          if (signUpBtn) {
+            signUpBtn.disabled = false;
+            signUpBtn.style.opacity = "1";
+            signUpBtn.style.cursor = "pointer";
+            signUpBtn.innerHTML = "Sign Up";
+          }
+
+          // 4. Restore Google button state
+          document.querySelectorAll(".social-btn").forEach((btn) => {
+            btn.style.pointerEvents = "auto";
+            btn.style.opacity = "1";
+          });
+        }
+      });
+      
       function togglePasswordVisibility(inputId, icon) {
         const input = document.getElementById(inputId);
         if (input.type === "password") {
@@ -458,6 +591,91 @@
           signInContainer.style.display = "block";
         }
       }
+
+      // Theme Toggle Logic
+      document.addEventListener("DOMContentLoaded", function () {
+        // Check if an error message exists on page load
+        const alertMsg = document.querySelector(".alert");
+        if (alertMsg) {
+          const text = alertMsg.innerText.toLowerCase();
+
+          // Auto-switch to Sign Up if registration error occurs
+          if (
+            text.includes("username") ||
+            text.includes("taken") ||
+            text.includes("registered") ||
+            text.includes("email already")
+          ) {
+            document.getElementById("signInContainer").style.display = "none";
+            document.getElementById("signUpContainer").style.display = "block";
+          }
+
+          // Fade out and remove the alert banner after 4000ms (4 seconds)
+          setTimeout(() => {
+            alertMsg.classList.add("alert-fade-out");
+            setTimeout(() => {
+              alertMsg.remove();
+            }, 500); // Wait for the 0.5s fade animation to finish before removing from DOM
+          }, 4000);
+        }
+        const themeToggleBtn = document.getElementById("themeToggleBtn");
+        const themeIcon = document.getElementById("themeIcon");
+        const htmlElement = document.documentElement;
+
+        // Load saved theme from localStorage (Default to light)
+        const savedTheme = localStorage.getItem("lifeflow-theme") || "light";
+        htmlElement.setAttribute("data-theme", savedTheme);
+        updateThemeIcon(savedTheme);
+
+        themeToggleBtn.addEventListener("click", function () {
+          const currentTheme = htmlElement.getAttribute("data-theme");
+          const newTheme = currentTheme === "light" ? "dark" : "light";
+
+          htmlElement.setAttribute("data-theme", newTheme);
+          localStorage.setItem("lifeflow-theme", newTheme);
+          updateThemeIcon(newTheme);
+        });
+
+        function updateThemeIcon(theme) {
+          if (theme === "dark") {
+            themeIcon.classList.remove("fa-moon");
+            themeIcon.classList.add("fa-sun");
+          } else {
+            themeIcon.classList.remove("fa-sun");
+            themeIcon.classList.add("fa-moon");
+          }
+        }
+
+        // Button Loading States on Form Submit
+        const signInForm = document.querySelector("#signInContainer form");
+        const signUpForm = document.querySelector("#signUpContainer form");
+
+        if (signInForm) {
+          signInForm.addEventListener("submit", function () {
+            const btn = document.getElementById("signInBtn");
+            if (btn) {
+              btn.disabled = true;
+              btn.style.opacity = "0.7";
+              btn.style.cursor = "not-allowed";
+              btn.innerHTML =
+                '<i class="fas fa-spinner fa-spin me-2"></i>Signing In...';
+            }
+          });
+        }
+
+        if (signUpForm) {
+          signUpForm.addEventListener("submit", function () {
+            const btn = document.getElementById("signUpBtn");
+            if (btn) {
+              btn.disabled = true;
+              btn.style.opacity = "0.7";
+              btn.style.cursor = "not-allowed";
+              btn.innerHTML =
+                '<i class="fas fa-spinner fa-spin me-2"></i>Creating Account...';
+            }
+          });
+        }
+      });
     </script>
   </body>
 </html>

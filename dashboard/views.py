@@ -9,46 +9,79 @@ from .forms import TaskForm
 # ==========================================
 # AUTHENTICATION VIEWS
 # ==========================================
+from django.shortcuts import render, redirect
+from django.contrib import messages
+from django.contrib.auth import authenticate, login
+from django.contrib.auth.models import User
+from allauth.socialaccount.models import SocialAccount
+
 def login_view(request):
     if request.user.is_authenticated:
         return redirect('dashboard_home')
-        
+
     if request.method == 'POST':
         action = request.POST.get('action')
-        
+
         # Handle Sign In
         if action == 'login':
-            username_or_email = request.POST.get('email')
+            raw_input = request.POST.get('email', '').strip()
             password = request.POST.get('password')
-            
-            user = authenticate(request, username=username_or_email, password=password)
-            if user is None:
-                try:
-                    user_obj = User.objects.get(email=username_or_email)
-                    user = authenticate(request, username=user_obj.username, password=password)
-                except User.DoesNotExist:
-                    user = None
-                    
-            if user is not None:
-                login(request, user)
-                return redirect('dashboard_home')
-            else:
-                messages.error(request, 'Invalid email/username or password.')
-                
+
+            # 1. Search by BOTH email AND username simultaneously
+            user_obj = User.objects.filter(email__iexact=raw_input).first() or \
+                       User.objects.filter(username__iexact=raw_input).first()
+
+            if user_obj:
+                # 2. Check if linked to Google OR missing a usable password
+                is_google = SocialAccount.objects.filter(user=user_obj, provider='google').exists()
+                has_no_pass = not user_obj.has_usable_password()
+
+                if is_google or has_no_pass:
+                    messages.error(
+                        request, 
+                        "This account was created with Google. Please click 'Continue with Google' to sign in."
+                    )
+                    return render(request, 'dashboard/auth.html')
+
+                # 3. Standard local user login check
+                user = authenticate(request, username=user_obj.username, password=password)
+                if user is not None:
+                    login(request, user)
+                    return redirect('dashboard_home')
+
+            # Fallback error for invalid inputs
+            messages.error(request, 'Invalid email/username or password.')
+            return render(request, 'dashboard/auth.html')
+
         # Handle Sign Up
         elif action == 'register':
-            username = request.POST.get('username')
-            email = request.POST.get('email')
+            username = request.POST.get('username', '').strip()
+            email = request.POST.get('email', '').strip()
             password = request.POST.get('password')
-            
-            if User.objects.filter(username=username).exists():
+
+            if User.objects.filter(username__iexact=username).exists():
                 messages.error(request, 'Username already taken.')
-            elif User.objects.filter(email=email).exists():
-                messages.error(request, 'Email already registered.')
             else:
-                user = User.objects.create_user(username=username, email=email, password=password)
-                login(request, user)
-                return redirect('dashboard_home')
+                existing_email_user = User.objects.filter(email__iexact=email).first()
+                if existing_email_user:
+                    is_google = SocialAccount.objects.filter(user=existing_email_user, provider='google').exists()
+                    
+                    if is_google or not existing_email_user.has_usable_password():
+                        messages.error(
+                            request, 
+                            "An account with this email exists via Google. Please sign in with Google."
+                        )
+                    else:
+                        messages.error(request, 'Email already registered.')
+                else:
+                    # Create user and assign backend explicitly for allauth compatibility
+                    user = User.objects.create_user(username=username, email=email, password=password)
+                    user.backend = 'django.contrib.auth.backends.ModelBackend'
+                    
+                    login(request, user)
+                    return redirect('dashboard_home')
+
+            return render(request, 'dashboard/auth.html')
 
     return render(request, 'dashboard/auth.html')
 

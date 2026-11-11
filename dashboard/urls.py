@@ -4,8 +4,8 @@ from . import views
 urlpatterns = [
     # Main Dashboard & Authentication Routes
     path('', views.dashboard_home, name='dashboard_home'),
-    path('login/', views.login_view, name='login'),
-    path('logout/', views.logout_view, name='logout'),
+    path('login/', views.login_view, name='login_view'),
+    path('logout/', views.logout_view, name='logout_view'),
     
     # Module 3: Task Management CRUD Routes
     path('tasks/', views.task_list, name='task_list'),
