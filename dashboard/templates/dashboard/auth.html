@@ -1,681 +1,611 @@
-{% load static %} {% load socialaccount %}
-<!doctype html>
-<html lang="en" data-theme="light">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LifeFlow - Welcome</title>
-    <!-- Bootstrap 5 CSS -->
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <!-- FontAwesome Icons -->
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
+{% extends 'dashboard/base.html' %}
+{% load static %}
+{% load socialaccount %}
 
-    <style>
-      :root {
-        /* Light Theme Variables (Default) */
-        --bg-main: #f8fafc;
-        --panel-bg: #ffffff;
-        --text-main: #0f172a;
-        --text-sub: #64748b;
-        --input-bg: #f1f5f9;
-        --input-border: #cbd5e1;
-        --input-focus-bg: #ffffff;
-        --input-text: #0f172a;
-        --divider-line: #e2e8f0;
-        --social-btn-bg: #ffffff;
-        --social-btn-border: #cbd5e1;
-        --social-btn-text: #0f172a;
-      }
+{% block title %}LifeFlow — Welcome{% endblock %}
 
-      [data-theme="dark"] {
-        /* Dark Theme Variables */
-        --bg-main: #212429;
-        --panel-bg: #25282e;
-        --text-main: #ffffff;
-        --text-sub: #94a3b8;
-        --input-bg: #1e2126;
-        --input-border: #333842;
-        --input-focus-bg: #1a1d22;
-        --input-text: #ffffff;
-        --divider-line: #333842;
-        --social-btn-bg: #ffffff;
-        --social-btn-border: #333842;
-        --social-btn-text: #212429;
-      }
+{% block extra_css %}
+<style>
+  *,
+  *::before,
+  *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-        font-family:
-          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
-          Arial, sans-serif;
-        transition:
-          background-color 0.3s ease,
-          color 0.3s ease,
-          border-color 0.3s ease,
-          box-shadow 0.3s ease;
-      }
+  .auth-container {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
 
-      html,
-      body {
-        height: 100vh;
-        overflow: hidden;
-        background-color: var(--bg-main);
-        color: var(--text-main);
-      }
+  /* Left Hero Panel */
+  .brand-panel {
+    background: url("{% static 'dashboard/images/login_signup.jpeg' %}")
+      center/cover no-repeat;
+    min-height: 100vh;
+    position: relative;
+  }
 
-      .auth-container {
-        height: 100vh;
-      }
+  /* Right Form Panel (Clean Flat Split Section) */
+  .form-panel {
+    background-color: var(--bg-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 2rem 1.5rem;
+    position: relative;
+    transition: background-color 0.3s ease;
+  }
 
-      /* Left Hero Panel */
-      .brand-panel {
-        background: url("{% static 'dashboard/images/login_signup.jpeg' %}")
-          center/cover no-repeat;
-        height: 100vh;
-      }
+  /* Top-Right Glass Theme Toggle Button */
+  .theme-toggle-btn {
+    position: fixed;
+    top: 22px;
+    right: 28px;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border-radius: 50%;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 20;
+    font-size: 1.05rem;
+  }
 
-      /* Right Form Panel */
-      .form-panel {
-        background-color: var(--panel-bg);
-        height: 100vh;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        padding: 1.5rem;
-        position: relative;
-      }
+  .theme-toggle-btn:hover {
+    transform: scale(1.06);
+  }
 
-      /* Theme Toggle Switch Button */
-      .theme-toggle-btn {
-        position: absolute;
-        top: 20px;
-        right: 20px;
-        background: var(--input-bg);
-        border: 1px solid var(--input-border);
-        color: var(--text-main);
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        z-index: 10;
-        font-size: 1.1rem;
-      }
+  /* Borderless Centered Form Container */
+  .form-wrapper {
+    width: 100%;
+    max-width: 390px;
+  }
 
-      .theme-toggle-btn:hover {
-        transform: scale(1.08);
-      }
+  .form-header h2 {
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin-bottom: 0.3rem;
+    color: var(--text-main);
+  }
 
-      .form-wrapper {
-        width: 100%;
-        max-width: 380px;
-      }
+  .form-header p {
+    color: var(--text-sub);
+    font-size: 0.9rem;
+    font-weight: 400;
+    margin-bottom: 1.4rem;
+  }
 
-      .form-header h2 {
-        font-size: 1.85rem;
-        font-weight: 700;
-        margin-bottom: 0.25rem;
-        color: var(--text-main);
-      }
+  .custom-input-group {
+    position: relative;
+    margin-bottom: 0.95rem;
+  }
 
-      .form-header p {
-        color: var(--text-sub);
-        font-size: 0.88rem;
-        margin-bottom: 1.25rem;
-      }
+  .custom-input-group i.input-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-sub);
+    font-size: 0.95rem;
+    z-index: 5;
+  }
 
-      .custom-input-group {
-        position: relative;
-        margin-bottom: 0.85rem;
-      }
+  .custom-input {
+    width: 100%;
+    background-color: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 20px;
+    padding: 11px 42px 11px 44px;
+    color: var(--input-text);
+    font-size: 0.92rem;
+    transition: all 0.25s ease;
+  }
 
-      .custom-input-group i.input-icon {
-        position: absolute;
-        left: 16px;
-        top: 50%;
-        transform: translateY(-50%);
-        color: var(--text-sub);
-        font-size: 1rem;
-        z-index: 5;
-      }
+  .custom-input:focus {
+    outline: none;
+    border-color: #38bdf8;
+    background-color: var(--input-focus-bg);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+  }
 
-      .custom-input {
-        width: 100%;
-        background-color: var(--input-bg);
-        border: 1px solid var(--input-border);
-        border-radius: 20px;
-        padding: 10px 42px 10px 44px;
-        color: var(--input-text);
-        font-size: 0.9rem;
-      }
+  .custom-input::placeholder {
+    color: var(--text-sub);
+  }
 
-      .custom-input:focus {
-        outline: none;
-        border-color: #3b82f6;
-        background-color: var(--input-focus-bg);
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
-      }
+  .toggle-password {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-sub);
+    cursor: pointer;
+    z-index: 5;
+    font-size: 0.9rem;
+    transition: color 0.2s ease;
+  }
 
-      .custom-input::placeholder {
-        color: var(--text-sub);
-      }
+  .toggle-password:hover {
+    color: var(--text-main);
+  }
 
-      .toggle-password {
-        position: absolute;
-        right: 16px;
-        top: 50%;
-        transform: translateY(-50%);
-        color: var(--text-sub);
-        cursor: pointer;
-        z-index: 5;
-        font-size: 0.9rem;
-      }
+  .btn-blue {
+    width: 100%;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    border: none;
+    border-radius: 20px;
+    padding: 11px;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-top: 0.25rem;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
 
-      .toggle-password:hover {
-        color: var(--text-main);
-      }
+  .btn-blue:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.35);
+  }
 
-      .btn-blue {
-        width: 100%;
-        background-color: #3b82f6;
-        border: none;
-        border-radius: 20px;
-        padding: 11px;
-        color: #ffffff;
-        font-weight: 600;
-        font-size: 0.95rem;
-        margin-top: 0.25rem;
-      }
+  .divider-container {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin: 1.15rem 0;
+    color: var(--text-sub);
+    font-size: 0.82rem;
+  }
 
-      .btn-blue:hover {
-        background-color: #2563eb;
-      }
+  .divider-container::before,
+  .divider-container::after {
+    content: "";
+    flex: 1;
+    border-bottom: 1px solid var(--divider-line);
+  }
 
-      .divider-container {
-        display: flex;
-        align-items: center;
-        text-align: center;
-        margin: 1rem 0;
-        color: var(--text-sub);
-        font-size: 0.8rem;
-      }
+  .divider-container span {
+    padding: 0 12px;
+  }
 
-      .divider-container::before,
-      .divider-container::after {
-        content: "";
-        flex: 1;
-        border-bottom: 1px solid var(--divider-line);
-      }
+  .social-btn {
+    width: 100%;
+    height: 44px;
+    background-color: var(--social-btn-bg);
+    border: 1px solid var(--social-btn-border);
+    border-radius: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
 
-      .divider-container span {
-        padding: 0 10px;
-      }
+  .social-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+  }
 
-      .social-btn {
-        height: 42px;
-        background-color: var(--social-btn-bg);
-        border-radius: 10px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        cursor: pointer;
-        text-decoration: none;
-      }
+  .auth-footer {
+    text-align: center;
+    color: var(--text-sub);
+    font-size: 0.86rem;
+  }
 
-      .social-btn:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
-      }
+  .auth-footer a {
+    color: #38bdf8;
+    font-weight: 600;
+    text-decoration: none;
+    margin-left: 4px;
+  }
 
-      .auth-footer {
-        text-align: center;
-        color: var(--text-sub);
-        font-size: 0.85rem;
-      }
+  .auth-footer a:hover {
+    text-decoration: underline;
+  }
 
-      .auth-footer a {
-        color: #3b82f6;
-        font-weight: 600;
-        text-decoration: none;
-        margin-left: 4px;
-      }
+  .alert-fade-out {
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+</style>
+{% endblock %}
 
-      .auth-footer a:hover {
-        text-decoration: underline;
-      }
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="row g-0 auth-container">
+    <!-- Left Background Panel -->
+    <div class="col-lg-6 brand-panel d-none d-lg-block"></div>
 
-      .alert-fade-out {
-        opacity: 0;
-        transition: opacity 0.5s ease;
-      }
-    </style>
-  </head>
+    <!-- Right Form Panel -->
+    <div class="col-lg-6 form-panel">
+      <!-- Glass Theme Toggle Button -->
+      <button
+        type="button"
+        class="glass-pill-btn theme-toggle-btn"
+        id="themeToggleBtn"
+        title="Toggle Light/Dark Theme"
+      >
+        <i class="fa-solid fa-moon" id="themeIcon"></i>
+      </button>
 
-  <body>
-    <div class="container-fluid p-0">
-      <div class="row g-0 auth-container">
-        <!-- Left Background Panel -->
-        <div class="col-lg-6 brand-panel d-none d-lg-block"></div>
-
-        <!-- Right Form Panel -->
-        <div class="col-lg-6 form-panel">
-          <!-- Theme Toggle Button -->
-          <button
-            type="button"
-            class="theme-toggle-btn"
-            id="themeToggleBtn"
-            title="Toggle Light/Dark Theme"
+      <!-- Clean Centered Form Wrapper (No Card) -->
+      <div class="form-wrapper">
+        <!-- Messages -->
+        {% if messages %}
+          {% for message in messages %}
+          <div
+            class="alert alert-danger alert-dismissible fade show text-center py-1 mb-3"
+            role="alert"
+            style="border-radius: 12px; font-size: 0.82rem"
           >
-            <i class="fa-solid fa-moon" id="themeIcon"></i>
-          </button>
+            {{ message }}
+            <button
+              type="button"
+              class="btn-close py-1"
+              data-bs-dismiss="alert"
+              aria-label="Close"
+            ></button>
+          </div>
+          {% endfor %}
+        {% endif %}
 
-          <div class="form-wrapper">
-            <!-- Messages -->
-            {% if messages %} {% for message in messages %}
-            <div
-              class="alert alert-danger alert-dismissible fade show text-center py-1 mb-2"
-              role="alert"
-              style="border-radius: 10px; font-size: 0.8rem"
+        <!-- SIGN IN FORM -->
+        <div id="signInContainer">
+          <div class="form-header">
+            <h2>Welcome Back</h2>
+            <p>Your personal life dashboard awaits.</p>
+          </div>
+
+          <form
+            method="POST"
+            action="{% url 'login_view' %}"
+            autocomplete="off"
+          >
+            {% csrf_token %}
+            <input type="hidden" name="action" value="login" />
+
+            <div class="custom-input-group">
+              <i class="fa-regular fa-envelope input-icon"></i>
+              <input
+                type="text"
+                name="email"
+                class="custom-input"
+                placeholder="Email address or username"
+                autocomplete="off"
+                required
+              />
+            </div>
+
+            <div class="custom-input-group">
+              <i class="fa-solid fa-lock input-icon"></i>
+              <input
+                type="password"
+                name="password"
+                id="loginPassword"
+                class="custom-input"
+                placeholder="Password"
+                autocomplete="new-password"
+                required
+              />
+              <i
+                class="fa-regular fa-eye toggle-password"
+                onclick="togglePasswordVisibility('loginPassword', this)"
+              ></i>
+            </div>
+
+            <button type="submit" id="signInBtn" class="btn-blue">
+              Sign In
+            </button>
+          </form>
+
+          <div class="divider-container">
+            <span>or continue with</span>
+          </div>
+
+          <!-- Google Login Button -->
+          <div class="d-flex justify-content-center mb-3">
+            <a
+              href="{% provider_login_url 'google' %}"
+              class="social-btn"
+              onclick="
+                this.style.pointerEvents = 'none';
+                this.style.opacity = '0.6';
+              "
             >
-              {{ message }}
-              <button
-                type="button"
-                class="btn-close py-1"
-                data-bs-dismiss="alert"
-                aria-label="Close"
-              ></button>
-            </div>
-            {% endfor %} {% endif %}
-
-            <!-- SIGN IN FORM -->
-            <div id="signInContainer">
-              <div class="form-header">
-                <h2>Welcome Back</h2>
-                <p>Your personal life dashboard awaits.</p>
-              </div>
-
-              <form
-                method="POST"
-                action="{% url 'login_view' %}"
-                autocomplete="off"
+              <svg width="20" height="20" viewBox="0 0 48 48" class="me-2">
+                <path
+                  fill="#FFC107"
+                  d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
+                />
+                <path
+                  fill="#FF3D00"
+                  d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"
+                />
+                <path
+                  fill="#4CAF50"
+                  d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"
+                />
+                <path
+                  fill="#1976D2"
+                  d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
+                />
+              </svg>
+              <span
+                style="
+                  color: var(--social-btn-text);
+                  font-weight: 600;
+                  font-size: 0.9rem;
+                "
+                >Google</span
               >
-                {% csrf_token %}
-                <input type="hidden" name="action" value="login" />
+            </a>
+          </div>
 
-                <div class="custom-input-group">
-                  <i class="fa-regular fa-envelope input-icon"></i>
-                  <input
-                    type="text"
-                    name="email"
-                    class="custom-input"
-                    placeholder="Email address or username"
-                    autocomplete="off"
-                    required
-                  />
-                </div>
+          <div class="auth-footer">
+            Don’t have an account?
+            <a href="#" onclick="toggleAuthMode(event, 'signUp')">Sign Up</a>
+          </div>
+        </div>
 
-                <div class="custom-input-group">
-                  <i class="fa-solid fa-lock input-icon"></i>
-                  <input
-                    type="password"
-                    name="password"
-                    id="loginPassword"
-                    class="custom-input"
-                    placeholder="Password"
-                    autocomplete="new-password"
-                    required
-                  />
-                  <i
-                    class="fa-regular fa-eye toggle-password"
-                    onclick="togglePasswordVisibility('loginPassword', this)"
-                  ></i>
-                </div>
+        <!-- SIGN UP FORM -->
+        <div id="signUpContainer" style="display: none">
+          <div class="form-header">
+            <h2>Create Account</h2>
+            <p>Join LifeFlow to start tracking your life.</p>
+          </div>
 
-                <button type="submit" id="signInBtn" class="btn-blue">
-                  Sign In
-                </button>
-              </form>
+          <form
+            method="POST"
+            action="{% url 'login_view' %}"
+            autocomplete="off"
+          >
+            {% csrf_token %}
+            <input type="hidden" name="action" value="register" />
 
-              <div class="divider-container">
-                <span>or continue with</span>
-              </div>
-
-              <!-- Google Login Button -->
-              <div class="d-flex justify-content-center mb-4">
-                <a
-                  href="{% provider_login_url 'google' %}"
-                  class="social-btn"
-                  onclick="
-                    this.style.pointerEvents = 'none';
-                    this.style.opacity = '0.6';
-                  "
-                  style="
-                    width: 100%;
-                    border: 1px solid var(--social-btn-border);
-                  "
-                >
-                  <svg width="20" height="20" viewBox="0 0 48 48" class="me-2">
-                    <path
-                      fill="#FFC107"
-                      d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
-                    />
-                    <path
-                      fill="#FF3D00"
-                      d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"
-                    />
-                    <path
-                      fill="#4CAF50"
-                      d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"
-                    />
-                    <path
-                      fill="#1976D2"
-                      d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
-                    />
-                  </svg>
-                  <span
-                    style="
-                      color: var(--social-btn-text);
-                      font-weight: 600;
-                      font-size: 0.9rem;
-                    "
-                    >Google</span
-                  >
-                </a>
-              </div>
-
-              <div class="auth-footer">
-                Don’t have an account?
-                <a href="#" onclick="toggleAuthMode(event, 'signUp')"
-                  >Sign Up</a
-                >
-              </div>
-            </div>
-
-            <!-- SIGN UP FORM -->
-            <div id="signUpContainer" style="display: none">
-              <div class="form-header">
-                <h2>Create Account</h2>
-                <p>Join LifeFlow to start tracking your life.</p>
-              </div>
-
-              <form
-                method="POST"
-                action="{% url 'login_view' %}"
+            <div class="custom-input-group">
+              <i class="fa-regular fa-user input-icon"></i>
+              <input
+                type="text"
+                name="username"
+                class="custom-input"
+                placeholder="Username"
                 autocomplete="off"
-              >
-                {% csrf_token %}
-                <input type="hidden" name="action" value="register" />
-
-                <div class="custom-input-group">
-                  <i class="fa-regular fa-user input-icon"></i>
-                  <input
-                    type="text"
-                    name="username"
-                    class="custom-input"
-                    placeholder="Username"
-                    autocomplete="off"
-                    required
-                  />
-                </div>
-
-                <div class="custom-input-group">
-                  <i class="fa-regular fa-envelope input-icon"></i>
-                  <input
-                    type="email"
-                    name="email"
-                    class="custom-input"
-                    placeholder="Email address"
-                    autocomplete="off"
-                    required
-                  />
-                </div>
-
-                <div class="custom-input-group">
-                  <i class="fa-solid fa-lock input-icon"></i>
-                  <input
-                    type="password"
-                    name="password"
-                    id="registerPassword"
-                    class="custom-input"
-                    placeholder="Password"
-                    autocomplete="new-password"
-                    required
-                  />
-                  <i
-                    class="fa-regular fa-eye toggle-password"
-                    onclick="togglePasswordVisibility('registerPassword', this)"
-                  ></i>
-                </div>
-
-                <button type="submit" id="signUpBtn" class="btn-blue">
-                  Sign Up
-                </button>
-              </form>
-
-              <div class="divider-container">
-                <span>or continue with</span>
-              </div>
-
-              <!-- Google Login Button -->
-              <div class="d-flex justify-content-center mb-4">
-                <a
-                  href="{% provider_login_url 'google' %}"
-                  class="social-btn"
-                  onclick="
-                    this.style.pointerEvents = 'none';
-                    this.style.opacity = '0.6';
-                  "
-                  style="
-                    width: 100%;
-                    border: 1px solid var(--social-btn-border);
-                  "
-                >
-                  <svg width="20" height="20" viewBox="0 0 48 48" class="me-2">
-                    <path
-                      fill="#FFC107"
-                      d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
-                    />
-                    <path
-                      fill="#FF3D00"
-                      d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"
-                    />
-                    <path
-                      fill="#4CAF50"
-                      d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"
-                    />
-                    <path
-                      fill="#1976D2"
-                      d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
-                    />
-                  </svg>
-                  <span
-                    style="
-                      color: var(--social-btn-text);
-                      font-weight: 600;
-                      font-size: 0.9rem;
-                    "
-                    >Google</span
-                  >
-                </a>
-              </div>
-
-              <div class="auth-footer">
-                Already have an account?
-                <a href="#" onclick="toggleAuthMode(event, 'signIn')"
-                  >Sign In</a
-                >
-              </div>
+                required
+              />
             </div>
+
+            <div class="custom-input-group">
+              <i class="fa-regular fa-envelope input-icon"></i>
+              <input
+                type="email"
+                name="email"
+                class="custom-input"
+                placeholder="Email address"
+                autocomplete="off"
+                required
+              />
+            </div>
+
+            <div class="custom-input-group">
+              <i class="fa-solid fa-lock input-icon"></i>
+              <input
+                type="password"
+                name="password"
+                id="registerPassword"
+                class="custom-input"
+                placeholder="Password"
+                autocomplete="new-password"
+                required
+              />
+              <i
+                class="fa-regular fa-eye toggle-password"
+                onclick="togglePasswordVisibility('registerPassword', this)"
+              ></i>
+            </div>
+
+            <button type="submit" id="signUpBtn" class="btn-blue">
+              Sign Up
+            </button>
+          </form>
+
+          <div class="divider-container">
+            <span>or continue with</span>
+          </div>
+
+          <!-- Google Login Button -->
+          <div class="d-flex justify-content-center mb-3">
+            <a
+              href="{% provider_login_url 'google' %}"
+              class="social-btn"
+              onclick="
+                this.style.pointerEvents = 'none';
+                this.style.opacity = '0.6';
+              "
+            >
+              <svg width="20" height="20" viewBox="0 0 48 48" class="me-2">
+                <path
+                  fill="#FFC107"
+                  d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
+                />
+                <path
+                  fill="#FF3D00"
+                  d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"
+                />
+                <path
+                  fill="#4CAF50"
+                  d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"
+                />
+                <path
+                  fill="#1976D2"
+                  d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
+                />
+              </svg>
+              <span
+                style="
+                  color: var(--social-btn-text);
+                  font-weight: 600;
+                  font-size: 0.9rem;
+                "
+                >Google</span
+              >
+            </a>
+          </div>
+
+          <div class="auth-footer">
+            Already have an account?
+            <a href="#" onclick="toggleAuthMode(event, 'signIn')">Sign In</a>
           </div>
         </div>
       </div>
     </div>
+  </div>
+</div>
+{% endblock %}
 
-    <!-- Bootstrap 5 JS Bundle -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_js %}
+<script>
+  window.addEventListener("pageshow", function (event) {
+    if (
+      event.persisted ||
+      (window.performance && window.performance.navigation.type === 2)
+    ) {
+      const signInForm = document.querySelector("#signInContainer form");
+      const signUpForm = document.querySelector("#signUpContainer form");
+      if (signInForm) signInForm.reset();
+      if (signUpForm) signUpForm.reset();
 
-    <script>
-      // Handle browser Back/Forward cache navigation (bfcache)
-      window.addEventListener("pageshow", function (event) {
-        // If loaded from back-forward cache or page re-accessed
-        if (
-          event.persisted ||
-          (window.performance && window.performance.navigation.type === 2)
-        ) {
-          // 1. Reset forms to clear pre-filled credentials
-          const signInForm = document.querySelector("#signInContainer form");
-          const signUpForm = document.querySelector("#signUpContainer form");
-          if (signInForm) signInForm.reset();
-          if (signUpForm) signUpForm.reset();
-
-          // 2. Restore Sign In button state
-          const signInBtn = document.getElementById("signInBtn");
-          if (signInBtn) {
-            signInBtn.disabled = false;
-            signInBtn.style.opacity = "1";
-            signInBtn.style.cursor = "pointer";
-            signInBtn.innerHTML = "Sign In";
-          }
-
-          // 3. Restore Sign Up button state
-          const signUpBtn = document.getElementById("signUpBtn");
-          if (signUpBtn) {
-            signUpBtn.disabled = false;
-            signUpBtn.style.opacity = "1";
-            signUpBtn.style.cursor = "pointer";
-            signUpBtn.innerHTML = "Sign Up";
-          }
-
-          // 4. Restore Google button state
-          document.querySelectorAll(".social-btn").forEach((btn) => {
-            btn.style.pointerEvents = "auto";
-            btn.style.opacity = "1";
-          });
-        }
-      });
-      
-      function togglePasswordVisibility(inputId, icon) {
-        const input = document.getElementById(inputId);
-        if (input.type === "password") {
-          input.type = "text";
-          icon.classList.remove("fa-eye");
-          icon.classList.add("fa-eye-slash");
-        } else {
-          input.type = "password";
-          icon.classList.remove("fa-eye-slash");
-          icon.classList.add("fa-eye");
-        }
+      const signInBtn = document.getElementById("signInBtn");
+      if (signInBtn) {
+        signInBtn.disabled = false;
+        signInBtn.style.opacity = "1";
+        signInBtn.style.cursor = "pointer";
+        signInBtn.innerHTML = "Sign In";
       }
 
-      function toggleAuthMode(event, targetMode) {
-        event.preventDefault();
-        const signInContainer = document.getElementById("signInContainer");
-        const signUpContainer = document.getElementById("signUpContainer");
-
-        if (targetMode === "signUp") {
-          signInContainer.style.display = "none";
-          signUpContainer.style.display = "block";
-        } else {
-          signUpContainer.style.display = "none";
-          signInContainer.style.display = "block";
-        }
+      const signUpBtn = document.getElementById("signUpBtn");
+      if (signUpBtn) {
+        signUpBtn.disabled = false;
+        signUpBtn.style.opacity = "1";
+        signUpBtn.style.cursor = "pointer";
+        signUpBtn.innerHTML = "Sign Up";
       }
 
-      // Theme Toggle Logic
-      document.addEventListener("DOMContentLoaded", function () {
-        // Check if an error message exists on page load
-        const alertMsg = document.querySelector(".alert");
-        if (alertMsg) {
-          const text = alertMsg.innerText.toLowerCase();
+      document.querySelectorAll(".social-btn").forEach((btn) => {
+        btn.style.pointerEvents = "auto";
+        btn.style.opacity = "1";
+      });
+    }
+  });
 
-          // Auto-switch to Sign Up if registration error occurs
-          if (
-            text.includes("username") ||
-            text.includes("taken") ||
-            text.includes("registered") ||
-            text.includes("email already")
-          ) {
-            document.getElementById("signInContainer").style.display = "none";
-            document.getElementById("signUpContainer").style.display = "block";
-          }
+  function togglePasswordVisibility(inputId, icon) {
+    const input = document.getElementById(inputId);
+    if (input.type === "password") {
+      input.type = "text";
+      icon.classList.remove("fa-eye");
+      icon.classList.add("fa-eye-slash");
+    } else {
+      input.type = "password";
+      icon.classList.remove("fa-eye-slash");
+      icon.classList.add("fa-eye");
+    }
+  }
 
-          // Fade out and remove the alert banner after 4000ms (4 seconds)
-          setTimeout(() => {
-            alertMsg.classList.add("alert-fade-out");
-            setTimeout(() => {
-              alertMsg.remove();
-            }, 500); // Wait for the 0.5s fade animation to finish before removing from DOM
-          }, 4000);
-        }
-        const themeToggleBtn = document.getElementById("themeToggleBtn");
-        const themeIcon = document.getElementById("themeIcon");
-        const htmlElement = document.documentElement;
+  function toggleAuthMode(event, targetMode) {
+    event.preventDefault();
+    const signInContainer = document.getElementById("signInContainer");
+    const signUpContainer = document.getElementById("signUpContainer");
 
-        // Load saved theme from localStorage (Default to light)
-        const savedTheme = localStorage.getItem("lifeflow-theme") || "light";
-        htmlElement.setAttribute("data-theme", savedTheme);
-        updateThemeIcon(savedTheme);
+    if (targetMode === "signUp") {
+      signInContainer.style.display = "none";
+      signUpContainer.style.display = "block";
+    } else {
+      signUpContainer.style.display = "none";
+      signInContainer.style.display = "block";
+    }
+  }
 
-        themeToggleBtn.addEventListener("click", function () {
-          const currentTheme = htmlElement.getAttribute("data-theme");
-          const newTheme = currentTheme === "light" ? "dark" : "light";
+  document.addEventListener("DOMContentLoaded", function () {
+    const alertMsg = document.querySelector(".alert");
+    if (alertMsg) {
+      const text = alertMsg.innerText.toLowerCase();
 
-          htmlElement.setAttribute("data-theme", newTheme);
-          localStorage.setItem("lifeflow-theme", newTheme);
-          updateThemeIcon(newTheme);
-        });
+      if (
+        text.includes("username") ||
+        text.includes("taken") ||
+        text.includes("registered") ||
+        text.includes("email already")
+      ) {
+        document.getElementById("signInContainer").style.display = "none";
+        document.getElementById("signUpContainer").style.display = "block";
+      }
 
-        function updateThemeIcon(theme) {
-          if (theme === "dark") {
-            themeIcon.classList.remove("fa-moon");
-            themeIcon.classList.add("fa-sun");
-          } else {
-            themeIcon.classList.remove("fa-sun");
-            themeIcon.classList.add("fa-moon");
-          }
-        }
+      setTimeout(() => {
+        alertMsg.classList.add("alert-fade-out");
+        setTimeout(() => {
+          alertMsg.remove();
+        }, 500);
+      }, 4000);
+    }
 
-        // Button Loading States on Form Submit
-        const signInForm = document.querySelector("#signInContainer form");
-        const signUpForm = document.querySelector("#signUpContainer form");
+    const themeToggleBtn = document.getElementById("themeToggleBtn");
+    const themeIcon = document.getElementById("themeIcon");
+    const htmlElement = document.documentElement;
 
-        if (signInForm) {
-          signInForm.addEventListener("submit", function () {
-            const btn = document.getElementById("signInBtn");
-            if (btn) {
-              btn.disabled = true;
-              btn.style.opacity = "0.7";
-              btn.style.cursor = "not-allowed";
-              btn.innerHTML =
-                '<i class="fas fa-spinner fa-spin me-2"></i>Signing In...';
-            }
-          });
-        }
+    const savedTheme = localStorage.getItem("lifeflow-theme") || "light";
+    htmlElement.setAttribute("data-theme", savedTheme);
+    updateThemeIcon(savedTheme);
 
-        if (signUpForm) {
-          signUpForm.addEventListener("submit", function () {
-            const btn = document.getElementById("signUpBtn");
-            if (btn) {
-              btn.disabled = true;
-              btn.style.opacity = "0.7";
-              btn.style.cursor = "not-allowed";
-              btn.innerHTML =
-                '<i class="fas fa-spinner fa-spin me-2"></i>Creating Account...';
-            }
-          });
+    themeToggleBtn.addEventListener("click", function () {
+      const currentTheme = htmlElement.getAttribute("data-theme");
+      const newTheme = currentTheme === "light" ? "dark" : "light";
+
+      htmlElement.setAttribute("data-theme", newTheme);
+      localStorage.setItem("lifeflow-theme", newTheme);
+      updateThemeIcon(newTheme);
+    });
+
+    function updateThemeIcon(theme) {
+      if (theme === "dark") {
+        themeIcon.classList.remove("fa-moon");
+        themeIcon.classList.add("fa-sun");
+      } else {
+        themeIcon.classList.remove("fa-sun");
+        themeIcon.classList.add("fa-moon");
+      }
+    }
+
+    const signInForm = document.querySelector("#signInContainer form");
+    const signUpForm = document.querySelector("#signUpContainer form");
+
+    if (signInForm) {
+      signInForm.addEventListener("submit", function () {
+        const btn = document.getElementById("signInBtn");
+        if (btn) {
+          btn.disabled = true;
+          btn.style.opacity = "0.7";
+          btn.style.cursor = "not-allowed";
+          btn.innerHTML =
+            '<i class="fas fa-spinner fa-spin me-2"></i>Signing In...';
         }
       });
-    </script>
-  </body>
-</html>
+    }
+
+    if (signUpForm) {
+      signUpForm.addEventListener("submit", function () {
+        const btn = document.getElementById("signUpBtn");
+        if (btn) {
+          btn.disabled = true;
+          btn.style.opacity = "0.7";
+          btn.style.cursor = "not-allowed";
+          btn.innerHTML =
+            '<i class="fas fa-spinner fa-spin me-2"></i>Creating Account...';
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

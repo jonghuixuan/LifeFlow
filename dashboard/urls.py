@@ -3,9 +3,19 @@ from . import views
 
 urlpatterns = [
     # Main Dashboard & Authentication Routes
-    path('', views.dashboard_home, name='dashboard_home'),
+    path('', views.workspace_hub, name='workspace_hub'),
+    path('home/', views.dashboard_home, name='dashboard_home'),
     path('login/', views.login_view, name='login_view'),
     path('logout/', views.logout_view, name='logout_view'),
+    path('settings/', views.settings_page, name='settings_page'),   
+
+    # Module Pages Routes
+    path('finance/', views.finance_page, name='finance_page'),
+    path('mood/', views.mood_page, name='mood_page'),
+    path('habits/', views.habit_page, name='habit_page'),
+    path('tasks/', views.task_page, name='task_page'),
+    path('fitness/', views.fitness_page, name='fitness_page'),
+    path('subscriptions/', views.subscription_page, name='subscription_page'),
     
     # Module 3: Task Management CRUD Routes
     path('tasks/', views.task_list, name='task_list'),

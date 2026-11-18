@@ -61,17 +61,17 @@ LOGIN_REDIRECT_URL = '/dashboard/'
 LOGOUT_REDIRECT_URL = '/dashboard/login/' 
 
 # AllAuth and Social Auth Configuration
-# Redirect settings
-LOGIN_REDIRECT_URL = '/dashboard/'  
-LOGOUT_REDIRECT_URL = '/dashboard/login/' 
+# AllAuth and Social Auth Configuration
+LOGIN_URL = 'login_view'
+LOGIN_REDIRECT_URL = 'workspace_hub'
+LOGOUT_REDIRECT_URL = 'login_view'
 
-# Allauth & Social Auth Configuration
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_EMAIL_REQUIRED = True
 ACCOUNT_USERNAME_REQUIRED = False
 ACCOUNT_LOGIN_METHODS = {'email'}
 
-SOCIALACCOUNT_AUTO_SIGNUP = True 
+SOCIALACCOUNT_AUTO_SIGNUP = True
 SOCIALACCOUNT_LOGIN_ON_GET = True
 SOCIALACCOUNT_EMAIL_VERIFICATION = "none"
 SOCIALACCOUNT_ADAPTER = 'allauth.socialaccount.adapter.DefaultSocialAccountAdapter'

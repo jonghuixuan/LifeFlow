@@ -1,0 +1,182 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMobileSidebar()"></div>
+
+<div class="app-layout" id="appLayout">
+  <!-- Restore collapsed state immediately to prevent layout flicker -->
+  <script>
+    if (localStorage.getItem("lifeflow_sidebar_collapsed") === "true") {
+      document.getElementById("appLayout").classList.add("sidebar-collapsed");
+    }
+  </script>
+
+  <!-- Persistent Left Sidebar -->
+  <aside class="app-sidebar" id="appSidebar">
+    <div class="sidebar-header">
+      <a href="{% url 'workspace_hub' %}" class="sidebar-brand" title="Switch Workspace">
+        <img src="{% static 'dashboard/images/lifeflow_logo.png' %}" alt="LifeFlow" />
+        <span>LifeFlow</span>
+      </a>
+
+      <!-- Desktop Fold / Unfold Button -->
+      <button type="button" class="sidebar-collapse-btn" onclick="toggleDesktopSidebar()" title="Collapse / Expand Sidebar" aria-label="Toggle Sidebar">
+        <i class="fa-solid fa-chevron-left"></i>
+      </button>
+    </div>
+
+    {% with url_name=request.resolver_match.url_name %}
+    <nav class="sidebar-nav">
+      <a href="{% url 'dashboard_home' %}" title="Dashboard" class="sidebar-link {% if url_name == 'dashboard_home' %}active{% endif %}">
+        <span class="sidebar-icon-wrap"><img src="{% static 'dashboard/images/home_icon.png' %}" alt="Home" class="scale-down" /></span>
+        <span>Dashboard</span>
+      </a>
+
+      <a href="{% url 'finance_page' %}" title="Finance" class="sidebar-link {% if url_name == 'finance_page' %}active{% endif %}">
+        <span class="sidebar-icon-wrap"><img src="{% static 'dashboard/images/finance_icon.png' %}" alt="Finance" class="scale-down" /></span>
+        <span>Finance</span>
+      </a>
+
+      <a href="{% url 'mood_page' %}" title="Mood" class="sidebar-link {% if url_name == 'mood_page' %}active{% endif %}">
+        <span class="sidebar-icon-wrap"><img src="{% static 'dashboard/images/mood_icon.png' %}" alt="Mood" /></span>
+        <span>Mood</span>
+      </a>
+
+      <a href="{% url 'habit_page' %}" title="Habits" class="sidebar-link {% if url_name == 'habit_page' %}active{% endif %}">
+        <span class="sidebar-icon-wrap"><img src="{% static 'dashboard/images/habits_icon.png' %}" alt="Habits" /></span>
+        <span>Habits</span>
+      </a>
+
+      <a href="{% url 'task_page' %}" title="Tasks" class="sidebar-link {% if url_name == 'task_page' %}active{% endif %}">
+        <span class="sidebar-icon-wrap"><img src="{% static 'dashboard/images/task_icon.png' %}" alt="Tasks" class="scale-down" /></span>
+        <span>Tasks</span>
+      </a>
+
+      <a href="{% url 'fitness_page' %}" title="Fitness" class="sidebar-link {% if url_name == 'fitness_page' %}active{% endif %}">
+        <span class="sidebar-icon-wrap"><img src="{% static 'dashboard/images/health_icon.png' %}" alt="Fitness" /></span>
+        <span>Fitness</span>
+      </a>
+
+      <a href="{% url 'subscription_page' %}" title="Subscriptions" class="sidebar-link {% if url_name == 'subscription_page' %}active{% endif %}">
+        <span class="sidebar-icon-wrap"><img src="{% static 'dashboard/images/subscriptions_icon.png' %}" alt="Subscriptions" /></span>
+        <span>Subscriptions</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="{% url 'settings_page' %}" title="Settings" class="sidebar-link {% if url_name == 'settings_page' %}active{% endif %}">
+        <span class="sidebar-icon-wrap"><img src="{% static 'dashboard/images/settings_icon.png' %}" alt="Settings" /></span>
+        <span>Settings</span>
+      </a>
+    </div>
+    {% endwith %}
+  </aside>
+
+  <!-- Main Workspace Area -->
+  <div class="app-main">
+    <!-- Top Search & User Bar -->
+    <header class="app-topbar">
+      <div class="topbar-left">
+        <button type="button" class="mobile-menu-btn" onclick="toggleMobileSidebar()" aria-label="Toggle Menu">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <div class="global-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" placeholder="Search anything ......" />
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="notif-btn" title="Notifications">
+          <i class="fa-regular fa-bell"></i>
+        </button>
+        <!-- Placeholder Avatar -->
+        <div class="profile-placeholder" title="{{ request.user.username|default:'Profile' }}">
+          <i class="fa-regular fa-user"></i>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page-Specific Content -->
+    <main>
+      <!-- Glowing Skeleton Placeholder -->
+      <div id="pageSkeleton" class="skeleton-wrapper" aria-hidden="true">
+        <div class="skeleton-header-row">
+          <div>
+            <div class="skeleton-box sk-title"></div>
+            <div class="skeleton-box sk-subtitle"></div>
+          </div>
+          <div class="skeleton-pills">
+            <div class="skeleton-box sk-pill"></div>
+            <div class="skeleton-box sk-pill"></div>
+            <div class="skeleton-box sk-pill"></div>
+          </div>
+        </div>
+
+        <div class="skeleton-kpi-grid">
+          <div class="skeleton-box sk-kpi"></div>
+          <div class="skeleton-box sk-kpi"></div>
+          <div class="skeleton-box sk-kpi"></div>
+          <div class="skeleton-box sk-kpi"></div>
+        </div>
+
+        <div class="skeleton-analytics-grid">
+          <div class="skeleton-box sk-panel"></div>
+          <div class="skeleton-box sk-panel"></div>
+        </div>
+      </div>
+
+      <!-- Real Page Content (Revealed on Load) -->
+      <div id="pageRealContent" style="display: none;">
+        {% block app_content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function toggleDesktopSidebar() {
+    const layout = document.getElementById("appLayout");
+    const isCollapsed = layout.classList.toggle("sidebar-collapsed");
+    localStorage.setItem("lifeflow_sidebar_collapsed", isCollapsed);
+  }
+
+  function toggleMobileSidebar() {
+    document.getElementById("appSidebar").classList.toggle("open");
+    document.getElementById("sidebarBackdrop").classList.toggle("show");
+  }
+
+  // Reveal content once page finishes loading
+  function revealPageContent() {
+    const skeleton = document.getElementById("pageSkeleton");
+    const content = document.getElementById("pageRealContent");
+    if (skeleton) skeleton.style.display = "none";
+    if (content) content.style.display = "block";
+  }
+
+  window.addEventListener("load", revealPageContent);
+  // Safety fallback in case an external asset stalls
+  setTimeout(revealPageContent, 2500);
+
+  // Show skeleton immediately when navigating to another page on slow connections
+  document.querySelectorAll(".sidebar-link, .header-quick-actions a").forEach((link) => {
+    link.addEventListener("click", function (e) {
+      if (this.href && !this.href.includes("#") && !e.ctrlKey && !e.metaKey) {
+        const skeleton = document.getElementById("pageSkeleton");
+        const content = document.getElementById("pageRealContent");
+        if (content) content.style.display = "none";
+        if (skeleton) skeleton.style.display = "flex";
+      }
+    });
+  });
+
+  // Ensure browser Back/Forward cache restores real content
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) revealPageContent();
+  });
+</script>
+{% block page_js %}{% endblock %}
+{% endblock %}

@@ -3,21 +3,16 @@ from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from allauth.socialaccount.models import SocialAccount
 from .models import Task
 from .forms import TaskForm
 
 # ==========================================
 # AUTHENTICATION VIEWS
 # ==========================================
-from django.shortcuts import render, redirect
-from django.contrib import messages
-from django.contrib.auth import authenticate, login
-from django.contrib.auth.models import User
-from allauth.socialaccount.models import SocialAccount
-
 def login_view(request):
     if request.user.is_authenticated:
-        return redirect('dashboard_home')
+        return redirect('workspace_hub')
 
     if request.method == 'POST':
         action = request.POST.get('action')
@@ -38,7 +33,7 @@ def login_view(request):
 
                 if is_google or has_no_pass:
                     messages.error(
-                        request, 
+                        request,
                         "This account was created with Google. Please click 'Continue with Google' to sign in."
                     )
                     return render(request, 'dashboard/auth.html')
@@ -47,7 +42,7 @@ def login_view(request):
                 user = authenticate(request, username=user_obj.username, password=password)
                 if user is not None:
                     login(request, user)
-                    return redirect('dashboard_home')
+                    return redirect('workspace_hub')
 
             # Fallback error for invalid inputs
             messages.error(request, 'Invalid email/username or password.')
@@ -65,10 +60,10 @@ def login_view(request):
                 existing_email_user = User.objects.filter(email__iexact=email).first()
                 if existing_email_user:
                     is_google = SocialAccount.objects.filter(user=existing_email_user, provider='google').exists()
-                    
+
                     if is_google or not existing_email_user.has_usable_password():
                         messages.error(
-                            request, 
+                            request,
                             "An account with this email exists via Google. Please sign in with Google."
                         )
                     else:
@@ -77,33 +72,80 @@ def login_view(request):
                     # Create user and assign backend explicitly for allauth compatibility
                     user = User.objects.create_user(username=username, email=email, password=password)
                     user.backend = 'django.contrib.auth.backends.ModelBackend'
-                    
+
                     login(request, user)
-                    return redirect('dashboard_home')
+                    return redirect('workspace_hub')
 
             return render(request, 'dashboard/auth.html')
 
     return render(request, 'dashboard/auth.html')
 
+
 def logout_view(request):
     logout(request)
-    return redirect('login')
+    return redirect('login_view')
+
+
+# ==========================================
+# QUICK STARTUP PAGE, MAIN DASHBOARD & SETTINGS
+# ==========================================
+@login_required
+def workspace_hub(request):
+    return render(request, 'dashboard/workspace.html')
+
 
 @login_required
 def dashboard_home(request):
     return render(request, 'dashboard/index.html')
 
 
+@login_required
+def settings_page(request):
+    return render(request, 'dashboard/settings.html')
+
+
+# ==========================================
+# 6 MODULE PAGES
+# ==========================================
+@login_required
+def finance_page(request):
+    return render(request, 'dashboard/finance.html', {'module_title': 'Module 1: Finance'})
+
+
+@login_required
+def fitness_page(request):
+    return render(request, 'dashboard/fitness.html', {'module_title': 'Module 2: Fitness'})
+
+
+@login_required
+def task_page(request):
+    return render(request, 'dashboard/tasks.html', {'module_title': 'Module 3: Tasks'})
+
+
+@login_required
+def mood_page(request):
+    return render(request, 'dashboard/mood.html', {'module_title': 'Module 4: Mood'})
+
+
+@login_required
+def habit_page(request):
+    return render(request, 'dashboard/habits.html', {'module_title': 'Module 5: Habits'})
+
+
+@login_required
+def subscription_page(request):
+    return render(request, 'dashboard/subscriptions.html', {'module_title': 'Module 6: Subscriptions'})
+
+
 # ==========================================
 # MODULE 3: TASK MANAGEMENT CRUD VIEWS
 # ==========================================
-# 1. Read (Filter tasks for logged-in user only)
 @login_required
 def task_list(request):
     tasks = Task.objects.filter(user=request.user)
     return render(request, 'dashboard/task_list.html', {'tasks': tasks})
 
-# 2. Create (Assign current logged-in user automatically)
+
 @login_required
 def task_create(request):
     if request.method == 'POST':
@@ -117,7 +159,7 @@ def task_create(request):
         form = TaskForm()
     return render(request, 'dashboard/task_form.html', {'form': form, 'title': 'New Task'})
 
-# 3. Update (Ensure task belongs to logged-in user)
+
 @login_required
 def task_update(request, pk):
     task = get_object_or_404(Task, pk=pk, user=request.user)
@@ -130,7 +172,7 @@ def task_update(request, pk):
         form = TaskForm(instance=task)
     return render(request, 'dashboard/task_form.html', {'form': form, 'title': 'Edit Task'})
 
-# 4. Delete (Ensure task belongs to logged-in user)
+
 @login_required
 def task_delete(request, pk):
     task = get_object_or_404(Task, pk=pk, user=request.user)
