@@ -1,0 +1,201 @@
+{% extends 'dashboard/app_base.html' %}
+{% load static %}
+
+{% block title %}LifeFlow — Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+  .dashboard-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .greeting-header h1 {
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+
+  .greeting-header p {
+    color: var(--text-sub);
+    font-size: 0.96rem;
+    margin: 0;
+  }
+
+  .header-quick-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* Top 4 KPI Stat Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    margin-bottom: 22px;
+  }
+
+  .kpi-card {
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 148px;
+  }
+
+  .kpi-emoji {
+    font-size: 1.5rem;
+    margin-bottom: 10px;
+    line-height: 1;
+  }
+
+  .kpi-label {
+    font-size: 0.85rem;
+    color: var(--text-sub);
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .kpi-value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+    line-height: 1.2;
+  }
+
+  .kpi-value span {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text-sub);
+  }
+
+  .kpi-trend {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #10b981;
+    margin-top: 6px;
+  }
+
+  /* Middle 2 Analytics / Chart Panels */
+  .analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+
+  .analytics-panel {
+    min-height: 240px;
+    padding: 22px;
+  }
+
+  @media (max-width: 1100px) {
+    .kpi-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .analytics-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .kpi-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block app_content %}
+<!-- Dynamic Greeting + Above-the-Fold Quick Actions -->
+<div class="dashboard-header">
+  <div class="greeting-header">
+    <h1><span id="timeGreeting">Good Evening</span>, {{ request.user.username|default:"Alex"|title }} 👋</h1>
+    <p>Here’s your life at a glance.</p>
+  </div>
+
+  <div class="header-quick-actions">
+    <a href="{% url 'finance_page' %}" class="glass-pill-btn">
+      <i class="fa-solid fa-plus text-info"></i>
+      <span>Add Expense</span>
+    </a>
+    <a href="{% url 'task_page' %}" class="glass-pill-btn">
+      <i class="fa-solid fa-check text-info"></i>
+      <span>New Task</span>
+    </a>
+    <a href="{% url 'mood_page' %}" class="glass-pill-btn">
+      <i class="fa-regular fa-face-smile text-info"></i>
+      <span>Log Mood</span>
+    </a>
+    <a href="{% url 'habit_page' %}" class="glass-pill-btn">
+      <i class="fa-solid fa-fire text-info"></i>
+      <span>Add Habit</span>
+    </a>
+  </div>
+</div>
+
+<!-- 4 Summary KPI Cards -->
+<div class="kpi-grid">
+  <div class="glass-card glass-card-hover kpi-card">
+    <div class="kpi-emoji">💳</div>
+    <div>
+      <div class="kpi-label">Total Balance</div>
+      <div class="kpi-value">{% if total_balance != None %}${{ total_balance }}{% else %}--{% endif %}</div>
+    </div>
+  </div>
+
+  <div class="glass-card glass-card-hover kpi-card">
+    <div class="kpi-emoji">📋</div>
+    <div>
+      <div class="kpi-label">Tasks</div>
+      <div class="kpi-value">{{ task_count|default:"--" }}</div>
+    </div>
+  </div>
+
+  <div class="glass-card glass-card-hover kpi-card">
+    <div class="kpi-emoji">🔥</div>
+    <div>
+      <div class="kpi-label">Streak</div>
+      <div class="kpi-value">{% if habit_streak != None %}{{ habit_streak }} days{% else %}--{% endif %}</div>
+    </div>
+  </div>
+
+  <div class="glass-card glass-card-hover kpi-card">
+    <div class="kpi-emoji">😄</div>
+    <div>
+      <div class="kpi-label">Mood</div>
+      <div class="kpi-value">{% if avg_mood != None %}{{ avg_mood }}<span>/5</span>{% else %}--{% endif %}</div>
+    </div>
+  </div>
+</div>
+
+<!-- 2 Middle Summary Panels (Ready for Charts / Upcoming Widgets) -->
+<div class="analytics-grid">
+  <div class="glass-card analytics-panel"></div>
+  <div class="glass-card analytics-panel"></div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script>
+  // Automatically update greeting based on user's local time
+  (function () {
+    const hour = new Date().getHours();
+    const el = document.getElementById("timeGreeting");
+    if (!el) return;
+    if (hour < 12) el.textContent = "Good Morning";
+    else if (hour < 18) el.textContent = "Good Afternoon";
+    else el.textContent = "Good Evening";
+  })();
+</script>
+{% endblock %}

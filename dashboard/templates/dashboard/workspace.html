@@ -1,0 +1,222 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}LifeFlow — Choose Your Workspace{% endblock %}
+
+{% block extra_css %}
+<style>
+  body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+  }
+
+  .skip-btn {
+    position: fixed;
+    top: 22px;
+    right: 32px;
+    z-index: 20;
+  }
+
+  .hub-container {
+    width: 100%;
+    max-width: 1160px;
+    padding: 20px 40px;
+    margin: auto;
+  }
+
+  .brand-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .brand-icon {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 12px rgba(56, 189, 248, 0.25));
+  }
+
+  .brand-title {
+    font-size: 2.2rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0;
+    color: var(--text-main);
+  }
+
+  .welcome-section {
+    margin-bottom: 24px;
+  }
+
+  .welcome-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin-bottom: 6px;
+    color: var(--text-main);
+  }
+
+  .welcome-subtitle {
+    font-size: 0.96rem;
+    font-weight: 400;
+    color: var(--text-sub);
+    margin: 0;
+  }
+
+  .workspace-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .module-card {
+    height: 152px;
+    padding: 24px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+  }
+
+  .module-content {
+    width: 210px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .module-icon-box {
+    width: 60px;
+    height: 60px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .module-icon {
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 10px rgba(56, 189, 248, 0.28));
+  }
+
+  /* Optical balance for icons with tighter internal padding */
+  .module-icon.scale-down {
+    width: 47px;
+    height: 47px;
+  }
+
+  .module-label {
+    font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 992px) {
+    .hub-container {
+      padding: 72px 24px 36px;
+    }
+    .workspace-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    .module-card {
+      height: 140px;
+      padding: 22px 28px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .workspace-grid {
+      grid-template-columns: 1fr;
+    }
+    .module-card {
+      height: 118px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<a href="{% url 'dashboard_home' %}" class="glass-pill-btn skip-btn">Skip →</a>
+
+<div class="hub-container">
+  <div class="brand-header">
+    <img
+      src="{% static 'dashboard/images/lifeflow_logo.png' %}"
+      alt="LifeFlow Icon"
+      class="brand-icon"
+    />
+    <h1 class="brand-title">LifeFlow</h1>
+  </div>
+
+  <div class="welcome-section">
+    <h2 class="welcome-title">Welcome back ! Choose your workspace !</h2>
+    <p class="welcome-subtitle">Select a module below to get started, or view your daily summary.</p>
+  </div>
+
+  <div class="workspace-grid">
+    <a href="{% url 'finance_page' %}" class="glass-card glass-card-hover module-card">
+      <div class="module-content">
+        <div class="module-icon-box">
+          <img src="{% static 'dashboard/images/financeLogo.png' %}" alt="Finance" class="module-icon scale-down" />
+        </div>
+        <span class="module-label">Finance</span>
+      </div>
+    </a>
+
+    <a href="{% url 'mood_page' %}" class="glass-card glass-card-hover module-card">
+      <div class="module-content">
+        <div class="module-icon-box">
+          <img src="{% static 'dashboard/images/moodLogo.png' %}" alt="Mood" class="module-icon" />
+        </div>
+        <span class="module-label">Mood</span>
+      </div>
+    </a>
+
+    <a href="{% url 'habit_page' %}" class="glass-card glass-card-hover module-card">
+      <div class="module-content">
+        <div class="module-icon-box">
+          <img src="{% static 'dashboard/images/habitsLogo.png' %}" alt="Habits" class="module-icon" />
+        </div>
+        <span class="module-label">Habits</span>
+      </div>
+    </a>
+
+    <a href="{% url 'task_page' %}" class="glass-card glass-card-hover module-card">
+      <div class="module-content">
+        <div class="module-icon-box">
+          <img src="{% static 'dashboard/images/taskLogo.png' %}" alt="Tasks" class="module-icon scale-down" />
+        </div>
+        <span class="module-label">Tasks</span>
+      </div>
+    </a>
+
+    <a href="{% url 'fitness_page' %}" class="glass-card glass-card-hover module-card">
+      <div class="module-content">
+        <div class="module-icon-box">
+          <img src="{% static 'dashboard/images/healthLogo.png' %}" alt="Fitness" class="module-icon" />
+        </div>
+        <span class="module-label">Fitness</span>
+      </div>
+    </a>
+
+    <a href="{% url 'subscription_page' %}" class="glass-card glass-card-hover module-card">
+      <div class="module-content">
+        <div class="module-icon-box">
+          <img src="{% static 'dashboard/images/subscriptionsLogo.png' %}" alt="Subscriptions" class="module-icon" />
+        </div>
+        <span class="module-label">Subscriptions</span>
+      </div>
+    </a>
+  </div>
+</div>
+{% endblock %}
