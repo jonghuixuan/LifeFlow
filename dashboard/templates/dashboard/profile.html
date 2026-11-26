@@ -1,0 +1,893 @@
+{% extends 'dashboard/app_base.html' %}
+{% load static %}
+
+{% block title %}LifeFlow — Profile{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+<style>
+  .profile-wrapper {
+    max-width: 1080px;
+  }
+
+  .page-heading {
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 26px;
+    color: var(--text-main);
+  }
+
+  /* Top Hero Row (Avatar + Name + Edit Button) */
+  .profile-hero {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .avatar-container {
+    position: relative;
+    width: 124px;
+    height: 124px;
+    flex-shrink: 0;
+  }
+
+  .avatar-circle {
+    width: 124px;
+    height: 124px;
+    border-radius: 50%;
+    background: var(--ctrl-bg);
+    border: 2px solid var(--ctrl-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    color: var(--text-sub);
+    font-size: 3.4rem;
+    box-shadow: var(--glass-shadow);
+  }
+
+  .avatar-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .avatar-camera-btn {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--bg-main);
+    border: 1px solid var(--ctrl-border);
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+  }
+
+  .avatar-camera-btn:hover {
+    background: #38bdf8;
+    color: #0f172a;
+    border-color: #38bdf8;
+    transform: scale(1.06);
+  }
+
+  .hero-info h2 {
+    font-size: 1.55rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: var(--text-main);
+  }
+
+  .hero-info p {
+    font-size: 0.95rem;
+    color: var(--text-sub);
+    margin-bottom: 14px;
+  }
+
+  /* Middle Two-Column Grid */
+  .profile-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 22px;
+    margin-bottom: 22px;
+  }
+
+  .info-card {
+    padding: 24px 26px;
+  }
+
+  .card-section-title {
+    font-size: 1.12rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 20px;
+  }
+
+  .info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 8px;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: background 0.15s ease;
+  }
+
+  .info-row:not(:last-child) {
+    margin-bottom: 6px;
+  }
+
+  .info-row:hover {
+    background: var(--nav-hover-bg);
+  }
+
+  .info-label {
+    font-size: 0.84rem;
+    color: var(--text-sub);
+    margin-bottom: 3px;
+  }
+
+  .info-value {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  .info-chevron {
+    color: var(--text-sub);
+    font-size: 0.85rem;
+    opacity: 0.75;
+  }
+
+  /* Preferences Controls */
+  .pref-group-label {
+    font-size: 0.86rem;
+    color: var(--text-sub);
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .theme-selector {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .theme-pill {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    color: var(--text-sub);
+    font-weight: 500;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .theme-pill.active {
+    background: rgba(59, 130, 246, 0.18);
+    border-color: #3b82f6;
+    color: var(--text-main);
+    font-weight: 600;
+  }
+
+  .radio-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--text-sub);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .theme-pill.active .radio-dot {
+    border-color: #60a5fa;
+    background: #3b82f6;
+  }
+
+  .theme-pill.active .radio-dot::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+
+  /* Toggle Switch */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+  }
+
+  .toggle-row span {
+    font-size: 0.98rem;
+    font-weight: 500;
+    color: var(--text-main);
+  }
+
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 26px;
+  }
+
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: var(--divider-line);
+    border-radius: 999px;
+    transition: 0.25s;
+  }
+
+  .slider::before {
+    position: absolute;
+    content: "";
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    transition: 0.25s;
+  }
+
+  input:checked + .slider {
+    background-color: #3b82f6;
+  }
+
+  input:checked + .slider::before {
+    transform: translateX(20px);
+  }
+
+  /* Bottom Account Activity Card */
+  .activity-card {
+    padding: 22px 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .activity-left {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .activity-clock {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    color: var(--text-sub);
+  }
+
+  .online-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #10b981;
+  }
+
+  .online-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+  }
+
+  /* Theme-Adaptive Modal */
+  .glass-modal .modal-content {
+    background: var(--bg-main);
+    border: 1px solid var(--ctrl-border);
+    border-radius: 16px;
+    color: var(--text-main);
+  }
+
+  #editProfileModal .modal-content,
+  #editProfileModal .modal-body {
+    overflow: visible !important;
+  }
+
+  .glass-modal .modal-header,
+  .glass-modal .modal-footer {
+    border-color: var(--divider-line);
+  }
+
+  .glass-modal .form-control {
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--input-text);
+    border-radius: 10px;
+  }
+
+  .glass-modal .form-control:focus {
+    background: var(--input-focus-bg);
+    border-color: #38bdf8;
+    color: var(--input-text);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  }
+
+  /* Glass-Morphism Flatpickr Calendar */
+  .flatpickr-calendar {
+    width: 316px !important;
+    padding: 12px !important;
+    background: rgba(255, 255, 255, 0.94) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    border: 1px solid var(--ctrl-border) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.22) !important;
+    color: var(--text-main) !important;
+    font-family: inherit !important;
+    overflow: hidden;
+  }
+
+  html[data-theme="dark"] .flatpickr-calendar {
+    background: rgba(24, 30, 38, 0.94) !important;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55) !important;
+  }
+
+  .flatpickr-months {
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .flatpickr-months .flatpickr-month {
+    height: 36px !important;
+    background: transparent !important;
+    color: var(--text-main) !important;
+  }
+
+  .flatpickr-current-month {
+    font-size: 1rem !important;
+    font-weight: 600 !important;
+    padding-top: 4px !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text-main) !important;
+  }
+
+  /* Clean Glass Pill for Year Input */
+  .flatpickr-current-month .numInputWrapper {
+    width: 68px !important;
+    border-radius: 8px;
+    padding: 2px 4px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    transition: border-color 0.2s ease;
+  }
+
+  .flatpickr-current-month .numInputWrapper:hover {
+    border-color: #38bdf8;
+    background: var(--nav-hover-bg);
+  }
+
+  .flatpickr-current-month input.cur-year {
+    color: var(--text-main) !important;
+    font-weight: 600 !important;
+    padding: 0 14px 0 4px !important;
+  }
+
+  /* Fix Year Up/Down Spinner Arrows in Dark & Light Mode */
+  .numInputWrapper span {
+    border: none !important;
+    opacity: 0.75 !important;
+    right: 2px !important;
+  }
+
+  .numInputWrapper span:hover {
+    background: rgba(56, 189, 248, 0.2) !important;
+    opacity: 1 !important;
+  }
+
+  .numInputWrapper span.arrowUp::after {
+    border-bottom-color: var(--text-main) !important;
+  }
+
+  .numInputWrapper span.arrowDown::after {
+    border-top-color: var(--text-main) !important;
+  }
+
+  /* Left/Right Month Navigation Arrows */
+  .flatpickr-months .flatpickr-prev-month,
+  .flatpickr-months .flatpickr-next-month {
+    top: 10px !important;
+    padding: 6px 10px !important;
+    border-radius: 10px;
+    color: var(--text-main) !important;
+    fill: var(--text-main) !important;
+  }
+
+  .flatpickr-months .flatpickr-prev-month svg,
+  .flatpickr-months .flatpickr-next-month svg {
+    fill: var(--text-main) !important;
+  }
+
+  .flatpickr-months .flatpickr-prev-month:hover,
+  .flatpickr-months .flatpickr-next-month:hover {
+    background: var(--nav-hover-bg) !important;
+  }
+
+  .flatpickr-innerContainer,
+  .flatpickr-rContainer,
+  .flatpickr-days,
+  .dayContainer {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .flatpickr-weekdays {
+    background: transparent !important;
+    margin-bottom: 4px;
+  }
+
+  span.flatpickr-weekday {
+    background: transparent !important;
+    color: var(--text-sub) !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+  }
+
+  .flatpickr-day {
+    max-width: 38px !important;
+    height: 36px !important;
+    line-height: 36px !important;
+    margin: 1px 0 !important;
+    color: var(--text-main) !important;
+    border-radius: 10px !important;
+    font-size: 0.88rem !important;
+    border: 1px solid transparent !important;
+  }
+
+  .flatpickr-day:hover {
+    background: var(--nav-hover-bg) !important;
+    border-color: var(--ctrl-border) !important;
+  }
+
+  .flatpickr-day.today {
+    border-color: #38bdf8 !important;
+    background: rgba(56, 189, 248, 0.12) !important;
+  }
+
+  .flatpickr-day.selected,
+  .flatpickr-day.selected:hover {
+    background: #3b82f6 !important;
+    border-color: #3b82f6 !important;
+    color: #ffffff !important;
+    font-weight: 600;
+  }
+
+  .flatpickr-day.flatpickr-disabled,
+  .flatpickr-day.prevMonthDay,
+  .flatpickr-day.nextMonthDay {
+    color: var(--text-sub) !important;
+    opacity: 0.35 !important;
+  }
+
+  .dob-input-wrap {
+    position: relative;
+  }
+
+  .dob-input-wrap .flatpickr-wrapper {
+    display: block;
+    width: 100%;
+  }
+
+  .dob-input-wrap .flatpickr-calendar.static {
+    top: calc(100% + 8px) !important;
+    left: 0 !important;
+    z-index: 1060 !important;
+  }
+
+  .dob-input-wrap .form-control::placeholder {
+    color: var(--text-sub) !important;
+    opacity: 0.7;
+  }
+
+  .dob-input-wrap i {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #38bdf8;
+    pointer-events: none;
+  }
+
+  html[data-theme="dark"] .glass-modal .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+  }
+
+  @media (max-width: 860px) {
+    .profile-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block app_content %}
+<div class="profile-wrapper">
+  <h1 class="page-heading">Profile</h1>
+
+  <!-- Hero Section -->
+  <div class="profile-hero">
+    <div class="avatar-container">
+      <div class="avatar-circle">
+        {% if profile.avatar %}
+          <img src="{{ profile.avatar.url }}" alt="Avatar" />
+        {% else %}
+          <i class="fa-solid fa-user"></i>
+        {% endif %}
+      </div>
+
+      <!-- Hidden Form for Instant Avatar Upload -->
+      <form id="avatarForm" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_avatar" />
+        <input
+          type="file"
+          id="avatarInput"
+          name="avatar"
+          accept="image/*"
+          style="display: none"
+          onchange="document.getElementById('avatarForm').submit();"
+        />
+        <button
+          type="button"
+          class="avatar-camera-btn"
+          title="Change Profile Photo"
+          onclick="document.getElementById('avatarInput').click();"
+        >
+          <i class="fa-solid fa-camera"></i>
+        </button>
+      </form>
+    </div>
+
+    <div class="hero-info">
+      <h2>{{ profile.full_name|default:request.user.username|title }}</h2>
+      <p>{{ request.user.email|default:"No email set" }}</p>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <button
+          type="button"
+          class="glass-pill-btn"
+          data-bs-toggle="modal"
+          data-bs-target="#editProfileModal"
+        >
+          <i class="fa-solid fa-pen text-info"></i>
+          <span>Edit Profile</span>
+        </button>
+
+        <button
+          type="button"
+          class="glass-pill-btn"
+          style="border-color: rgba(239, 68, 68, 0.45); color: #ef4444;"
+          data-bs-toggle="modal"
+          data-bs-target="#logoutConfirmModal"
+        >
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Middle Two-Column Grid -->
+  <div class="profile-grid">
+    <!-- Left Card: Personal Information -->
+    <div class="glass-card info-card">
+      <h3 class="card-section-title">Personal Information</h3>
+
+      <div class="info-row" data-bs-toggle="modal" data-bs-target="#editProfileModal">
+        <div>
+          <div class="info-label">Full Name</div>
+          <div class="info-value">{{ profile.full_name|default:request.user.username|title }}</div>
+        </div>
+        <i class="fa-solid fa-chevron-right info-chevron"></i>
+      </div>
+
+      <div class="info-row" data-bs-toggle="modal" data-bs-target="#editProfileModal">
+        <div>
+          <div class="info-label">Date of Birth</div>
+          <div class="info-value">
+            {% if profile.date_of_birth %}
+              {{ profile.date_of_birth|date:"d M Y" }}
+            {% else %}
+              Not set
+            {% endif %}
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-right info-chevron"></i>
+      </div>
+
+      <div class="info-row" data-bs-toggle="modal" data-bs-target="#editProfileModal">
+        <div>
+          <div class="info-label">About Me</div>
+          <div class="info-value">{{ profile.about_me|default:"A student who loves productivity!" }}</div>
+        </div>
+        <i class="fa-solid fa-chevron-right info-chevron"></i>
+      </div>
+    </div>
+
+    <!-- Right Card: Preferences -->
+    <div class="glass-card info-card">
+      <h3 class="card-section-title">Preferences</h3>
+
+      <span class="pref-group-label">Theme</span>
+      <div class="theme-selector">
+        <button
+          type="button"
+          class="theme-pill {% if profile.theme_preference == 'light' %}active{% endif %}"
+          data-theme="light"
+          onclick="setTheme('light')"
+        >
+          <span class="radio-dot"></span>
+          <span>Light</span>
+        </button>
+
+        <button
+          type="button"
+          class="theme-pill {% if profile.theme_preference == 'dark' %}active{% endif %}"
+          data-theme="dark"
+          onclick="setTheme('dark')"
+        >
+          <span class="radio-dot"></span>
+          <span>Dark</span>
+        </button>
+      </div>
+
+      <span class="pref-group-label">Notifications</span>
+      <div class="toggle-row">
+        <span>Email</span>
+        <label class="switch">
+          <input
+            type="checkbox"
+            id="emailNotifToggle"
+            {% if profile.email_notifications %}checked{% endif %}
+            onchange="savePreference('email_notifications', this.checked)"
+          />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <span>Push</span>
+        <label class="switch">
+          <input
+            type="checkbox"
+            id="pushNotifToggle"
+            {% if profile.push_notifications %}checked{% endif %}
+            onchange="savePreference('push_notifications', this.checked)"
+          />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Card: Account Activity -->
+  <div class="glass-card activity-card">
+    <div class="activity-left">
+      <div class="activity-clock">
+        <i class="fa-regular fa-clock"></i>
+      </div>
+      <div>
+        <h3 class="card-section-title mb-1">Account Activity</h3>
+        <div class="info-label mb-0">Last Login</div>
+        <div class="info-value" style="font-size: 0.95rem;">
+          {% if request.user.last_login %}
+            {{ request.user.last_login|date:"M d, Y · h:i A" }}
+          {% else %}
+            Just now
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="online-badge">
+      <span class="online-dot"></span>
+      <span>Online</span>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Profile Modal -->
+<div class="modal fade glass-modal" id="editProfileModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_info" />
+
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Edit Personal Information</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label small" style="color: var(--text-sub);">Full Name</label>
+            <input
+              type="text"
+              name="full_name"
+              class="form-control"
+              value="{{ profile.full_name }}"
+              required
+            />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small" style="color: var(--text-sub);">Date of Birth</label>
+            <div class="dob-input-wrap">
+              <input
+                type="text"
+                id="dobPicker"
+                name="date_of_birth"
+                class="form-control"
+                placeholder="Select your birth date..."
+                value="{{ profile.date_of_birth|date:'Y-m-d' }}"
+              />
+              <i class="fa-regular fa-calendar"></i>
+            </div>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label small" style="color: var(--text-sub);">About Me</label>
+            <textarea name="about_me" rows="3" class="form-control">{{ profile.about_me }}</textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="glass-pill-btn" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="glass-pill-btn" style="border-color: #38bdf8;">
+            <i class="fa-solid fa-check text-info"></i>
+            <span>Save Changes</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Logout Confirmation Modal -->
+<div class="modal fade glass-modal" id="logoutConfirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content text-center p-2">
+      <div class="modal-body pt-4 pb-3">
+        <div
+          class="mx-auto mb-3 d-flex align-items-center justify-content-center"
+          style="width: 52px; height: 52px; border-radius: 50%; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #ef4444; font-size: 1.3rem;"
+        >
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </div>
+        <h5 class="fw-bold mb-1">Sign Out?</h5>
+        <p class="small mb-0" style="color: var(--text-sub);">
+          Are you sure you want to end your current LifeFlow session?
+        </p>
+      </div>
+
+      <div class="modal-footer border-0 justify-content-center gap-2 pb-4">
+        <button type="button" class="glass-pill-btn" data-bs-dismiss="modal">Cancel</button>
+        <form method="post" action="{% url 'logout_view' %}" class="m-0">
+          {% csrf_token %}
+          <button
+            type="submit"
+            class="glass-pill-btn"
+            style="background: rgba(239, 68, 68, 0.18); border-color: #ef4444; color: #ef4444;"
+          >
+            <span>Yes, Sign Out</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+  flatpickr("#dobPicker", {
+    altInput: true,
+    altFormat: "d M Y",
+    dateFormat: "Y-m-d",
+    maxDate: "today",
+    disableMobile: true,
+    static: true,
+    monthSelectorType: "static",
+    appendTo: document.querySelector(".dob-input-wrap"),
+  });
+
+  const CSRF_TOKEN = "{{ csrf_token }}";
+
+  function showSavedToast(text = "Preference saved") {
+    let toast = document.getElementById("prefToast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "prefToast";
+      toast.style.cssText =
+        "position:fixed;bottom:24px;right:24px;padding:10px 18px;border-radius:999px;" +
+        "background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.5);" +
+        "color:#10b981;font-size:0.86rem;font-weight:600;backdrop-filter:blur(12px);" +
+        "z-index:9999;transition:opacity 0.25s ease;";
+      document.body.appendChild(toast);
+    }
+    toast.textContent = "✓ " + text;
+    toast.style.opacity = "1";
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => {
+      toast.style.opacity = "0";
+    }, 1800);
+  }
+
+  function savePreference(key, value) {
+    const formData = new URLSearchParams();
+    formData.append("csrfmiddlewaretoken", CSRF_TOKEN);
+    formData.append("action", "update_preferences");
+    formData.append(key, value);
+
+    fetch("{% url 'profile_page' %}", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: formData.toString(),
+    })
+      .then((res) => res.json())
+      .then(() => showSavedToast());
+  }
+
+  function setTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("lifeflow_theme", theme);
+    document.querySelectorAll(".theme-pill").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.theme === theme);
+    });
+    savePreference("theme", theme);
+  }
+
+  (function () {
+    const currentTheme = document.documentElement.getAttribute("data-theme") || "dark";
+    document.querySelectorAll(".theme-pill").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.theme === currentTheme);
+    });
+  })();
+</script>
+{% endblock %}

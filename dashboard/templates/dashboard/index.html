@@ -50,10 +50,45 @@
     min-height: 148px;
   }
 
-  .kpi-emoji {
-    font-size: 1.5rem;
-    margin-bottom: 10px;
-    line-height: 1;
+  .kpi-icon-wrap {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+    padding: 8px;
+  }
+
+  .kpi-icon-slot {
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    margin-bottom: 14px;
+  }
+
+  .kpi-icon-slot img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    display: block;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* Per-icon optical size fine-tuning */
+  .kpi-icon-slot img.icon-larger {
+    transform: scale(1.22);
+  }
+
+  .kpi-icon-slot img.icon-smaller {
+    transform: scale(0.88);
   }
 
   .kpi-label {
@@ -147,7 +182,9 @@
 <!-- 4 Summary KPI Cards -->
 <div class="kpi-grid">
   <div class="glass-card glass-card-hover kpi-card">
-    <div class="kpi-emoji">💳</div>
+    <div class="kpi-icon-slot">
+      <img src="{% static 'dashboard/images/wallet_icon.png' %}" alt="Total Balance" class="icon-larger" />
+    </div>
     <div>
       <div class="kpi-label">Total Balance</div>
       <div class="kpi-value">{% if total_balance != None %}${{ total_balance }}{% else %}--{% endif %}</div>
@@ -155,7 +192,9 @@
   </div>
 
   <div class="glass-card glass-card-hover kpi-card">
-    <div class="kpi-emoji">📋</div>
+    <div class="kpi-icon-slot">
+      <img src="{% static 'dashboard/images/task_home_icon.png' %}" alt="Tasks" />
+    </div>
     <div>
       <div class="kpi-label">Tasks</div>
       <div class="kpi-value">{{ task_count|default:"--" }}</div>
@@ -163,7 +202,9 @@
   </div>
 
   <div class="glass-card glass-card-hover kpi-card">
-    <div class="kpi-emoji">🔥</div>
+    <div class="kpi-icon-slot">
+      <img src="{% static 'dashboard/images/habit_streak_icon.png' %}" alt="Streak" />
+    </div>
     <div>
       <div class="kpi-label">Streak</div>
       <div class="kpi-value">{% if habit_streak != None %}{{ habit_streak }} days{% else %}--{% endif %}</div>
@@ -171,7 +212,9 @@
   </div>
 
   <div class="glass-card glass-card-hover kpi-card">
-    <div class="kpi-emoji">😄</div>
+    <div class="kpi-icon-slot">
+      <img src="{% static 'dashboard/images/mood1.png' %}" alt="Mood" />
+    </div>
     <div>
       <div class="kpi-label">Mood</div>
       <div class="kpi-value">{% if avg_mood != None %}{{ avg_mood }}<span>/5</span>{% else %}--{% endif %}</div>

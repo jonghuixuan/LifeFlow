@@ -6,8 +6,12 @@ urlpatterns = [
     path('', views.workspace_hub, name='workspace_hub'),
     path('home/', views.dashboard_home, name='dashboard_home'),
     path('login/', views.login_view, name='login_view'),
+    path('notifications/', views.notifications_page, name='notifications_page'),
+    path('profile/', views.profile_page, name='profile_page'),
+    path('settings/', views.settings_page, name='settings_page'),
+    path('settings/export/', views.export_user_data, name='export_user_data'),
     path('logout/', views.logout_view, name='logout_view'),
-    path('settings/', views.settings_page, name='settings_page'),   
+     
 
     # Module Pages Routes
     path('finance/', views.finance_page, name='finance_page'),

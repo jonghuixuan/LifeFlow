@@ -4,11 +4,17 @@
 
 :root {
   /* Light Theme Variables (Default) */
-  --bg-main: #f1f5f9;
-  --bg-glow-1: rgba(56, 189, 248, 0.22);
-  --bg-glow-2: rgba(99, 102, 241, 0.16);
+  --bg-main: #e2e8f0;
+  --bg-glow-1: rgba(56, 189, 248, 0.42);
+  --bg-glow-2: rgba(99, 102, 241, 0.34);
   --text-main: #0f172a;
   --text-sub: #475569;
+
+  /* Controls & Inputs (Light) */
+  --ctrl-bg: rgba(255, 255, 255, 0.72);
+  --ctrl-border: rgba(148, 163, 184, 0.38);
+  --ctrl-text: #1e293b;
+  --card-text: #0f172a;
 
   --input-bg: rgba(241, 245, 249, 0.8);
   --input-border: rgba(148, 163, 184, 0.35);
@@ -18,10 +24,16 @@
   --social-btn-bg: rgba(255, 255, 255, 0.9);
   --social-btn-border: rgba(148, 163, 184, 0.35);
   --social-btn-text: #0f172a;
+
+  /* App Sidebar & Search Bar (Light) */
   --sidebar-bg: rgba(255, 255, 255, 0.85);
   --sidebar-border: rgba(148, 163, 184, 0.25);
   --nav-hover-bg: rgba(56, 189, 248, 0.12);
-  --nav-active-bg: linear-gradient(90deg, rgba(37, 99, 235, 0.16) 0%, rgba(56, 189, 248, 0.12) 100%);
+  --nav-active-bg: linear-gradient(
+    90deg,
+    rgba(37, 99, 235, 0.16) 0%,
+    rgba(56, 189, 248, 0.12) 100%
+  );
   --nav-active-text: #2563eb;
   --search-bg: rgba(255, 255, 255, 0.78);
   --search-border: rgba(148, 163, 184, 0.35);
@@ -29,28 +41,22 @@
   /* Frosted Glass Card Variables (Light) */
   --glass-bg: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.82) 0%,
-    rgba(255, 255, 255, 0.55) 100%
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.32) 100%
   );
   --glass-hover-bg: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.95) 0%,
-    rgba(224, 242, 254, 0.78) 100%
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(224, 242, 254, 0.52) 100%
   );
-  --glass-border: rgba(255, 255, 255, 0.9);
-  --glass-border-edge: rgba(148, 163, 184, 0.28);
+  --glass-border: rgba(255, 255, 255, 0.95);
+  --glass-border-edge: rgba(148, 163, 184, 0.45);
   --glass-shadow:
-    0 10px 30px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
+    0 12px 32px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(15, 23, 42, 0.05),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
   --glass-hover-shadow:
-    0 16px 36px rgba(14, 165, 233, 0.16),
-    0 0 22px rgba(56, 189, 248, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
-
-  --ctrl-bg: rgba(255, 255, 255, 0.75);
-  --ctrl-border: rgba(148, 163, 184, 0.35);
-  --ctrl-text: #1e293b;
-  --card-text: #0f172a;
+    0 18px 40px rgba(14, 165, 233, 0.18), 0 0 24px rgba(56, 189, 248, 0.25),
+    inset 0 1.5px 1px rgba(255, 255, 255, 1);
 }
 
 [data-theme="dark"] {
@@ -60,6 +66,30 @@
   --bg-glow-2: rgba(99, 102, 241, 0.14);
   --text-main: #ffffff;
   --text-sub: #b4b6be;
+
+  /* Controls & Inputs (Dark) */
+  --ctrl-bg: rgba(255, 255, 255, 0.06);
+  --ctrl-border: rgba(255, 255, 255, 0.14);
+  --ctrl-text: #e4e5e9;
+  --card-text: #f1f5f9;
+
+  --input-bg: rgba(30, 33, 38, 0.7);
+  --input-border: rgba(255, 255, 255, 0.14);
+  --input-focus-bg: rgba(26, 29, 34, 0.9);
+  --input-text: #ffffff;
+  --divider-line: rgba(255, 255, 255, 0.12);
+  --social-btn-bg: #ffffff;
+  --social-btn-border: rgba(255, 255, 255, 0.15);
+  --social-btn-text: #1c1d22;
+
+  /* App Sidebar & Search Bar (Dark) */
+  --sidebar-bg: rgba(22, 23, 28, 0.85);
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --nav-hover-bg: rgba(255, 255, 255, 0.06);
+  --nav-active-bg: #274472;
+  --nav-active-text: #ffffff;
+  --search-bg: rgba(255, 255, 255, 0.06);
+  --search-border: rgba(255, 255, 255, 0.14);
 
   /* Frosted Glass Card Variables (Dark) */
   --glass-bg: linear-gradient(
@@ -75,36 +105,10 @@
   --glass-border: rgba(255, 255, 255, 0.22);
   --glass-border-edge: rgba(255, 255, 255, 0.12);
   --glass-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    0 8px 32px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   --glass-hover-shadow:
-    0 14px 34px rgba(0, 0, 0, 0.45),
-    0 0 24px rgba(56, 189, 248, 0.2),
+    0 14px 34px rgba(0, 0, 0, 0.45), 0 0 24px rgba(56, 189, 248, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
-
-  /* Controls & Inputs */
-  --ctrl-bg: rgba(255, 255, 255, 0.06);
-  --ctrl-border: rgba(255, 255, 255, 0.14);
-  --ctrl-text: #e4e5e9;
-  --card-text: #f1f5f9;
-
-  --input-bg: rgba(30, 33, 38, 0.7);
-  --input-border: rgba(255, 255, 255, 0.14);
-  --input-focus-bg: rgba(26, 29, 34, 0.9);
-  --input-text: #ffffff;
-  --divider-line: rgba(255, 255, 255, 0.12);
-  --social-btn-bg: #ffffff;
-  --social-btn-border: rgba(255, 255, 255, 0.15);
-  --social-btn-text: #1c1d22;
-
-  /* App Sidebar & Search Bar */
-  --sidebar-bg: rgba(22, 23, 28, 0.85);
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --nav-hover-bg: rgba(255, 255, 255, 0.06);
-  --nav-active-bg: #274472;
-  --nav-active-text: #ffffff;
-  --search-bg: rgba(255, 255, 255, 0.06);
-  --search-border: rgba(255, 255, 255, 0.14);
 }
 
 /* Base Viewport & Adaptive Background */
@@ -121,11 +125,22 @@ body {
 body {
   background-color: var(--bg-main);
   background-image:
-    radial-gradient(circle at 18% 22%, var(--bg-glow-1) 0%, transparent 42%),
-    radial-gradient(circle at 82% 78%, var(--bg-glow-2) 0%, transparent 45%);
+    radial-gradient(circle at 15% 20%, var(--bg-glow-1) 0%, transparent 48%),
+    radial-gradient(circle at 85% 75%, var(--bg-glow-2) 0%, transparent 50%),
+    radial-gradient(
+      circle at 55% 40%,
+      rgba(14, 165, 233, 0.14) 0%,
+      transparent 45%
+    );
   background-attachment: fixed;
   color: var(--text-main);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family:
+    "Inter",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -182,13 +197,15 @@ body {
   box-shadow: 0 4px 18px rgba(56, 189, 248, 0.2);
 }
 
+/* =========================================================
+   App Layout & Persistent Sidebar
+   ========================================================= */
 .app-layout {
   display: flex;
   min-height: 100vh;
   min-height: 100dvh;
 }
 
-/* Fixed Desktop Sidebar */
 .app-sidebar {
   width: 240px;
   flex-shrink: 0;
@@ -204,7 +221,10 @@ body {
   left: 0;
   bottom: 0;
   z-index: 1040;
-  transition: width 0.25s ease, transform 0.3s ease, background-color 0.3s ease;
+  transition:
+    width 0.25s ease,
+    transform 0.3s ease,
+    background-color 0.3s ease;
 }
 
 .sidebar-header {
@@ -229,7 +249,9 @@ body {
   height: 42px;
   object-fit: contain;
   filter: drop-shadow(0 4px 12px rgba(56, 189, 248, 0.25));
-  transition: width 0.25s ease, height 0.25s ease;
+  transition:
+    width 0.25s ease,
+    height 0.25s ease;
 }
 
 .sidebar-brand span {
@@ -305,24 +327,33 @@ body {
   font-weight: 600;
 }
 
+/* Standardized Sidebar Icon Slot & Optical Scaling */
 .sidebar-icon-wrap {
-  width: 33px;
-  height: 33px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .sidebar-icon-wrap img {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   object-fit: contain;
+  display: block;
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease,
+    opacity 0.2s ease;
 }
 
 .sidebar-icon-wrap img.scale-down {
-  width: 25px;
-  height: 25px;
+  transform: scale(0.86);
+}
+
+.sidebar-icon-wrap img.scale-up {
+  transform: scale(1.18);
 }
 
 .sidebar-icon-wrap i {
@@ -330,10 +361,38 @@ body {
   line-height: 1;
 }
 
+/* Crisp dark slate sidebar icons in Light Mode (skips brand logo) */
+html[data-theme="light"] .sidebar-icon-wrap img {
+  filter: brightness(0) saturate(100%) invert(24%) sepia(14%) saturate(1038%)
+    hue-rotate(176deg) brightness(94%) contrast(90%);
+  opacity: 0.88;
+}
+
+html[data-theme="light"] .sidebar-link:hover .sidebar-icon-wrap img {
+  filter: brightness(0) saturate(100%) invert(11%) sepia(24%) saturate(1352%)
+    hue-rotate(182deg) brightness(95%) contrast(96%);
+  opacity: 1;
+}
+
+/* Preserve active icon styling in Light Mode (change to dark filter if active icons are white PNGs) */
+html[data-theme="light"] .sidebar-link.active .sidebar-icon-wrap img {
+  filter: brightness(0) saturate(100%) invert(29%) sepia(93%) saturate(1874%)
+    hue-rotate(213deg) brightness(94%) contrast(95%);
+  opacity: 1;
+}
+
 .sidebar-footer {
   padding: 10px 12px 0;
   border-top: 1px solid var(--sidebar-border);
   margin-top: auto;
+}
+
+.sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 1030;
 }
 
 /* Main Content Area */
@@ -360,14 +419,20 @@ body {
     height: 34px;
   }
 
+  /* Hide text labels only, keeping .sidebar-icon-wrap visible */
   .app-layout.sidebar-collapsed .sidebar-brand span,
-  .app-layout.sidebar-collapsed .sidebar-link span {
+  .app-layout.sidebar-collapsed .sidebar-link span:not(.sidebar-icon-wrap) {
     display: none;
+  }
+
+  .app-layout.sidebar-collapsed .sidebar-icon-wrap {
+    display: inline-flex;
+    margin: 0 auto;
   }
 
   .app-layout.sidebar-collapsed .sidebar-link {
     justify-content: center;
-    padding: 12px 0;
+    padding: 11px 0;
   }
 
   .app-layout.sidebar-collapsed .sidebar-collapse-btn i {
@@ -375,30 +440,9 @@ body {
   }
 }
 
-/* Responsive Tablet & Mobile */
-@media (max-width: 992px) {
-  .app-sidebar {
-    transform: translateX(-100%);
-  }
-  .app-sidebar.open {
-    transform: translateX(0);
-  }
-  .sidebar-backdrop.show {
-    display: block;
-  }
-  .app-main {
-    margin-left: 0;
-    padding: 20px 20px 36px;
-  }
-  .mobile-menu-btn {
-    display: inline-flex;
-  }
-  .sidebar-collapse-btn {
-    display: none;
-  }
-}
-
-/* Top Header Bar */
+/* =========================================================
+   Top Header Bar & Shared Page Headers
+   ========================================================= */
 .app-topbar {
   display: flex;
   align-items: center;
@@ -456,7 +500,9 @@ body {
   color: var(--text-main);
   font-size: 0.92rem;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .global-search input:focus {
@@ -518,7 +564,11 @@ body {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(99, 102, 241, 0.25));
+  background: linear-gradient(
+    135deg,
+    rgba(56, 189, 248, 0.25),
+    rgba(99, 102, 241, 0.25)
+  );
   border: 1.5px solid rgba(56, 189, 248, 0.45);
   color: var(--text-main);
   display: flex;
@@ -529,31 +579,31 @@ body {
   text-decoration: none;
 }
 
-.sidebar-backdrop {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  z-index: 1030;
-}
-
 /* Responsive Tablet & Mobile */
 @media (max-width: 992px) {
   .app-sidebar {
     transform: translateX(-100%);
   }
+
   .app-sidebar.open {
     transform: translateX(0);
   }
+
   .sidebar-backdrop.show {
     display: block;
   }
+
   .app-main {
     margin-left: 0;
     padding: 20px 20px 36px;
   }
+
   .mobile-menu-btn {
     display: inline-flex;
+  }
+
+  .sidebar-collapse-btn {
+    display: none;
   }
 }
 
@@ -649,8 +699,12 @@ body {
 }
 
 @keyframes skeletonFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @media (max-width: 1100px) {
