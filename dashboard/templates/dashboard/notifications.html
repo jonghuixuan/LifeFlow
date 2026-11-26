@@ -1,0 +1,382 @@
+{% extends 'dashboard/app_base.html' %}
+{% load static %}
+
+{% block title %}LifeFlow — Notifications{% endblock %}
+
+{% block extra_css %}
+<style>
+  .notif-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+
+  .notif-title-group h1 {
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+    color: var(--text-main);
+  }
+
+  .notif-title-group p {
+    color: var(--text-sub);
+    font-size: 0.95rem;
+    margin: 0;
+  }
+
+  /* Summary Mini-Bar */
+  .notif-summary-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+
+  .summary-pill-card {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .summary-pill-label {
+    font-size: 0.85rem;
+    color: var(--text-sub);
+    font-weight: 500;
+  }
+
+  .summary-pill-count {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  /* Filter Tabs */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .filter-btn {
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-sub);
+    transition: all 0.2s ease;
+  }
+
+  .filter-btn.active,
+  .filter-btn:hover {
+    color: var(--text-main);
+    border-color: rgba(56, 189, 248, 0.55);
+    background: rgba(56, 189, 248, 0.14);
+  }
+
+  /* Notification Feed */
+  .notif-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .notif-item {
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    border-left: 4px solid #38bdf8;
+    transition: opacity 0.25s ease, transform 0.2s ease;
+  }
+
+  .notif-item.priority-urgent {
+    border-left-color: #ef4444;
+  }
+
+  .notif-item.priority-warning {
+    border-left-color: #f59e0b;
+  }
+
+  .notif-item.priority-info {
+    border-left-color: #38bdf8;
+  }
+
+  .notif-item.is-read {
+    opacity: 0.52;
+  }
+
+  .notif-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .notif-icon-circle {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.05rem;
+    background: rgba(56, 189, 248, 0.14);
+    color: #38bdf8;
+  }
+
+  .priority-urgent .notif-icon-circle {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+  }
+
+  .priority-warning .notif-icon-circle {
+    background: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+  }
+
+  .notif-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 5px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-sub);
+  }
+
+  .priority-urgent .notif-badge {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+  }
+
+  .priority-warning .notif-badge {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fcd34d;
+  }
+
+  .notif-item-title {
+    font-size: 1.02rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 3px;
+  }
+
+  .notif-item-msg {
+    font-size: 0.88rem;
+    color: var(--text-sub);
+    margin: 0;
+  }
+
+  .notif-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .dismiss-btn {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--text-sub);
+    border-radius: 999px;
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .dismiss-btn:hover {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .empty-state {
+    padding: 64px 24px;
+    text-align: center;
+  }
+
+  .empty-state i {
+    font-size: 2.2rem;
+    color: #38bdf8;
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 768px) {
+    .notif-summary-bar {
+      grid-template-columns: 1fr;
+    }
+    .notif-item {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .notif-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block app_content %}
+<!-- Header -->
+<div class="notif-header">
+  <div class="notif-title-group">
+    <h1>Notifications & Alerts</h1>
+    <p>Real-time reminders across your subscriptions, tasks, budgets, and daily habits.</p>
+  </div>
+
+  <button type="button" id="markAllReadBtn" class="glass-pill-btn">
+    <i class="fa-solid fa-check-double text-info"></i>
+    <span>Mark All as Read</span>
+  </button>
+</div>
+
+<!-- 3 Priority Summary Cards -->
+<div class="notif-summary-bar">
+  <div class="glass-card summary-pill-card">
+    <span class="summary-pill-label">🔴 Urgent / Overdue</span>
+    <span class="summary-pill-count">{{ urgent_count }}</span>
+  </div>
+  <div class="glass-card summary-pill-card">
+    <span class="summary-pill-label">🟠 Upcoming / Warnings</span>
+    <span class="summary-pill-count">{{ warning_count }}</span>
+  </div>
+  <div class="glass-card summary-pill-card">
+    <span class="summary-pill-label">🔵 Daily Reminders</span>
+    <span class="summary-pill-count">{{ info_count }}</span>
+  </div>
+</div>
+
+<!-- Category Filter Pills -->
+<div class="filter-bar">
+  <button type="button" class="glass-pill-btn filter-btn active" data-filter="all">
+    All ({{ total_count }})
+  </button>
+  <button type="button" class="glass-pill-btn filter-btn" data-filter="urgent">
+    Urgent
+  </button>
+  <button type="button" class="glass-pill-btn filter-btn" data-filter="subscriptions">
+    Subscriptions
+  </button>
+  <button type="button" class="glass-pill-btn filter-btn" data-filter="tasks">
+    Tasks
+  </button>
+  <button type="button" class="glass-pill-btn filter-btn" data-filter="finance">
+    Finance
+  </button>
+  <button type="button" class="glass-pill-btn filter-btn" data-filter="habits">
+    Habits
+  </button>
+</div>
+
+<!-- Notification Feed -->
+<div class="notif-list" id="notifList">
+  {% for alert in alerts %}
+  <div
+    class="glass-card glass-card-hover notif-item priority-{{ alert.priority }}"
+    data-id="{{ alert.id }}"
+    data-category="{{ alert.category }}"
+    data-priority="{{ alert.priority }}"
+  >
+    <div class="notif-left">
+      <div class="notif-icon-circle">
+        <i class="{{ alert.icon }}"></i>
+      </div>
+      <div>
+        <span class="notif-badge">{{ alert.badge }}</span>
+        <div class="notif-item-title">{{ alert.title }}</div>
+        <p class="notif-item-msg">{{ alert.message }}</p>
+      </div>
+    </div>
+
+    <div class="notif-actions">
+      <a href="{% url alert.action_url %}" class="glass-pill-btn">
+        <span>{{ alert.action_label }}</span>
+        <i class="fa-solid fa-arrow-right text-info"></i>
+      </a>
+      <button
+        type="button"
+        class="dismiss-btn"
+        title="Mark as read"
+        onclick="toggleRead('{{ alert.id }}')"
+      >
+        <i class="fa-solid fa-check"></i>
+      </button>
+    </div>
+  </div>
+  {% empty %}
+  <div class="glass-card empty-state">
+    <i class="fa-regular fa-bell-slash"></i>
+    <h5 class="fw-semibold mb-1">You're all caught up!</h5>
+    <p class="text-secondary mb-0">No upcoming renewals, overdue tasks, or budget alerts right now.</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script>
+  const READ_KEY = "lifeflow_read_notifications";
+
+  function getReadIds() {
+    try {
+      return JSON.parse(localStorage.getItem(READ_KEY) || "[]");
+    } catch {
+      return [];
+    }
+  }
+
+  function applyReadStates() {
+    const readIds = new Set(getReadIds());
+    document.querySelectorAll(".notif-item").forEach((card) => {
+      card.classList.toggle("is-read", readIds.has(card.dataset.id));
+    });
+  }
+
+  function toggleRead(id) {
+    const readIds = new Set(getReadIds());
+    if (readIds.has(id)) readIds.delete(id);
+    else readIds.add(id);
+    localStorage.setItem(READ_KEY, JSON.stringify([...readIds]));
+    applyReadStates();
+  }
+
+  document.getElementById("markAllReadBtn")?.addEventListener("click", () => {
+    const allIds = [...document.querySelectorAll(".notif-item")].map((el) => el.dataset.id);
+    localStorage.setItem(READ_KEY, JSON.stringify(allIds));
+    applyReadStates();
+  });
+
+  document.querySelectorAll(".filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      const filter = btn.dataset.filter;
+      document.querySelectorAll(".notif-item").forEach((card) => {
+        const show =
+          filter === "all" ||
+          card.dataset.category === filter ||
+          card.dataset.priority === filter;
+        card.style.display = show ? "flex" : "none";
+      });
+    });
+  });
+
+  applyReadStates();
+</script>
+{% endblock %}

@@ -5,6 +5,42 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
 
+class UserProfile(models.Model):
+    THEME_CHOICES = [
+        ('dark', 'Dark'),
+        ('light', 'Light'),
+    ]
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
+    full_name = models.CharField(max_length=100, blank=True)
+    date_of_birth = models.DateField(null=True, blank=True)
+    about_me = models.TextField(blank=True, default="A student who loves productivity!")
+    avatar = models.ImageField(upload_to='avatars/', null=True, blank=True)
+    theme_preference = models.CharField(max_length=10, choices=THEME_CHOICES, default='dark')
+    email_notifications = models.BooleanField(default=True)
+    push_notifications = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"{self.user.username}'s Profile"
+
+class UserSettings(models.Model):
+    CURRENCY_CHOICES = [
+        ('MYR', 'MYR (RM)'),
+        ('USD', 'USD ($)'),
+        ('SGD', 'SGD ($)'),
+        ('EUR', 'EUR (€)'),
+    ]
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='settings')
+    currency = models.CharField(max_length=5, choices=CURRENCY_CHOICES, default='MYR')
+    monthly_budget_limit = models.DecimalField(max_digits=10, decimal_places=2, default=1500.00)
+    task_reminder_days = models.PositiveSmallIntegerField(default=3)
+    sub_reminder_days = models.PositiveSmallIntegerField(default=5)
+    auto_archive_tasks = models.BooleanField(default=False)
+    use_24h_time = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"{self.user.username}'s Settings"
 
 # ==========================================
 # MODULE 1: Smart Expense & Budget Management

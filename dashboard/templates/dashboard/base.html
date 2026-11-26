@@ -1,6 +1,9 @@
 {% load static %}
 <!doctype html>
-<html lang="en" data-theme="light">
+<html
+  lang="en"
+  data-theme="{% if request.user.is_authenticated and request.user.profile.theme_preference %}{{ request.user.profile.theme_preference }}{% else %}dark{% endif %}"
+>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -26,8 +29,14 @@
     <!-- Prevent Theme Flash on Load -->
     <script>
       (function () {
-        const savedTheme = localStorage.getItem("lifeflow-theme") || "light";
-        document.documentElement.setAttribute("data-theme", savedTheme);
+        const saved = localStorage.getItem("lifeflow_theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.setAttribute("data-theme", saved);
+        } else {
+          const serverTheme =
+            document.documentElement.getAttribute("data-theme");
+          if (serverTheme) localStorage.setItem("lifeflow_theme", serverTheme);
+        }
       })();
     </script>
 
