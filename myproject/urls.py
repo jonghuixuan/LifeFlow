@@ -11,4 +11,5 @@ urlpatterns = [
     path('login/', lambda request: redirect('login_view', permanent=False)),
     path('logout/', lambda request: redirect('logout_view', permanent=False)),
     path('__debug__/', include('debug_toolbar.urls')),
+    path("__reload__/", include("django_browser_reload.urls")),
 ]

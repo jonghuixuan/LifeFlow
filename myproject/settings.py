@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'debug_toolbar',
 
     'dashboard',
+    'django_browser_reload',
 ]
 
 SITE_ID = 1
@@ -88,6 +89,8 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'debug_toolbar.middleware.DebugToolbarMiddleware',
     'allauth.account.middleware.AccountMiddleware',
+    'debug_toolbar.middleware.DebugToolbarMiddleware',
+    'django_browser_reload.middleware.BrowserReloadMiddleware',
 ]
 
 ROOT_URLCONF = 'myproject.urls'
