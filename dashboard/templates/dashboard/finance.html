@@ -1,38 +1,689 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LifeFlow — {{ module_title }}</title>
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <style>
-      body {
-        background-color: #252529;
-        color: #ffffff;
-        min-height: 100vh;
-      }
-      .blank-canvas {
-        background-color: #2f3035;
-        border: 1px dashed #3c3e45;
-        border-radius: 12px;
-        padding: 90px 24px;
-        text-align: center;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="container py-5">
-      <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary">
-        <h3 class="fw-bold mb-0">{{ module_title }}</h3>
-        <a href="{% url 'workspace_hub' %}" class="btn btn-outline-info btn-sm">← Back to Quick Startup</a>
-      </div>
+{% extends 'dashboard/app_base.html' %}
+{% load static %}
 
-      <div class="blank-canvas">
-        <p class="text-secondary mb-0">Blank module page — ready for implementation.</p>
+{% block title %}LifeFlow — Finance{% endblock %}
+
+{% block extra_css %}
+<style>
+  .finance-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .finance-header h1 {
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+    margin: 0;
+  }
+
+  .btn-add-record {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: #ffffff;
+    border: 1px solid rgba(96, 165, 250, 0.4);
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .btn-add-record:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 22px rgba(59, 130, 246, 0.48);
+  }
+
+  /* Top KPI Row */
+  .finance-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-bottom: 22px;
+  }
+
+  .finance-kpi-card {
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 175px;
+  }
+
+  .kpi-heading {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 12px;
+  }
+
+  .kpi-amount {
+    font-size: 2.35rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--text-main);
+    line-height: 1.15;
+  }
+
+  .kpi-trend-up {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #2dd4bf;
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-top: 12px;
+  }
+
+  /* Budget Progress Bar */
+  .budget-meta {
+    display: flex;
+    justify-content: flex-end;
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 8px;
+  }
+
+  .budget-track {
+    width: 100%;
+    height: 10px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .budget-fill {
+    height: 100%;
+    width: 0%;
+    max-width: 100%;
+    background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%);
+    border-radius: 999px;
+    transition: width 0.5s ease;
+  }
+
+  /* Bottom Grid: Transactions (Left) + Category & Receipt (Right) */
+  .finance-bottom-grid {
+    display: grid;
+    grid-template-columns: 1.75fr 1fr;
+    gap: 20px;
+  }
+
+  .transactions-panel,
+  .category-panel {
+    padding: 24px;
+  }
+
+  /* Filter Tabs & Dropdown */
+  .tx-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .tx-tabs {
+    display: inline-flex;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    border-radius: 999px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .tx-tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 6px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .tx-tab-btn.active {
+    background: rgba(59, 130, 246, 0.25);
+    color: var(--text-main);
+    box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.45);
+  }
+
+  .tx-filter-select {
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    color: var(--text-main);
+    border-radius: 10px;
+    padding: 6px 14px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  /* Transaction List Rows */
+  .tx-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .tx-row {
+    display: grid;
+    grid-template-columns: 46px 1.5fr 1fr 0.7fr;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 10px;
+    border-radius: 14px;
+    transition: background 0.18s ease;
+  }
+
+  .tx-row:hover {
+    background: var(--nav-hover-bg);
+  }
+
+  .tx-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+  }
+
+  .tx-icon.food {
+    background: #fde68a;
+    color: #d97706;
+  }
+
+  .tx-icon.income {
+    background: #bbf7d0;
+    color: #15803d;
+  }
+
+  .tx-icon.sub {
+    background: #ddd6fe;
+    color: #7c3aed;
+  }
+
+  .tx-icon.general {
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    color: #38bdf8;
+  }
+
+  .tx-title {
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--text-main);
+    line-height: 1.25;
+  }
+
+  .tx-category {
+    font-size: 0.8rem;
+    color: var(--text-sub);
+  }
+
+  .tx-amount {
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .tx-amount.expense {
+    color: #f87171;
+  }
+
+  .tx-amount.income {
+    color: #4ade80;
+  }
+
+  .tx-date {
+    font-size: 0.86rem;
+    color: var(--text-sub);
+    text-align: right;
+  }
+
+  /* Donut Breakdown + Upload Box */
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 18px 0 22px;
+  }
+
+  .donut-svg {
+    width: 118px;
+    height: 118px;
+    transform: rotate(-90deg);
+    flex-shrink: 0;
+  }
+
+  .category-legend {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+
+  .category-legend li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--text-main);
+  }
+
+  .legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Receipt Dropzone */
+  .receipt-dropzone {
+    border: 1px dashed var(--ctrl-border);
+    background: var(--ctrl-bg);
+    border-radius: 16px;
+    padding: 36px 18px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .receipt-dropzone:hover,
+  .receipt-dropzone.dragover {
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.08);
+  }
+
+  .receipt-dropzone h4 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 4px;
+  }
+
+  .receipt-dropzone p {
+    font-size: 0.8rem;
+    color: var(--text-sub);
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  /* Theme-Adaptive Modal */
+  .glass-modal .modal-content {
+    background: var(--bg-main);
+    border: 1px solid var(--ctrl-border);
+    border-radius: 16px;
+    color: var(--text-main);
+  }
+
+  .glass-modal .modal-header,
+  .glass-modal .modal-footer {
+    border-color: var(--divider-line);
+  }
+
+  .glass-modal .form-control,
+  .glass-modal .form-select {
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--input-text);
+    border-radius: 10px;
+  }
+
+  html[data-theme="dark"] .glass-modal .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+  }
+
+  @media (max-width: 992px) {
+    .finance-kpi-grid,
+    .finance-bottom-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .tx-row {
+      grid-template-columns: 40px 1.4fr 1fr;
+    }
+
+    .tx-date {
+      display: none;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block app_content %}
+<!-- Page Header -->
+<div class="finance-header">
+  <h1>Smart Expense &amp; Budget</h1>
+
+  <button type="button" class="btn-add-record" data-bs-toggle="modal" data-bs-target="#addRecordModal">
+    <i class="fa-solid fa-plus"></i>
+    <span>Add Record</span>
+  </button>
+</div>
+
+<!-- Top KPI Cards -->
+<div class="finance-kpi-grid">
+  <div class="glass-card glass-card-hover finance-kpi-card">
+    <div class="kpi-heading">This Month Spending</div>
+    <div>
+      <div class="kpi-amount">RM {{ monthly_spending|default:"428.50" }}</div>
+      <div class="kpi-trend-up">
+        <i class="fa-solid fa-arrow-up"></i>
+        <span>+{{ spending_change|default:"8" }}%</span>
       </div>
     </div>
-  </body>
-</html>
+  </div>
+
+  <div class="glass-card glass-card-hover finance-kpi-card">
+    <div class="kpi-heading">Budget Progress</div>
+    <div>
+      <div class="kpi-amount">{{ budget_percent|default:"71" }}%</div>
+      <div class="budget-meta">
+        RM {{ budget_spent|default:"572" }} / RM {{ budget_limit|default:"800" }}
+      </div>
+      <div class="budget-track">
+        <div class="budget-fill" id="budgetFill" data-progress="{{ budget_percent|default:71 }}"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Split Grid -->
+<div class="finance-bottom-grid">
+  <!-- Transactions Card -->
+  <div class="glass-card transactions-panel">
+    <div class="tx-toolbar">
+      <div class="tx-tabs">
+        <button type="button" class="tx-tab-btn active" data-type="all">All</button>
+        <button type="button" class="tx-tab-btn" data-type="income">Income</button>
+        <button type="button" class="tx-tab-btn" data-type="expense">Expense</button>
+      </div>
+
+      <select id="categoryFilter" class="tx-filter-select" aria-label="Filter by category">
+        <option value="all">Filter: All Categories</option>
+        <option value="Food & Beverage">Food &amp; Beverage</option>
+        <option value="Income">Income</option>
+        <option value="Subscription">Subscription</option>
+        <option value="Daily Uses">Daily Uses</option>
+        <option value="Health">Health</option>
+      </select>
+    </div>
+
+    <div class="tx-list" id="transactionList">
+      {% for tx in transactions %}
+      <div class="tx-row" data-type="{{ tx.type }}" data-category="{{ tx.category }}">
+        <div class="tx-icon {{ tx.icon_style|default:'general' }}">
+          <i class="{{ tx.icon|default:'fa-solid fa-receipt' }}"></i>
+        </div>
+        <div>
+          <div class="tx-title">{{ tx.title }}</div>
+          <div class="tx-category">{{ tx.category }}</div>
+        </div>
+        <div class="tx-amount {{ tx.type }}">
+          {% if tx.type == 'income' %}+ RM {{ tx.amount }}{% else %}-RM {{ tx.amount }}{% endif %}
+        </div>
+        <div class="tx-date">{{ tx.date|date:"M j" }}</div>
+      </div>
+      {% empty %}
+      <!-- Default Sample Entries matching UI Design -->
+      <div class="tx-row" data-type="expense" data-category="Food & Beverage">
+        <div class="tx-icon food"><i class="fa-solid fa-burger"></i></div>
+        <div>
+          <div class="tx-title">McDonald’s</div>
+          <div class="tx-category">Food &amp; Beverage</div>
+        </div>
+        <div class="tx-amount expense">-RM 12.80</div>
+        <div class="tx-date">Nov 7</div>
+      </div>
+
+      <div class="tx-row" data-type="income" data-category="Income">
+        <div class="tx-icon income"><i class="fa-solid fa-wallet"></i></div>
+        <div>
+          <div class="tx-title">Salary</div>
+          <div class="tx-category">Income</div>
+        </div>
+        <div class="tx-amount income">+ RM 3000.00</div>
+        <div class="tx-date">Nov 7</div>
+      </div>
+
+      <div class="tx-row" data-type="expense" data-category="Subscription">
+        <div class="tx-icon sub"><i class="fa-solid fa-arrows-rotate"></i></div>
+        <div>
+          <div class="tx-title">Netflix</div>
+          <div class="tx-category">Subscription</div>
+        </div>
+        <div class="tx-amount expense">-RM 19.90</div>
+        <div class="tx-date">Nov 4</div>
+      </div>
+
+      <div class="tx-row" data-type="expense" data-category="Daily Uses">
+        <div class="tx-icon general"><i class="fa-solid fa-basket-shopping"></i></div>
+        <div>
+          <div class="tx-title">Groceries</div>
+          <div class="tx-category">Daily Uses</div>
+        </div>
+        <div class="tx-amount expense">-RM 42.20</div>
+        <div class="tx-date">Nov 2</div>
+      </div>
+
+      <div class="tx-row" data-type="expense" data-category="Health">
+        <div class="tx-icon general"><i class="fa-solid fa-notes-medical"></i></div>
+        <div>
+          <div class="tx-title">Fever</div>
+          <div class="tx-category">Health</div>
+        </div>
+        <div class="tx-amount expense">-RM 100.20</div>
+        <div class="tx-date">Oct 30</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Right Column: Spending by Category + Receipt Upload -->
+  <div class="glass-card category-panel">
+    <div class="kpi-heading mb-0">Spending by Category</div>
+
+    <div class="donut-wrap">
+      <!-- Circumference = 2 * pi * 42 ≈ 263.89 -->
+      <svg class="donut-svg" viewBox="0 0 110 110">
+        <circle cx="55" cy="55" r="42" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14" />
+        <!-- Food & Beverage 42% (110.8) -->
+        <circle cx="55" cy="55" r="42" fill="none" stroke="#38bdf8" stroke-width="14" stroke-dasharray="110.8 263.9"
+          stroke-dashoffset="0" />
+        <!-- Entertainment 20% (52.8) -->
+        <circle cx="55" cy="55" r="42" fill="none" stroke="#2563eb" stroke-width="14" stroke-dasharray="52.8 263.9"
+          stroke-dashoffset="-110.8" />
+        <!-- Shopping 17% (44.9) -->
+        <circle cx="55" cy="55" r="42" fill="none" stroke="#60a5fa" stroke-width="14" stroke-dasharray="44.9 263.9"
+          stroke-dashoffset="-163.6" />
+        <!-- Subscription 13% (34.3) -->
+        <circle cx="55" cy="55" r="42" fill="none" stroke="#64748b" stroke-width="14" stroke-dasharray="34.3 263.9"
+          stroke-dashoffset="-208.5" />
+        <!-- Others 8% (21.1) -->
+        <circle cx="55" cy="55" r="42" fill="none" stroke="#475569" stroke-width="14" stroke-dasharray="21.1 263.9"
+          stroke-dashoffset="-242.8" />
+      </svg>
+
+      <ul class="category-legend">
+        <li><span class="legend-dot" style="background:#38bdf8;"></span>Food &amp; Beverage 42%</li>
+        <li><span class="legend-dot" style="background:#2563eb;"></span>Entertainment 20%</li>
+        <li><span class="legend-dot" style="background:#60a5fa;"></span>Shopping 17%</li>
+        <li><span class="legend-dot" style="background:#64748b;"></span>Subscription 13%</li>
+        <li><span class="legend-dot" style="background:#475569;"></span>Others 8%</li>
+      </ul>
+    </div>
+
+    <!-- Upload Receipt Dropzone -->
+    <form method="post" enctype="multipart/form-data" id="receiptUploadForm">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="upload_receipt" />
+      <input type="file" id="receiptFileInput" name="receipt" accept="image/png, image/jpeg" style="display: none" />
+      <div class="receipt-dropzone" id="receiptDropzone">
+        <h4 id="receiptTitle">Upload Receipt</h4>
+        <p id="receiptSub">or drag and drop<br />Supports JPG, PNG</p>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add Record Modal -->
+<div class="modal fade glass-modal" id="addRecordModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_record" />
+
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Add Financial Record</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label small" style="color: var(--text-sub);">Type</label>
+            <select name="type" class="form-select" required>
+              <option value="expense" selected>Expense</option>
+              <option value="income">Income</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small" style="color: var(--text-sub);">Title / Merchant</label>
+            <input type="text" name="title" class="form-control" placeholder="e.g., McDonald's" required />
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small" style="color: var(--text-sub);">Amount (RM)</label>
+              <input type="number" step="0.01" name="amount" class="form-control" placeholder="0.00" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label small" style="color: var(--text-sub);">Category</label>
+              <select name="category" class="form-select">
+                <option value="Food & Beverage">Food &amp; Beverage</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Subscription">Subscription</option>
+                <option value="Daily Uses">Daily Uses</option>
+                <option value="Health">Health</option>
+                <option value="Income">Income</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label small" style="color: var(--text-sub);">Date</label>
+            <input type="date" name="date" class="form-control" required />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="glass-pill-btn" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn-add-record">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script>
+  (function () {
+    let activeType = "all";
+    let activeCategory = "all";
+
+    const rows = document.querySelectorAll("#transactionList .tx-row");
+    const tabBtns = document.querySelectorAll(".tx-tab-btn");
+    const catSelect = document.getElementById("categoryFilter");
+    const budgetFill = document.getElementById("budgetFill");
+    if (budgetFill) {
+      budgetFill.style.width = (budgetFill.dataset.progress || 71) + "%";
+    }
+
+    function filterTransactions() {
+      rows.forEach((row) => {
+        const matchType = activeType === "all" || row.dataset.type === activeType;
+        const matchCat = activeCategory === "all" || row.dataset.category === activeCategory;
+        row.style.display = matchType && matchCat ? "grid" : "none";
+      });
+    }
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeType = btn.dataset.type;
+        filterTransactions();
+      });
+    });
+
+    catSelect?.addEventListener("change", (e) => {
+      activeCategory = e.target.value;
+      filterTransactions();
+    });
+
+    // Receipt Upload Click & Drag-and-Drop
+    const receiptForm = document.getElementById("receiptUploadForm");
+    const dropzone = document.getElementById("receiptDropzone");
+    const fileInput = document.getElementById("receiptFileInput");
+    const receiptTitle = document.getElementById("receiptTitle");
+    const receiptSub = document.getElementById("receiptSub");
+
+    dropzone?.addEventListener("click", () => fileInput.click());
+
+    fileInput?.addEventListener("change", () => {
+      if (fileInput.files.length > 0) {
+        receiptTitle.textContent = fileInput.files[0].name;
+        receiptSub.textContent = "Uploading receipt...";
+        receiptForm?.submit();
+      }
+    });
+
+    dropzone?.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+
+    dropzone?.addEventListener("dragleave", () => {
+      dropzone.classList.remove("dragover");
+    });
+
+    dropzone?.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length > 0) {
+        fileInput.files = e.dataTransfer.files;
+        receiptTitle.textContent = e.dataTransfer.files[0].name;
+        receiptSub.textContent = "Uploading receipt...";
+        receiptForm?.submit();
+      }
+    });
+  })();
+</script>
+{% endblock %}
