@@ -7,13 +7,14 @@ from django.contrib.auth import authenticate, login, logout, update_session_auth
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.models import User
+from django.db.models import Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from .forms import TaskForm
-from .models import Habit, HabitCheckin, Task, UserProfile, UserSettings
+from .models import FitnessLog, Habit, HabitCheckin, HealthMetric, Task, UserProfile, UserSettings
 
 
 # ==========================================
@@ -178,7 +179,61 @@ def workspace_hub(request):
 
 @login_required
 def dashboard_home(request):
-    return render(request, 'dashboard/index.html')
+    today = timezone.localdate()
+    user_habits = list(Habit.objects.filter(user=request.user).order_by('created_at', 'id'))
+    done_today_ids = set(
+        HabitCheckin.objects.filter(
+            habit__user=request.user,
+            date=today,
+            completed=True,
+        ).values_list('habit_id', flat=True)
+    )
+
+    todays_habits = []
+    for h in user_habits:
+        if is_habit_active_on(h, today):
+            h.is_completed_today = h.pk in done_today_ids
+            todays_habits.append(h)
+
+    today_habit_total = len(todays_habits)
+    today_habit_done = sum(1 for h in todays_habits if h.is_completed_today)
+
+    # Compute current full-completion streak (same logic as habit_page)
+    all_checkins = HabitCheckin.objects.filter(
+        habit__user=request.user,
+        completed=True,
+        date__lte=today,
+    ).values_list('habit_id', 'date')
+
+    checkins_by_date = {}
+    for h_id, c_date in all_checkins:
+        checkins_by_date.setdefault(c_date, set()).add(h_id)
+
+    habit_streak = 0
+    if user_habits:
+        earliest_start = min(h.start_date for h in user_habits)
+        check_day = today
+        while check_day >= earliest_start:
+            active_on_day = [h for h in user_habits if is_habit_active_on(h, check_day)]
+            if not active_on_day:
+                check_day -= timedelta(days=1)
+                continue
+            done_ids = checkins_by_date.get(check_day, set())
+            if all(h.pk in done_ids for h in active_on_day):
+                habit_streak += 1
+                check_day -= timedelta(days=1)
+            elif check_day == today:
+                check_day -= timedelta(days=1)
+            else:
+                break
+
+    context = {
+        'todays_habits': todays_habits,
+        'today_habit_done': today_habit_done,
+        'today_habit_total': today_habit_total,
+        'habit_streak': habit_streak,
+    }
+    return render(request, 'dashboard/index.html', context)
 
 
 @login_required
@@ -229,7 +284,7 @@ def notifications_page(request):
                     "action_label": "View Tasks",
                 })
 
-        # 2. Scheduled Habit Reminders (from habits with reminder_enabled=True)
+        # 2. Scheduled Habit Reminders
         habits = list(Habit.objects.filter(user=request.user))
         for habit in habits:
             if getattr(habit, 'reminder_enabled', False):
@@ -251,7 +306,7 @@ def notifications_page(request):
                     "action_label": "Go to Habits",
                 })
 
-        # 3. Proactive Habit Streak-at-Risk Alerts (only for habits scheduled today)
+        # 3. Proactive Habit Streak-at-Risk Alerts
         todays_habits = [h for h in habits if is_habit_active_on(h, today)]
         if todays_habits:
             completed_today_ids = set(
@@ -420,18 +475,444 @@ def export_user_data(request):
 
 
 # ==========================================
-# 6 MODULE PAGES
+# MODULE 1: FINANCE
 # ==========================================
 @login_required
 def finance_page(request):
     return render(request, 'dashboard/finance.html', {'module_title': 'Module 1: Finance'})
 
 
+# ==========================================
+# MODULE 2: HEALTH & FITNESS HELPERS & VIEWS
+# ==========================================
+ACTIVITY_BASE_METS = {
+    # Walking & Hiking
+    'walking': 3.5,
+    'brisk walking': 4.3,
+    'treadmill': 5.0,
+    'hiking': 6.0,
+    'stair climbing': 8.0,
+
+    # Running & Cardio
+    'jogging': 7.5,
+    'running': 9.0,
+    'sprinting': 11.5,
+    'jump rope': 11.0,
+    'skipping': 11.0,
+    'elliptical': 5.0,
+    'rowing': 7.0,
+    'aerobics': 6.5,
+    'zumba': 6.5,
+    'dancing': 5.0,
+    'hiit': 9.5,
+    'burpees': 8.0,
+
+    # Cycling
+    'cycling': 7.5,
+    'biking': 7.5,
+    'spinning': 8.5,
+    'mountain biking': 8.5,
+
+    # Water Sports
+    'swimming': 7.0,
+    'water aerobics': 4.0,
+    'kayaking': 5.0,
+    'surfing': 3.0,
+
+    # Strength & Conditioning
+    'strength training': 5.0,
+    'weightlifting': 5.0,
+    'gym': 5.0,
+    'crossfit': 8.0,
+    'calisthenics': 4.5,
+    'bodyweight': 4.5,
+    'core workout': 4.0,
+    'abs': 4.0,
+
+    # Mind, Body & Flexibility
+    'yoga': 3.0,
+    'power yoga': 4.0,
+    'pilates': 3.5,
+    'stretching': 2.5,
+    'mobility': 2.5,
+    'tai chi': 3.0,
+
+    # Racquet & Court Sports
+    'badminton': 5.5,
+    'pickleball': 6.0,
+    'tennis': 7.3,
+    'table tennis': 4.0,
+    'ping pong': 4.0,
+    'squash': 9.0,
+
+    # Team & Combat Sports
+    'basketball': 6.5,
+    'football': 7.0,
+    'soccer': 7.0,
+    'futsal': 8.0,
+    'volleyball': 4.0,
+    'boxing': 7.8,
+    'kickboxing': 7.5,
+    'martial arts': 7.5,
+    'muay thai': 8.5,
+    'golf': 4.3,
+    'skating': 7.0,
+    'rock climbing': 7.5,
+}
+
+INTENSITY_MULTIPLIERS = {
+    'low': 0.80,
+    'moderate': 1.00,
+    'high': 1.22,
+    'vigorous': 1.40,
+}
+
+
+def get_user_latest_weight(user, fallback=65.0):
+    latest = (
+        HealthMetric.objects.filter(user=user, weight_kg__isnull=False)
+        .order_by('-date')
+        .first()
+    )
+    return float(latest.weight_kg) if latest else fallback
+
+
+def calculate_calories_burned(activity_name, duration_minutes, weight_kg, intensity='moderate'):
+    name_clean = (activity_name or '').strip().lower()
+    base_met = 5.0
+    for key, met_val in sorted(ACTIVITY_BASE_METS.items(), key=lambda x: len(x[0]), reverse=True):
+        if key in name_clean:
+            base_met = met_val
+            break
+
+    multiplier = INTENSITY_MULTIPLIERS.get((intensity or 'moderate').lower(), 1.0)
+    effective_met = base_met * multiplier
+    hours = max(1, int(duration_minutes)) / 60.0
+    return max(1, round(effective_met * float(weight_kg) * hours))
+
+
+def format_workout_duration(minutes):
+    if not minutes:
+        return "0 mins"
+    hours, mins = divmod(int(minutes), 60)
+    if hours and mins:
+        return f"{hours}h {mins}m"
+    if hours:
+        return f"{hours} hour" if hours == 1 else f"{hours} hours"
+    return f"{mins} minute" if mins == 1 else f"{mins} minutes"
+
+
+def get_activity_visual(activity_name):
+    name = (activity_name or "").lower()
+    if any(k in name for k in ("run", "jog", "sprint", "walk", "hik", "stair", "treadmill")):
+        return {"icon": "fa-solid fa-person-running", "bg": "rgba(251, 146, 60, 0.18)", "color": "#fb923c"}
+    if any(k in name for k in ("strength", "gym", "weight", "lift", "crossfit", "calisthenic", "bodyweight", "core", "abs", "climb")):
+        return {"icon": "fa-solid fa-dumbbell", "bg": "rgba(248, 113, 113, 0.18)", "color": "#f87171"}
+    if any(k in name for k in ("yoga", "stretch", "pilates", "meditat", "mobility", "tai chi")):
+        return {"icon": "fa-solid fa-spa", "bg": "rgba(192, 132, 252, 0.18)", "color": "#c084fc"}
+    if any(k in name for k in ("cycl", "bike", "biking", "spin")):
+        return {"icon": "fa-solid fa-person-biking", "bg": "rgba(56, 189, 248, 0.18)", "color": "#38bdf8"}
+    if any(k in name for k in ("swim", "pool", "water", "kayak", "surf")):
+        return {"icon": "fa-solid fa-person-swimming", "bg": "rgba(34, 211, 238, 0.18)", "color": "#22d3ee"}
+    if any(k in name for k in ("table tennis", "ping pong")):
+        return {"icon": "fa-solid fa-table-tennis-paddle-ball", "bg": "rgba(244, 63, 94, 0.18)", "color": "#fb7185"}
+    if "badminton" in name:
+        return {"icon": "fa-solid fa-feather-pointed", "bg": "rgba(52, 211, 153, 0.18)", "color": "#34d399"}
+    if "pickleball" in name:
+        return {"icon": "fa-solid fa-bowling-ball", "bg": "rgba(250, 204, 21, 0.18)", "color": "#facc15"}
+    if any(k in name for k in ("tennis", "squash")):
+        return {"icon": "fa-solid fa-baseball", "bg": "rgba(163, 230, 53, 0.18)", "color": "#a3e635"}
+    if any(k in name for k in ("football", "soccer", "futsal")):
+        return {"icon": "fa-solid fa-futbol", "bg": "rgba(74, 222, 128, 0.18)", "color": "#4ade80"}
+    if "basketball" in name:
+        return {"icon": "fa-solid fa-basketball", "bg": "rgba(249, 115, 22, 0.18)", "color": "#f97316"}
+    if "golf" in name:
+        return {"icon": "fa-solid fa-golf-ball-tee", "bg": "rgba(45, 212, 191, 0.18)", "color": "#2dd4bf"}
+    if "volleyball" in name:
+        return {"icon": "fa-solid fa-volleyball", "bg": "rgba(96, 165, 250, 0.18)", "color": "#60a5fa"}
+    if any(k in name for k in ("box", "martial", "muay thai", "hiit", "jump rope", "skipping", "zumba", "danc", "aerobics", "row", "elliptical")):
+        return {"icon": "fa-solid fa-bolt", "bg": "rgba(244, 114, 182, 0.18)", "color": "#f472b6"}
+    return {"icon": "fa-solid fa-heart-pulse", "bg": "rgba(52, 211, 153, 0.18)", "color": "#34d399"}
+
+@never_cache
 @login_required
 def fitness_page(request):
-    return render(request, 'dashboard/fitness.html', {'module_title': 'Module 2: Fitness'})
+    today = timezone.localdate()
+    yesterday = today - timedelta(days=1)
+
+    latest_metric = (
+        HealthMetric.objects.filter(user=request.user)
+        .order_by('-date')
+        .first()
+    )
+    default_water_target = latest_metric.target_water_ml if latest_metric else 2000
+
+    today_metric, _ = HealthMetric.objects.get_or_create(
+        user=request.user,
+        date=today,
+        defaults={'target_water_ml': default_water_target},
+    )
+
+    # 1. Current Weight & Delta vs Previous Weight Log
+    weight_entries = list(
+        HealthMetric.objects.filter(user=request.user, weight_kg__isnull=False)
+        .order_by('-date')[:2]
+    )
+    current_weight = None
+    weight_delta = None
+    weight_updated_label = "No weight logged yet"
+
+    if weight_entries:
+        latest_w = weight_entries[0]
+        current_weight = float(latest_w.weight_kg)
+        days_ago = (today - latest_w.date).days
+        if days_ago == 0:
+            weight_updated_label = "Last Updated today"
+        elif days_ago == 1:
+            weight_updated_label = "Last Updated 1d ago"
+        else:
+            weight_updated_label = f"Last Updated {days_ago}d ago"
+
+        if len(weight_entries) > 1:
+            prev_w = float(weight_entries[1].weight_kg)
+            weight_delta = round(current_weight - prev_w, 1)
+
+    # 2. Water Today
+    water_ml = today_metric.water_intake_ml or 0
+    water_target_ml = today_metric.target_water_ml or 2000
+    water_liters = round(water_ml / 1000, 2)
+    water_target_liters = round(water_target_ml / 1000, 2)
+    water_pct = min(100, round((water_ml / water_target_ml) * 100)) if water_target_ml > 0 else 0
+
+    # 3. Calories Burned Today vs Yesterday
+    today_logs = list(
+        FitnessLog.objects.filter(user=request.user, date=today).order_by('-pk')
+    )
+    calories_today = sum(log.calories_burned for log in today_logs)
+    calories_yesterday = (
+        FitnessLog.objects.filter(user=request.user, date=yesterday)
+        .aggregate(total=Sum('calories_burned'))['total']
+        or 0
+    )
+
+    calories_diff_pct = None
+    if calories_yesterday > 0:
+        calories_diff_pct = round(((calories_today - calories_yesterday) / calories_yesterday) * 100)
+    elif calories_today > 0:
+        calories_diff_pct = 100
+
+    latest_today_activity = None
+    if today_logs:
+        top = today_logs[0]
+        hours_short = (
+            f"{top.duration_minutes // 60}h"
+            if top.duration_minutes % 60 == 0 and top.duration_minutes >= 60
+            else f"{top.duration_minutes}m"
+        )
+        latest_today_activity = f"{top.activity_name} for {hours_short}"
+
+    # 4. Activity Trend Chart Data (7D, 30D, 90D)
+    start_90d = today - timedelta(days=89)
+    duration_by_date = dict(
+        FitnessLog.objects.filter(user=request.user, date__gte=start_90d, date__lte=today)
+        .values('date')
+        .annotate(total_mins=Sum('duration_minutes'))
+        .values_list('date', 'total_mins')
+    )
+
+    def build_trend_series(days_count):
+        labels, values = [], []
+        for offset in range(days_count - 1, -1, -1):
+            d = today - timedelta(days=offset)
+            labels.append(d.strftime('%b %d'))
+            values.append(int(duration_by_date.get(d, 0) or 0))
+        return {'labels': labels, 'values': values}
+
+    trend_data = {
+        '7D': build_trend_series(7),
+        '30D': build_trend_series(30),
+        '90D': build_trend_series(90),
+    }
+
+    # 5. Recent Workouts List
+    all_workouts = list(
+        FitnessLog.objects.filter(user=request.user).order_by('-date', '-pk')
+    )
+    for w in all_workouts:
+        w.duration_display = format_workout_duration(w.duration_minutes)
+        w.visual = get_activity_visual(w.activity_name)
+
+    recent_workouts = all_workouts[:15]
+
+    context = {
+        'module_title': 'Health & Fitness',
+        'today_iso': today.isoformat(),
+        'current_weight': current_weight,
+        'effective_weight': current_weight if current_weight is not None else 65.0,
+        'has_logged_weight': current_weight is not None,
+        'weight_delta': weight_delta,
+        'weight_updated_label': weight_updated_label,
+        'water_ml': water_ml,
+        'water_target_ml': water_target_ml,
+        'water_liters': f"{water_liters:.1f}",
+        'water_target_liters': f"{water_target_liters:.1f}",
+        'water_pct': water_pct,
+        'calories_today': calories_today,
+        'calories_diff_pct': calories_diff_pct,
+        'latest_today_activity': latest_today_activity,
+        'trend_data_json': json.dumps(trend_data),
+        'recent_workouts': recent_workouts,
+        'all_workouts': all_workouts,
+    }
+    return render(request, 'dashboard/fitness.html', context)
 
 
+@login_required
+@require_POST
+def add_fitness_log(request):
+    today = timezone.localdate()
+    activity_name = request.POST.get('activity_name', '').strip()
+    duration_raw = request.POST.get('duration_minutes', '30').strip()
+    intensity = request.POST.get('intensity', 'moderate').strip().lower()
+    date_str = request.POST.get('date', '').strip()
+    weight_raw = request.POST.get('weight_kg', '').strip()
+
+    try:
+        log_date = date.fromisoformat(date_str) if date_str else today
+    except ValueError:
+        log_date = today
+
+    duration_minutes = max(1, int(duration_raw)) if duration_raw.isdigit() else 30
+
+    active_weight = get_user_latest_weight(request.user, fallback=65.0)
+    if weight_raw:
+        try:
+            weight_val = round(float(weight_raw), 2)
+            if weight_val > 0:
+                metric, _ = HealthMetric.objects.get_or_create(user=request.user, date=log_date)
+                metric.weight_kg = weight_val
+                metric.save(update_fields=['weight_kg'])
+                active_weight = weight_val
+        except ValueError:
+            pass
+
+    calories_burned = calculate_calories_burned(
+        activity_name=activity_name,
+        duration_minutes=duration_minutes,
+        weight_kg=active_weight,
+        intensity=intensity,
+    )
+
+    if activity_name:
+        FitnessLog.objects.create(
+            user=request.user,
+            activity_name=activity_name,
+            duration_minutes=duration_minutes,
+            calories_burned=calories_burned,
+            date=log_date,
+        )
+
+    return redirect('fitness_page')
+
+
+@login_required
+@require_POST
+def edit_fitness_log(request, pk):
+    log = get_object_or_404(FitnessLog, pk=pk, user=request.user)
+    activity_name = request.POST.get('activity_name', '').strip()
+    duration_raw = request.POST.get('duration_minutes', '').strip()
+    intensity = request.POST.get('intensity', 'moderate').strip().lower()
+    date_str = request.POST.get('date', '').strip()
+
+    if activity_name:
+        log.activity_name = activity_name
+    if duration_raw.isdigit() and int(duration_raw) > 0:
+        log.duration_minutes = int(duration_raw)
+    if date_str:
+        try:
+            log.date = date.fromisoformat(date_str)
+        except ValueError:
+            pass
+
+    active_weight = get_user_latest_weight(request.user, fallback=65.0)
+    log.calories_burned = calculate_calories_burned(
+        activity_name=log.activity_name,
+        duration_minutes=log.duration_minutes,
+        weight_kg=active_weight,
+        intensity=intensity,
+    )
+
+    log.save()
+    return redirect('fitness_page')
+
+
+@login_required
+@require_POST
+def delete_fitness_log(request, pk):
+    log = get_object_or_404(FitnessLog, pk=pk, user=request.user)
+    log.delete()
+    return redirect('fitness_page')
+
+
+@login_required
+@require_POST
+def add_water_intake(request):
+    today = timezone.localdate()
+    try:
+        amount_ml = int(request.POST.get('amount_ml', 250))
+    except (TypeError, ValueError):
+        amount_ml = 250
+
+    metric, _ = HealthMetric.objects.get_or_create(user=request.user, date=today)
+    metric.water_intake_ml = max(0, (metric.water_intake_ml or 0) + amount_ml)
+    metric.save(update_fields=['water_intake_ml'])
+
+    target_ml = metric.target_water_ml or 2000
+    water_liters = round(metric.water_intake_ml / 1000, 2)
+    target_liters = round(target_ml / 1000, 2)
+    water_pct = min(100, round((metric.water_intake_ml / target_ml) * 100)) if target_ml > 0 else 0
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({
+            'water_ml': metric.water_intake_ml,
+            'water_liters': f"{water_liters:.1f}",
+            'target_liters': f"{target_liters:.1f}",
+            'water_pct': water_pct,
+        })
+    return redirect('fitness_page')
+
+
+@login_required
+@require_POST
+def update_health_metrics(request):
+    today = timezone.localdate()
+    metric, _ = HealthMetric.objects.get_or_create(user=request.user, date=today)
+
+    weight_raw = request.POST.get('weight_kg', '').strip()
+    target_water_raw = request.POST.get('target_water_ml', '').strip()
+    water_intake_raw = request.POST.get('water_intake_ml', '').strip()
+
+    if weight_raw:
+        try:
+            w = round(float(weight_raw), 2)
+            if w > 0:
+                metric.weight_kg = w
+        except ValueError:
+            pass
+
+    if target_water_raw.isdigit() and int(target_water_raw) > 0:
+        metric.target_water_ml = int(target_water_raw)
+
+    if water_intake_raw.isdigit() and int(water_intake_raw) >= 0:
+        metric.water_intake_ml = int(water_intake_raw)
+
+    metric.save()
+    return redirect('fitness_page')
+
+
+# ==========================================
+# MODULE 3, 4, 5, 6 PAGES
+# ==========================================
 @login_required
 def task_page(request):
     return render(request, 'dashboard/tasks.html', {'module_title': 'Module 3: Tasks'})
@@ -441,12 +922,12 @@ def task_page(request):
 def mood_page(request):
     return render(request, 'dashboard/mood.html', {'module_title': 'Module 4: Mood'})
 
+
 @never_cache
 @login_required
 def habit_page(request):
     today = timezone.localdate()
 
-    # Handle Month Navigation (?year=2026&month=4)
     try:
         year = int(request.GET.get('year', today.year))
         month = int(request.GET.get('month', today.month))
@@ -460,7 +941,6 @@ def habit_page(request):
 
     habits = list(Habit.objects.filter(user=request.user).order_by('pk'))
 
-    # Fetch completed HabitCheckin entries for calendar month + 365-day streak lookback
     lookback_start = min(current_month_first, today - timedelta(days=365))
     checkins = HabitCheckin.objects.filter(
         habit__user=request.user,
@@ -473,7 +953,6 @@ def habit_page(request):
     for h_id, c_date in checkins:
         completed_map.setdefault(c_date, set()).add(h_id)
 
-    # 1. Today's Habits & Progress
     todays_habits = [h for h in habits if is_habit_active_on(h, today)]
     todays_completed_ids = completed_map.get(today, set())
 
@@ -486,7 +965,6 @@ def habit_page(request):
     today_remaining = max(0, today_total - today_done)
     today_pct = round((today_done / today_total) * 100) if today_total > 0 else 0
 
-    # 2. Weekly Completion (Sunday to Saturday of current week)
     days_since_sunday = (today.weekday() + 1) % 7
     week_start = today - timedelta(days=days_since_sunday)
     week_scheduled = sum(get_habit_weekly_target(h) for h in habits)
@@ -501,7 +979,6 @@ def habit_page(request):
 
     weekly_pct = min(100, round((week_completed / week_scheduled) * 100)) if week_scheduled > 0 else 0
 
-    # 3. Full-Completion Streak & 5-Tier Flame Logic
     full_streak = 0
     check_day = today
     if today_total > 0 and today_done < today_total:
@@ -521,7 +998,6 @@ def habit_page(request):
     personal_best = max([getattr(h, 'longest_streak', 0) for h in habits] + [full_streak])
     streak_flame = get_streak_tier(full_streak)
 
-    # 4. Calendar Grid Highlight Logic (Blue = all-done, Yellow = partial, Red = none-done)
     cal = calendar.Calendar(firstweekday=6)
     month_weeks = []
     for week in cal.monthdatescalendar(year, month):
@@ -592,7 +1068,14 @@ def toggle_habit_checkin(request, pk):
     habit = get_object_or_404(Habit, pk=pk, user=request.user)
     today = timezone.localdate()
 
-    # Safely toggle today's check-in
+    if not is_habit_active_on(habit, today):
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse(
+                {'error': 'This habit is not scheduled for today.'},
+                status=400,
+            )
+        return redirect('habit_page')
+
     existing_qs = HabitCheckin.objects.filter(habit=habit, date=today).order_by('pk')
     if existing_qs.exists():
         checkin = existing_qs.first()
@@ -603,7 +1086,6 @@ def toggle_habit_checkin(request, pk):
         HabitCheckin.objects.create(habit=habit, date=today, completed=True)
         is_completed = True
 
-    # Recalculate individual habit streak
     completed_dates = list(
         HabitCheckin.objects.filter(habit=habit, completed=True)
         .values_list('date', flat=True)
@@ -625,7 +1107,6 @@ def toggle_habit_checkin(request, pk):
             habit.longest_streak = streak
         habit.save(update_fields=['current_streak', 'longest_streak'])
 
-    # If AJAX request, return exact updated stats immediately (no 302 redirect)
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         habits = list(Habit.objects.filter(user=request.user).order_by('pk'))
         days_since_sunday = (today.weekday() + 1) % 7
@@ -698,9 +1179,8 @@ def toggle_habit_checkin(request, pk):
             'today_cal_status': today_cal_status,
         })
 
-    if is_completed:
-        messages.success(request, f"Checked in '{habit.name}'!")
     return redirect('habit_page')
+
 
 @login_required
 def add_habit(request):
@@ -729,8 +1209,8 @@ def add_habit(request):
                 reminder_enabled=reminder_enabled,
                 reminder_time=reminder_time,
             )
-            messages.success(request, f"Habit '{name}' added!")
     return redirect('habit_page')
+
 
 @login_required
 @require_POST
@@ -765,12 +1245,12 @@ def edit_habit(request, pk):
     habit.save()
     return redirect('habit_page')
 
+
 @login_required
 def delete_habit(request, pk):
     if request.method == 'POST':
         habit = get_object_or_404(Habit, pk=pk, user=request.user)
         habit.delete()
-        messages.success(request, 'Habit deleted.')
     return redirect('habit_page')
 
 
