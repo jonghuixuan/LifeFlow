@@ -101,7 +101,7 @@ class HealthMetric(models.Model):
     target_water_ml = models.PositiveIntegerField(default=2000)
 
     class Meta:
-        unique_together = ['user', 'date']
+        unique_together = ('user', 'date')
 
     def __str__(self):
         return f"{self.user.username} - Health ({self.date})"
@@ -181,20 +181,20 @@ class Habit(models.Model):
         return f"{self.name} (Streak: 🔥 {self.current_streak})"
 
 
-class HabitLog(models.Model):
+class HabitCheckin(models.Model):
     habit = models.ForeignKey(Habit, on_delete=models.CASCADE, related_name='logs')
     date = models.DateField(default=timezone.now)
     completed = models.BooleanField(default=True)
 
     class Meta:
-        unique_together = ['habit', 'date']
+        unique_together = ('habit', 'date')
 
     def __str__(self):
         return f"{self.habit.name} - {self.date}"
 
 
 # --- Django Signal for Automated Streak Calculation ---
-@receiver(post_save, sender=HabitLog)
+@receiver(post_save, sender=HabitCheckin)
 def update_habit_streak(sender, instance, created, **kwargs):
     if created and instance.completed:
         habit = instance.habit

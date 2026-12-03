@@ -1,5 +1,6 @@
+import calendar
 import json
-from datetime import timedelta
+from datetime import date, timedelta
 
 from allauth.socialaccount.models import SocialAccount
 from django.contrib import messages
@@ -12,7 +13,44 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from .forms import TaskForm
-from .models import Task, UserProfile, UserSettings
+from .models import Habit, HabitCheckin, Task, UserProfile, UserSettings
+
+
+# ==========================================
+# HABIT HELPER FUNCTIONS
+# ==========================================
+def is_habit_active_on(habit, target_date):
+    """
+    Ensures habits are only counted on or after their created_at date.
+    """
+    if habit.created_at:
+        created_d = habit.created_at.date() if hasattr(habit.created_at, 'date') else habit.created_at
+        if target_date < created_d:
+            return False
+    return True
+
+
+def format_habit_frequency(target_days):
+    """
+    Formats target_days_per_week for display badges (e.g., 'Daily' or '3x / week').
+    """
+    return 'Daily' if target_days >= 7 else f'{target_days}x / week'
+
+
+def get_streak_tier(streak_days):
+    """
+    5-tier streak flame logic: 0, 1-6, 7-29, 30-45, 45+ days.
+    """
+    if streak_days <= 0:
+        return {'tier': 'tier-0', 'label': 'No Streak', 'icon_name': 'flame-0.svg'}
+    elif streak_days <= 6:
+        return {'tier': 'tier-1-6', 'label': '1–6 Days', 'icon_name': 'flame-1-6.svg'}
+    elif streak_days <= 29:
+        return {'tier': 'tier-7-29', 'label': '7–29 Days', 'icon_name': 'flame-7-29.svg'}
+    elif streak_days <= 45:
+        return {'tier': 'tier-30-45', 'label': '30–45 Days', 'icon_name': 'flame-30-45.svg'}
+    else:
+        return {'tier': 'tier-45-plus', 'label': '45+ Days', 'icon_name': 'flame-45-plus.svg'}
 
 
 # ==========================================
@@ -30,14 +68,12 @@ def login_view(request):
             raw_input = request.POST.get('email', '').strip()
             password = request.POST.get('password')
 
-            # 1. Search by BOTH email AND username simultaneously
             user_obj = (
                 User.objects.filter(email__iexact=raw_input).first()
                 or User.objects.filter(username__iexact=raw_input).first()
             )
 
             if user_obj:
-                # 2. Check if linked to Google OR missing a usable password
                 is_google = SocialAccount.objects.filter(user=user_obj, provider='google').exists()
                 has_no_pass = not user_obj.has_usable_password()
 
@@ -48,7 +84,6 @@ def login_view(request):
                     )
                     return render(request, 'dashboard/auth.html')
 
-                # 3. Standard local user login check
                 user = authenticate(request, username=user_obj.username, password=password)
                 if user is not None:
                     login(request, user)
@@ -117,6 +152,7 @@ def notifications_page(request):
     alerts = []
 
     if profile.push_notifications:
+        # 1. Task Deadline Alerts
         due_tasks = (
             Task.objects.filter(
                 user=request.user,
@@ -154,6 +190,30 @@ def notifications_page(request):
                     "action_label": "View Tasks",
                 })
 
+        # 2. Proactive Habit Streak-at-Risk Alerts
+        habits = list(Habit.objects.filter(user=request.user))
+        if habits:
+            completed_today_ids = set(
+                HabitCheckin.objects.filter(
+                    habit__user=request.user,
+                    date=today,
+                    completed=True,
+                ).values_list('habit_id', flat=True)
+            )
+            uncompleted = [h for h in habits if h.pk not in completed_today_ids]
+            if uncompleted:
+                alerts.append({
+                    "id": "habits-today",
+                    "category": "habits",
+                    "priority": "warning",
+                    "icon": "fa-solid fa-fire",
+                    "badge": "Habit Streak Reminder",
+                    "title": f"{len(uncompleted)} habit(s) remaining today",
+                    "message": "Complete today's habits before midnight to keep your streak alive.",
+                    "action_url": "habit_page",
+                    "action_label": "Go to Habits",
+                })
+
     context = {
         "alerts": alerts,
         "push_enabled": profile.push_notifications,
@@ -177,7 +237,6 @@ def profile_page(request):
     if request.method == 'POST':
         action = request.POST.get('action')
 
-        # 1. Update Personal Info + Sync Django User Name
         if action == 'update_info':
             full_name = request.POST.get('full_name', '').strip()
             dob = request.POST.get('date_of_birth', '').strip()
@@ -197,14 +256,12 @@ def profile_page(request):
             messages.success(request, 'Profile updated successfully!')
             return redirect('profile_page')
 
-        # 2. Update Avatar Photo
         elif action == 'update_avatar' and request.FILES.get('avatar'):
             profile.avatar = request.FILES['avatar']
             profile.save()
             messages.success(request, 'Profile picture updated!')
             return redirect('profile_page')
 
-        # 3. Instant AJAX Toggle for Theme & Notifications
         elif action == 'update_preferences':
             if 'theme' in request.POST and request.POST.get('theme') in ('light', 'dark'):
                 profile.theme_preference = request.POST.get('theme')
@@ -226,7 +283,6 @@ def settings_page(request):
     if request.method == 'POST':
         action = request.POST.get('action')
 
-        # 1. Save Workspace & Module Rules
         if action == 'update_workspace':
             user_settings.currency = request.POST.get('currency', 'MYR')
             budget = request.POST.get('monthly_budget_limit', '1500').strip()
@@ -239,7 +295,6 @@ def settings_page(request):
             messages.success(request, 'Workspace settings saved.')
             return redirect('settings_page')
 
-        # 2. Change Password (for non-Google accounts)
         elif action == 'change_password':
             password_form = PasswordChangeForm(request.user, request.POST)
             if password_form.is_valid():
@@ -252,7 +307,6 @@ def settings_page(request):
                     for error in field_errors:
                         messages.error(request, error)
 
-        # 3. Delete Account Permanently
         elif action == 'delete_account':
             confirm_username = request.POST.get('confirm_username', '').strip()
             if confirm_username == request.user.username:
@@ -281,6 +335,11 @@ def export_user_data(request):
             'title', 'subject', 'priority', 'status', 'deadline', 'estimated_hours'
         )
     )
+    habits = list(
+        Habit.objects.filter(user=request.user).values(
+            'name', 'target_days_per_week', 'current_streak', 'longest_streak', 'created_at'
+        )
+    )
     payload = {
         'account': {
             'username': request.user.username,
@@ -288,6 +347,7 @@ def export_user_data(request):
             'date_joined': request.user.date_joined.isoformat(),
         },
         'tasks': tasks,
+        'habits': habits,
     }
     response = HttpResponse(
         json.dumps(payload, indent=2, default=str),
@@ -295,6 +355,7 @@ def export_user_data(request):
     )
     response['Content-Disposition'] = f'attachment; filename="lifeflow_backup_{request.user.username}.json"'
     return response
+
 
 # ==========================================
 # 6 MODULE PAGES
@@ -321,12 +382,223 @@ def mood_page(request):
 
 @login_required
 def habit_page(request):
-    return render(request, 'dashboard/habits.html', {'module_title': 'Module 5: Habits'})
+    today = timezone.localdate()
+
+    # Handle Month Navigation (?year=2026&month=4)
+    try:
+        year = int(request.GET.get('year', today.year))
+        month = int(request.GET.get('month', today.month))
+        current_month_first = date(year, month, 1)
+    except ValueError:
+        year, month = today.year, today.month
+        current_month_first = date(year, month, 1)
+
+    prev_month_date = current_month_first - timedelta(days=1)
+    next_month_date = (current_month_first.replace(day=28) + timedelta(days=4)).replace(day=1)
+
+    habits = list(Habit.objects.filter(user=request.user).order_by('pk'))
+
+    # Fetch completed HabitCheckin entries for calendar month + 365-day streak lookback
+    lookback_start = min(current_month_first, today - timedelta(days=365))
+    checkins = HabitCheckin.objects.filter(
+        habit__user=request.user,
+        date__gte=lookback_start,
+        date__lte=today,
+        completed=True,
+    ).values_list('habit_id', 'date')
+
+    completed_map = {}
+    for h_id, c_date in checkins:
+        completed_map.setdefault(c_date, set()).add(h_id)
+
+    # 1. Today's Habits & Progress
+    todays_habits = [h for h in habits if is_habit_active_on(h, today)]
+    todays_completed_ids = completed_map.get(today, set())
+
+    for h in habits:
+        h.is_scheduled_today = is_habit_active_on(h, today)
+        h.is_completed_today = h.pk in todays_completed_ids
+        h.frequency_label = format_habit_frequency(h.target_days_per_week)
+
+    today_total = len(todays_habits)
+    today_done = sum(1 for h in todays_habits if h.is_completed_today)
+    today_remaining = max(0, today_total - today_done)
+    today_pct = round((today_done / today_total) * 100) if today_total > 0 else 0
+
+    # 2. Weekly Completion (Sunday to Saturday of current week)
+    days_since_sunday = (today.weekday() + 1) % 7
+    week_start = today - timedelta(days=days_since_sunday)
+    week_scheduled = sum(h.target_days_per_week for h in habits)
+    week_completed = 0
+    for i in range(7):
+        d = week_start + timedelta(days=i)
+        if d <= today:
+            done_ids = completed_map.get(d, set())
+            week_completed += sum(1 for h in habits if h.pk in done_ids)
+
+    weekly_pct = min(100, round((week_completed / week_scheduled) * 100)) if week_scheduled > 0 else 0
+
+    # 3. Full-Completion Streak & 5-Tier Flame Logic
+    full_streak = 0
+    check_day = today
+    if today_total > 0 and today_done < today_total:
+        check_day = today - timedelta(days=1)
+
+    for _ in range(365):
+        active = [h for h in habits if is_habit_active_on(h, check_day)]
+        if not active:
+            break
+        done_ids = completed_map.get(check_day, set())
+        if all(h.pk in done_ids for h in active):
+            full_streak += 1
+            check_day -= timedelta(days=1)
+        else:
+            break
+
+    personal_best = max([h.longest_streak for h in habits] + [full_streak])
+    streak_flame = get_streak_tier(full_streak)
+
+    # 4. Calendar Grid Highlight Logic (Blue = all-done, Yellow = partial, Red = none-done)
+    cal = calendar.Calendar(firstweekday=6)
+    month_weeks = []
+    for week in cal.monthdatescalendar(year, month):
+        week_cells = []
+        for cell_date in week:
+            if cell_date.month != month:
+                week_cells.append({'day': '', 'status': 'empty'})
+                continue
+
+            status = 'future'
+            if cell_date <= today:
+                active = [h for h in habits if is_habit_active_on(h, cell_date)]
+                if active:
+                    done_ids = completed_map.get(cell_date, set())
+                    done_count = sum(1 for h in active if h.pk in done_ids)
+                    if done_count == len(active):
+                        status = 'all-done'
+                    elif done_count > 0:
+                        status = 'partial'
+                    else:
+                        status = 'none-done' if cell_date < today else 'in-progress-zero'
+                else:
+                    status = 'no-habits'
+
+            week_cells.append({
+                'day': cell_date.day,
+                'date_str': cell_date.isoformat(),
+                'is_today': cell_date == today,
+                'status': status,
+            })
+        month_weeks.append(week_cells)
+
+    context = {
+        'module_title': 'Module 5: Habits',
+        'habits': habits,
+        'weekly_pct': weekly_pct,
+        'week_completed': week_completed,
+        'week_scheduled': week_scheduled,
+        'full_streak': full_streak,
+        'personal_best': personal_best,
+        'streak_flame': streak_flame,
+        'today_done': today_done,
+        'today_total': today_total,
+        'today_remaining': today_remaining,
+        'today_pct': today_pct,
+        'month_label': current_month_first.strftime('%B %Y'),
+        'prev_year': prev_month_date.year,
+        'prev_month': prev_month_date.month,
+        'next_year': next_month_date.year,
+        'next_month': next_month_date.month,
+        'month_weeks': month_weeks,
+        'today_iso': today.isoformat(),
+    }
+    return render(request, 'dashboard/habits.html', context)
 
 
 @login_required
 def subscription_page(request):
     return render(request, 'dashboard/subscriptions.html', {'module_title': 'Module 6: Subscriptions'})
+
+
+# ==========================================
+# MODULE 5: HABIT TRACKER CRUD VIEWS
+# ==========================================
+@login_required
+def toggle_habit_checkin(request, pk):
+    if request.method == 'POST':
+        habit = get_object_or_404(Habit, pk=pk, user=request.user)
+        today = timezone.localdate()
+        checkin, created = HabitCheckin.objects.get_or_create(
+            habit=habit,
+            date=today,
+            defaults={'completed': True},
+        )
+        if not created:
+            checkin.completed = not checkin.completed
+            checkin.save()
+
+        # Recalculate individual habit streak cleanly on both check and uncheck
+        completed_dates = list(
+            habit.logs.filter(completed=True).values_list('date', flat=True).order_by('-date')
+        )
+        streak = 0
+        check_date = today if (today in completed_dates) else (today - timedelta(days=1))
+        for d in completed_dates:
+            if d == check_date:
+                streak += 1
+                check_date -= timedelta(days=1)
+            elif d < check_date:
+                break
+
+        habit.current_streak = streak
+        if streak > habit.longest_streak:
+            habit.longest_streak = streak
+        habit.save(update_fields=['current_streak', 'longest_streak'])
+
+        if checkin.completed:
+            messages.success(request, f"Checked in '{habit.name}'!")
+
+    return redirect('habit_page')
+
+
+@login_required
+def add_habit(request):
+    if request.method == 'POST':
+        name = (request.POST.get('habit_name') or '').strip()
+        target_days = int(request.POST.get('target_days_per_week') or 7)
+        start_date_str = (request.POST.get('start_date') or '').strip()
+
+        if not name:
+            messages.error(request, 'Habit name cannot be empty.')
+        elif Habit.objects.filter(user=request.user, name__iexact=name).exists():
+            messages.error(request, 'You already have an active habit with this name.')
+        else:
+            habit = Habit.objects.create(
+                user=request.user,
+                name=name,
+                target_days_per_week=max(1, min(7, target_days)),
+                current_streak=0,
+                longest_streak=0,
+            )
+            if start_date_str:
+                parsed_date = date.fromisoformat(start_date_str)
+                Habit.objects.filter(pk=habit.pk).update(
+                    created_at=timezone.make_aware(
+                        timezone.datetime.combine(parsed_date, timezone.datetime.min.time())
+                    )
+                )
+            messages.success(request, f"Habit '{name}' added successfully!")
+
+    return redirect('habit_page')
+
+
+@login_required
+def delete_habit(request, pk):
+    if request.method == 'POST':
+        habit = get_object_or_404(Habit, pk=pk, user=request.user)
+        habit.delete()
+        messages.success(request, 'Habit deleted.')
+    return redirect('habit_page')
 
 
 # ==========================================
