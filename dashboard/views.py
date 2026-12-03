@@ -15,6 +15,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from .forms import TaskForm
 from .models import FitnessLog, Habit, HabitCheckin, HealthMetric, Task, UserProfile, UserSettings
+from decimal import Decimal, InvalidOperation
 
 
 # ==========================================
@@ -479,7 +480,168 @@ def export_user_data(request):
 # ==========================================
 @login_required
 def finance_page(request):
-    return render(request, 'dashboard/finance.html', {'module_title': 'Module 1: Finance'})
+    today = timezone.localdate()
+    user_settings, _ = UserSettings.objects.get_or_create(user=request.user)
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+
+        if action == 'set_budget':
+            raw_limit = request.POST.get('budget_limit', '0').strip()
+            try:
+                limit_val = Decimal(raw_limit)
+                if limit_val >= 0:
+                    user_settings.monthly_budget_limit = limit_val
+                    user_settings.save(update_fields=['monthly_budget_limit'])
+            except (InvalidOperation, ValueError):
+                pass
+            return redirect('finance_page')
+
+        elif action == 'add_record':
+            # TODO: Save new record to your Finance/Transaction model here
+            return redirect('finance_page')
+
+        elif action == 'upload_receipt':
+            # TODO: Handle receipt upload / OCR processing here
+            return redirect('finance_page')
+
+    # Replace `transactions = []` with your Transaction queryset once your model is added
+    transactions = []
+
+    month_start = today.replace(day=1)
+    prev_month_end = month_start - timedelta(days=1)
+    prev_month_start = prev_month_end.replace(day=1)
+
+    monthly_spending = Decimal('0.00')
+    prev_month_spending = Decimal('0.00')
+    category_totals = {}
+
+    for tx in transactions:
+        tx_date = tx.date.date() if hasattr(tx.date, 'date') else tx.date
+        if tx.type == 'expense':
+            if tx_date >= month_start:
+                monthly_spending += Decimal(str(tx.amount))
+                category_totals[tx.category] = (
+                    category_totals.get(tx.category, Decimal('0.00')) + Decimal(str(tx.amount))
+                )
+            elif prev_month_start <= tx_date <= prev_month_end:
+                prev_month_spending += Decimal(str(tx.amount))
+
+    spending_change = None
+    if prev_month_spending > 0:
+        spending_change = round(
+            ((float(monthly_spending) - float(prev_month_spending)) / float(prev_month_spending)) * 100
+        )
+
+    budget_limit_val = Decimal(str(user_settings.monthly_budget_limit or 0))
+    budget_spent_val = monthly_spending
+    budget_percent = (
+        min(100, round((float(budget_spent_val) / float(budget_limit_val)) * 100))
+        if budget_limit_val > 0
+        else 0
+    )
+
+    # Top 4 + Others if > 5 categories
+    palette = ['#38bdf8', '#2563eb', '#60a5fa', '#64748b', '#475569']
+    circumference = 263.89  # 2 * pi * 42
+    category_segments = []
+
+    if monthly_spending > 0 and category_totals:
+        sorted_cats = sorted(category_totals.items(), key=lambda x: x[1], reverse=True)
+        if len(sorted_cats) > 5:
+            top_cats = sorted_cats[:4]
+            others_sum = sum((amt for _, amt in sorted_cats[4:]), Decimal('0.00'))
+            top_cats.append(('Others', others_sum))
+        else:
+            top_cats = sorted_cats
+
+        current_offset = 0.0
+        for idx, (cat_name, cat_total) in enumerate(top_cats):
+            pct = round((float(cat_total) / float(monthly_spending)) * 100)
+            dash = round((float(cat_total) / float(monthly_spending)) * circumference, 2)
+            category_segments.append({
+                'name': cat_name,
+                'percent': pct,
+                'color': palette[idx % len(palette)],
+                'dash': dash,
+                'offset': round(-current_offset, 2),
+            })
+            current_offset += dash
+
+            # Group all transactions by month (e.g., January 2026, February 2026, ...)
+    monthly_map = {}
+    for tx in transactions:
+        tx_date = tx.date.date() if hasattr(tx.date, 'date') else tx.date
+        month_key = (tx_date.year, tx_date.month)
+        if month_key not in monthly_map:
+            monthly_map[month_key] = {
+                'year': tx_date.year,
+                'month': tx_date.month,
+                'label': tx_date.strftime('%B %Y'),
+                'short_label': tx_date.strftime('%B'),
+                'income': Decimal('0.00'),
+                'expense': Decimal('0.00'),
+                'items': [],
+            }
+
+        amt = Decimal(str(tx.amount))
+        if tx.type == 'income':
+            monthly_map[month_key]['income'] += amt
+        else:
+            monthly_map[month_key]['expense'] += amt
+
+        monthly_map[month_key]['items'].append({
+            'title': tx.title,
+            'category': tx.category,
+            'type': tx.type,
+            'amount': f"{amt:.2f}",
+            'date_str': tx_date.strftime('%b %d'),
+        })
+
+    # Ensure all 12 months of the current year exist so January, February, etc. are always viewable
+    for m in range(1, 13):
+        key = (today.year, m)
+        if key not in monthly_map:
+            d_obj = date(today.year, m, 1)
+            monthly_map[key] = {
+                'year': today.year,
+                'month': m,
+                'label': d_obj.strftime('%B %Y'),
+                'short_label': d_obj.strftime('%B'),
+                'income': Decimal('0.00'),
+                'expense': Decimal('0.00'),
+                'items': [],
+            }
+
+    monthly_history = []
+    for key in sorted(monthly_map.keys()):
+        entry = monthly_map[key]
+        net_val = entry['income'] - entry['expense']
+        monthly_history.append({
+            'label': entry['label'],
+            'short_label': entry['short_label'],
+            'is_current': (entry['year'] == today.year and entry['month'] == today.month),
+            'income': f"{entry['income']:.2f}",
+            'expense': f"{entry['expense']:.2f}",
+            'net': f"{abs(net_val):.2f}",
+            'net_positive': net_val >= 0,
+            'count': len(entry['items']),
+            'items': entry['items'],
+        })
+
+    context = {
+        'module_title': 'Module 1: Finance',
+        'transactions': transactions,
+        'monthly_spending': f"{monthly_spending:.2f}",
+        'spending_change': spending_change,
+        'budget_spent': f"{budget_spent_val:.0f}" if budget_spent_val == int(budget_spent_val) else f"{budget_spent_val:.2f}",
+        'budget_limit': f"{budget_limit_val:.0f}" if budget_limit_val == int(budget_limit_val) else f"{budget_limit_val:.2f}",
+        'budget_limit_raw': float(budget_limit_val),
+        'budget_percent': budget_percent,
+        'category_segments': category_segments,
+        
+    }
+    return render(request, 'dashboard/finance.html', context)
 
 
 # ==========================================
