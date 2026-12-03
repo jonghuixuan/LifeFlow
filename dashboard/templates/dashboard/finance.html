@@ -6,20 +6,34 @@
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 <style>
-.legend-dot.dot-0 { background: #38bdf8; }
-  .legend-dot.dot-1 { background: #2563eb; }
-  .legend-dot.dot-2 { background: #60a5fa; }
-  .legend-dot.dot-3 { background: #64748b; }
-  .legend-dot.dot-4 { background: #475569; }
+  .legend-dot.dot-0 {
+    background: #38bdf8;
+  }
 
-.category-empty-text {
+  .legend-dot.dot-1 {
+    background: #2563eb;
+  }
+
+  .legend-dot.dot-2 {
+    background: #60a5fa;
+  }
+
+  .legend-dot.dot-3 {
+    background: #64748b;
+  }
+
+  .legend-dot.dot-4 {
+    background: #475569;
+  }
+
+  .category-empty-text {
     flex: 1;
     font-size: 0.85rem;
     color: var(--text-sub);
     line-height: 1.55;
   }
 
-select.lf-select-arrow {
+  select.lf-select-arrow {
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
@@ -51,7 +65,7 @@ select.lf-select-arrow {
   /* Top KPI Row */
   .finance-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
     margin-bottom: 22px;
   }
@@ -96,7 +110,31 @@ select.lf-select-arrow {
     color: #f87171;
   }
 
-  /* Budget Progress Bar */
+  /* Budget Progress Bar & Clickable KPI Cards */
+  .budget-clickable-card {
+    cursor: pointer;
+  }
+
+  .budget-edit-hint {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #38bdf8;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    opacity: 0.85;
+    transition: opacity 0.2s ease;
+  }
+
+  .budget-clickable-card:hover .budget-edit-hint {
+    opacity: 1;
+  }
+
+  #budgetModal .lf-modal-box {
+    max-width: 420px;
+    padding: 0;
+  }
+
   .budget-meta {
     display: flex;
     justify-content: flex-end;
@@ -127,17 +165,34 @@ select.lf-select-arrow {
   /* Bottom Grid: Transactions (Left) + Category & Receipt (Right) */
   .finance-bottom-grid {
     display: grid;
-    grid-template-columns: 1.75fr 1fr;
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
     gap: 20px;
     margin-bottom: 24px;
+    align-items: stretch;
   }
 
-  .transactions-panel,
+  .transactions-panel {
+    padding: 24px;
+    position: relative;
+    z-index: 20;
+    overflow: visible !important;
+    display: flex;
+    flex-direction: column;
+    min-height: 390px;
+    height: 100%;
+  }
+
   .category-panel {
     padding: 24px;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 390px;
+    height: 100%;
   }
-
-  /* Filter Tabs & Dropdown */
+  
+  /* Filter Tabs & Custom Icon Dropdown */
   .tx-toolbar {
     display: flex;
     align-items: center;
@@ -174,22 +229,109 @@ select.lf-select-arrow {
     box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.45);
   }
 
-  .tx-filter-select {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    background-color: var(--ctrl-bg);
+  .tx-filter-wrap {
+    position: relative;
+  }
+
+  .tx-filter-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--ctrl-bg);
     border: 1px solid var(--ctrl-border);
     color: var(--text-main);
-    border-radius: 10px;
-    padding: 7px 38px 7px 14px;
-    font-size: 0.84rem;
+    border-radius: 12px;
+    padding: 7px 14px;
+    font-size: 0.85rem;
     font-weight: 500;
     cursor: pointer;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 14px center;
-    background-size: 13px;
+    min-width: 195px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .tx-filter-trigger:focus,
+  .tx-filter-wrap.open .tx-filter-trigger {
+    outline: none;
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  }
+
+  .tx-filter-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tx-filter-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .tx-filter-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 230px;
+    background: var(--bg-main);
+    border: 1px solid var(--ctrl-border);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.35);
+    z-index: 1050;
+    max-height: 270px;
+    overflow-y: auto;
+    display: none;
+  }
+
+  .tx-filter-wrap.open .tx-filter-menu {
+    display: block;
+  }
+
+  .tx-filter-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 0.86rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s ease;
+  }
+
+  .tx-filter-item:hover,
+  .tx-filter-item.active {
+    background: var(--nav-hover-bg);
+  }
+
+  .tx-filter-item-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .tx-filter-all-badge {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    flex-shrink: 0;
   }
 
   /* Transaction List Rows */
@@ -197,9 +339,15 @@ select.lf-select-arrow {
     display: flex;
     flex-direction: column;
     gap: 6px;
+    flex: 1;
   }
 
   .tx-empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     text-align: center;
     padding: 48px 16px;
     color: var(--text-sub);
@@ -312,6 +460,11 @@ select.lf-select-arrow {
 
   /* Receipt Dropzone */
   .receipt-dropzone {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     border: 1px dashed var(--ctrl-border);
     background: var(--ctrl-bg);
     border-radius: 16px;
@@ -341,7 +494,13 @@ select.lf-select-arrow {
     line-height: 1.45;
   }
 
-  /* Add Record Modal (Layout matching second png, keeping LifeFlow Glass Theme) */
+  #receiptUploadForm {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Add Record Modal */
   #addRecordModal .lf-modal-box {
     max-width: 450px;
     padding: 0;
@@ -397,7 +556,131 @@ select.lf-select-arrow {
     margin-top: 8px;
   }
 
-  /* Custom Icon Category Dropdown */
+  /* Monthly Spending History Modal */
+  #monthlyHistoryModal .lf-modal-box {
+    max-width: 560px;
+    padding: 0;
+  }
+
+  .mh-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 62vh;
+    overflow-y: auto;
+    padding: 18px 24px 22px;
+  }
+
+  .mh-month-card {
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+  }
+
+  .mh-month-card.current-month {
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+
+  .mh-month-header {
+    width: 100%;
+    background: transparent;
+    border: none;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text-main);
+  }
+
+  .mh-month-header:hover {
+    background: var(--nav-hover-bg);
+  }
+
+  .mh-month-name {
+    font-size: 0.96rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mh-current-pill {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    color: #38bdf8;
+  }
+
+  .mh-totals {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .mh-inc {
+    color: #4ade80;
+  }
+
+  .mh-exp {
+    color: #f87171;
+  }
+
+  .mh-chevron {
+    color: var(--text-sub);
+    font-size: 0.8rem;
+    transition: transform 0.2s ease;
+  }
+
+  .mh-month-card.open .mh-chevron {
+    transform: rotate(180deg);
+  }
+
+  .mh-tx-body {
+    display: none;
+    border-top: 1px solid var(--divider-line);
+    padding: 10px 16px 14px;
+    background: rgba(0, 0, 0, 0.12);
+  }
+
+  .mh-month-card.open .mh-tx-body {
+    display: block;
+  }
+
+  .mh-tx-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 0;
+    font-size: 0.84rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .mh-tx-row:last-child {
+    border-bottom: none;
+  }
+
+  .mh-tx-meta {
+    color: var(--text-sub);
+    font-size: 0.76rem;
+  }
+
+  .mh-empty-note {
+    font-size: 0.82rem;
+    color: var(--text-sub);
+    margin: 4px 0;
+  }
+
+  /* Custom Icon Category Dropdown (Modal) */
   .cat-select-wrap {
     position: relative;
   }
@@ -491,6 +774,59 @@ select.lf-select-arrow {
   .cat-dropdown-item:hover,
   .cat-dropdown-item.active {
     background: var(--nav-hover-bg);
+  }
+
+  /* Custom LifeFlow Validation Toast (1.3s auto-hide) */
+  .lf-val-toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translate(-50%, -18px);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 18px;
+    border-radius: 14px;
+    background: rgba(24, 30, 38, 0.92);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38);
+    color: var(--text-main);
+    font-size: 0.88rem;
+    font-weight: 500;
+    z-index: 2000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+
+  html:not([data-theme="dark"]) .lf-val-toast {
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+  }
+
+  .lf-val-toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .lf-val-toast-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(56, 189, 248, 0.18);
+    color: #38bdf8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+  }
+
+  .lf-input.lf-input-error {
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22) !important;
   }
 
   /* Flatpickr Calendar */
@@ -671,7 +1007,7 @@ select.lf-select-arrow {
     opacity: 0.7;
   }
 
-.lf-date-wrap i {
+  .lf-date-wrap i {
     position: absolute;
     right: 14px;
     top: 50%;
@@ -680,7 +1016,8 @@ select.lf-select-arrow {
     pointer-events: none;
   }
 
-  @media (max-width: 992px) {
+  @media (max-width: 768px) {
+
     .finance-kpi-grid,
     .finance-bottom-grid {
       grid-template-columns: 1fr;
@@ -712,8 +1049,16 @@ select.lf-select-arrow {
 
 <!-- Top KPI Cards -->
 <div class="finance-kpi-grid">
-  <div class="glass-card glass-card-hover finance-kpi-card">
-    <div class="kpi-heading">This Month Spending</div>
+  <div class="glass-card glass-card-hover finance-kpi-card budget-clickable-card"
+    onclick="openLfModal('monthlyHistoryModal')" role="button" tabindex="0"
+    title="Click to view monthly income & expense breakdown">
+    <div class="kpi-heading d-flex align-items-center justify-content-between">
+      <span>This Month Spending</span>
+      <span class="budget-edit-hint">
+        <i class="fa-regular fa-calendar-days"></i>
+        By Month
+      </span>
+    </div>
     <div>
       <div class="kpi-amount">RM {{ monthly_spending|default:"0.00" }}</div>
       {% if spending_change is not None %}
@@ -725,8 +1070,15 @@ select.lf-select-arrow {
     </div>
   </div>
 
-  <div class="glass-card glass-card-hover finance-kpi-card">
-    <div class="kpi-heading">Budget Progress</div>
+  <div class="glass-card glass-card-hover finance-kpi-card budget-clickable-card" onclick="openLfModal('budgetModal')"
+    role="button" tabindex="0" title="Click to set or edit monthly budget">
+    <div class="kpi-heading d-flex align-items-center justify-content-between">
+      <span>Budget Progress</span>
+      <span class="budget-edit-hint">
+        <i class="fa-regular fa-pen-to-square"></i>
+        {% if budget_limit_raw > 0 %}Edit{% else %}Set Budget{% endif %}
+      </span>
+    </div>
     <div>
       <div class="kpi-amount">{{ budget_percent|default:"0" }}%</div>
       <div class="budget-meta">
@@ -750,38 +1102,106 @@ select.lf-select-arrow {
         <button type="button" class="tx-tab-btn" data-type="expense">Expense</button>
       </div>
 
-      <select id="categoryFilter" class="tx-filter-select" aria-label="Filter by category">
-        <option value="all">Filter: All Categories</option>
-        <option value="Daily Uses">Daily Uses</option>
-        <option value="Food & Beverage">Food &amp; Beverage</option>
-        <option value="Entertainment">Entertainment</option>
-        <option value="Bills & Utilities">Bills &amp; Utilities</option>
-        <option value="Subscription">Subscription</option>
-        <option value="Health">Health</option>
-        <option value="Vehicle Expense">Vehicle Expense</option>
-        <option value="Salary / Income">Salary / Income</option>
-      </select>
+      <!-- Custom Category Filter Dropdown -->
+      <div class="tx-filter-wrap" id="txFilterDropdown">
+        <button type="button" class="tx-filter-trigger" id="txFilterTrigger" aria-label="Filter by category">
+          <span class="tx-filter-left">
+            <img src="" alt="" id="txFilterActiveIcon" class="tx-filter-icon" style="display: none;" />
+            <span id="txFilterActiveLabel">Filter: All Categories</span>
+          </span>
+          <i class="fa-solid fa-chevron-down cat-chevron"></i>
+        </button>
+
+        <div class="tx-filter-menu" id="txFilterMenu">
+          <button type="button" class="tx-filter-item active" data-value="all" data-icon="">
+            <span class="tx-filter-all-badge"><i class="fa-solid fa-layer-group"></i></span>
+            <span>All Categories</span>
+          </button>
+
+          <button type="button" class="tx-filter-item" data-value="Daily Uses"
+            data-icon="{% static 'dashboard/images/finance_groceries_icon.png' %}">
+            <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="" class="tx-filter-item-icon" />
+            <span>Daily Uses</span>
+          </button>
+
+          <button type="button" class="tx-filter-item" data-value="Food & Beverage"
+            data-icon="{% static 'dashboard/images/finance_fnb_icon.png' %}">
+            <img src="{% static 'dashboard/images/finance_fnb_icon.png' %}" alt="" class="tx-filter-item-icon" />
+            <span>Food &amp; Beverage</span>
+          </button>
+
+          <button type="button" class="tx-filter-item" data-value="Entertainment"
+            data-icon="{% static 'dashboard/images/finance_entertainments_icon.png' %}">
+            <img src="{% static 'dashboard/images/finance_entertainments_icon.png' %}" alt=""
+              class="tx-filter-item-icon" />
+            <span>Entertainment</span>
+          </button>
+
+          <button type="button" class="tx-filter-item" data-value="Bills & Utilities"
+            data-icon="{% static 'dashboard/images/finance_bills_icon.png' %}">
+            <img src="{% static 'dashboard/images/finance_bills_icon.png' %}" alt="" class="tx-filter-item-icon" />
+            <span>Bills &amp; Utilities</span>
+          </button>
+
+          <button type="button" class="tx-filter-item" data-value="Subscription"
+            data-icon="{% static 'dashboard/images/finance_subscriptions_icon.png' %}">
+            <img src="{% static 'dashboard/images/finance_subscriptions_icon.png' %}" alt=""
+              class="tx-filter-item-icon" />
+            <span>Subscription</span>
+          </button>
+
+          <button type="button" class="tx-filter-item" data-value="Health"
+            data-icon="{% static 'dashboard/images/finance_health_icon.png' %}">
+            <img src="{% static 'dashboard/images/finance_health_icon.png' %}" alt="" class="tx-filter-item-icon" />
+            <span>Health</span>
+          </button>
+
+          <button type="button" class="tx-filter-item" data-value="Vehicle Expense"
+            data-icon="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}">
+            <img src="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}" alt=""
+              class="tx-filter-item-icon" />
+            <span>Vehicle Expense</span>
+          </button>
+
+          <button type="button" class="tx-filter-item" data-value="Salary / Income"
+            data-icon="{% static 'dashboard/images/finance_salary_icon.png' %}">
+            <img src="{% static 'dashboard/images/finance_salary_icon.png' %}" alt="" class="tx-filter-item-icon" />
+            <span>Salary / Income</span>
+          </button>
+
+          <button type="button" class="tx-filter-item" data-value="Others"
+            data-icon="{% static 'dashboard/images/finance_others_icon.png' %}">
+            <img src="{% static 'dashboard/images/finance_others_icon.png' %}" alt="" class="tx-filter-item-icon" />
+            <span>Others</span>
+          </button>
+        </div>
+      </div>
     </div>
 
     <div class="tx-list" id="transactionList">
       {% for tx in transactions %}
       <div class="tx-row" data-type="{{ tx.type }}" data-category="{{ tx.category }}">
         {% if tx.category == 'Food & Beverage' %}
-          <img src="{% static 'dashboard/images/finance_fnb_icon.png' %}" alt="Food & Beverage" class="tx-icon-img" />
+        <img src="{% static 'dashboard/images/finance_fnb_icon.png' %}" alt="Food & Beverage" class="tx-icon-img" />
         {% elif tx.category == 'Entertainment' %}
-          <img src="{% static 'dashboard/images/finance_entertainments_icon.png' %}" alt="Entertainment" class="tx-icon-img" />
+        <img src="{% static 'dashboard/images/finance_entertainments_icon.png' %}" alt="Entertainment"
+          class="tx-icon-img" />
         {% elif tx.category == 'Bills & Utilities' %}
-          <img src="{% static 'dashboard/images/finance_bills_icon.png' %}" alt="Bills & Utilities" class="tx-icon-img" />
+        <img src="{% static 'dashboard/images/finance_bills_icon.png' %}" alt="Bills & Utilities" class="tx-icon-img" />
         {% elif tx.category == 'Subscription' %}
-          <img src="{% static 'dashboard/images/finance_subscriptions_icon.png' %}" alt="Subscription" class="tx-icon-img" />
+        <img src="{% static 'dashboard/images/finance_subscriptions_icon.png' %}" alt="Subscription"
+          class="tx-icon-img" />
         {% elif tx.category == 'Health' %}
-          <img src="{% static 'dashboard/images/finance_health_icon.png' %}" alt="Health" class="tx-icon-img" />
+        <img src="{% static 'dashboard/images/finance_health_icon.png' %}" alt="Health" class="tx-icon-img" />
         {% elif tx.category == 'Vehicle Expense' %}
-          <img src="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}" alt="Vehicle Expense" class="tx-icon-img" />
+        <img src="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}" alt="Vehicle Expense"
+          class="tx-icon-img" />
+        {% elif tx.category == 'Others' %}
+        <img src="{% static 'dashboard/images/finance_others_icon.png' %}" alt="Others" class="tx-icon-img" />
         {% elif tx.type == 'income' or tx.category == 'Salary / Income' or tx.category == 'Income' %}
-          <img src="{% static 'dashboard/images/finance_salary_icon.png' %}" alt="Income" class="tx-icon-img" />
+        <img src="{% static 'dashboard/images/finance_salary_icon.png' %}" alt="Income" class="tx-icon-img" />
         {% else %}
-          <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="Daily Uses" class="tx-icon-img" />
+        <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="Daily Uses" class="tx-icon-img" />
         {% endif %}
         <div>
           <div class="tx-title">{{ tx.title }}</div>
@@ -810,10 +1230,10 @@ select.lf-select-arrow {
       <svg class="donut-svg" viewBox="0 0 110 110">
         <circle cx="55" cy="55" r="42" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14" />
         {% if category_segments %}
-          {% for seg in category_segments %}
-          <circle cx="55" cy="55" r="42" fill="none" stroke="{{ seg.color }}" stroke-width="14"
-            stroke-dasharray="{{ seg.dash }} 263.9" stroke-dashoffset="{{ seg.offset }}" />
-          {% endfor %}
+        {% for seg in category_segments %}
+        <circle cx="55" cy="55" r="42" fill="none" stroke="{{ seg.color }}" stroke-width="14"
+          stroke-dasharray="{{ seg.dash }} 263.9" stroke-dashoffset="{{ seg.offset }}" />
+        {% endfor %}
         {% endif %}
       </svg>
 
@@ -845,8 +1265,9 @@ select.lf-select-arrow {
       </div>
     </form>
   </div>
+</div>
 
-<!-- Add Record Modal (Single-Column Layout matching second png) -->
+<!-- Add Record Modal (Single-Column Layout) -->
 <div id="addRecordModal" class="lf-modal-backdrop">
   <div class="glass-card lf-modal-box">
     <div class="lf-modal-header-bar">
@@ -856,7 +1277,7 @@ select.lf-select-arrow {
       </button>
     </div>
 
-    <form method="post">
+    <form method="post" novalidate>
       {% csrf_token %}
       <input type="hidden" name="action" value="add_record" />
 
@@ -873,28 +1294,16 @@ select.lf-select-arrow {
         <!-- 2. Amount -->
         <div class="lf-form-group">
           <label>Amount</label>
-          <input
-            type="text"
-            inputmode="decimal"
-            name="amount"
-            class="lf-input"
-            placeholder="e.g., 500, 1000.00"
+          <input type="text" inputmode="decimal" name="amount" class="lf-input" placeholder="e.g., 500, 1000.00"
             pattern="^\d+(\.\d{1,2})?$"
             oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/^(\d*\.\d{2}).*$/, '$1');"
-            required
-          />
+            required />
         </div>
 
         <!-- 3. Title/ Merchant Name -->
         <div class="lf-form-group">
           <label>Title/ Merchant Name</label>
-          <input
-            type="text"
-            name="title"
-            class="lf-input"
-            placeholder="e.g., McDonald, Salary"
-            required
-          />
+          <input type="text" name="title" class="lf-input" placeholder="e.g., McDonald, Salary" required />
         </div>
 
         <!-- 4. Category Selection with Custom Icon Picker -->
@@ -905,114 +1314,80 @@ select.lf-select-arrow {
           <div class="cat-select-wrap" id="categoryDropdown">
             <button type="button" class="cat-select-trigger" id="categoryTrigger">
               <span class="cat-selected-left">
-                <img
-                  src="{% static 'dashboard/images/finance_groceries_icon.png' %}"
-                  alt="Daily Uses"
-                  id="selectedCatIcon"
-                  class="cat-option-icon"
-                />
+                <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="Daily Uses"
+                  id="selectedCatIcon" class="cat-option-icon" />
                 <span id="selectedCatLabel">Daily Uses</span>
               </span>
               <i class="fa-solid fa-chevron-down cat-chevron"></i>
             </button>
 
             <div class="cat-dropdown-menu" id="categoryMenu">
-              <button
-                type="button"
-                class="cat-dropdown-item active"
-                data-value="Daily Uses"
-                data-icon="{% static 'dashboard/images/finance_groceries_icon.png' %}"
-              >
+              <button type="button" class="cat-dropdown-item active" data-value="Daily Uses"
+                data-icon="{% static 'dashboard/images/finance_groceries_icon.png' %}">
                 <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="" class="cat-option-icon" />
                 <span>Daily Uses</span>
               </button>
 
-              <button
-                type="button"
-                class="cat-dropdown-item"
-                data-value="Food & Beverage"
-                data-icon="{% static 'dashboard/images/finance_fnb_icon.png' %}"
-              >
+              <button type="button" class="cat-dropdown-item" data-value="Food & Beverage"
+                data-icon="{% static 'dashboard/images/finance_fnb_icon.png' %}">
                 <img src="{% static 'dashboard/images/finance_fnb_icon.png' %}" alt="" class="cat-option-icon" />
                 <span>Food &amp; Beverage</span>
               </button>
 
-              <button
-                type="button"
-                class="cat-dropdown-item"
-                data-value="Entertainment"
-                data-icon="{% static 'dashboard/images/finance_entertainments_icon.png' %}"
-              >
-                <img src="{% static 'dashboard/images/finance_entertainments_icon.png' %}" alt="" class="cat-option-icon" />
+              <button type="button" class="cat-dropdown-item" data-value="Entertainment"
+                data-icon="{% static 'dashboard/images/finance_entertainments_icon.png' %}">
+                <img src="{% static 'dashboard/images/finance_entertainments_icon.png' %}" alt=""
+                  class="cat-option-icon" />
                 <span>Entertainment</span>
               </button>
 
-              <button
-                type="button"
-                class="cat-dropdown-item"
-                data-value="Bills & Utilities"
-                data-icon="{% static 'dashboard/images/finance_bills_icon.png' %}"
-              >
+              <button type="button" class="cat-dropdown-item" data-value="Bills & Utilities"
+                data-icon="{% static 'dashboard/images/finance_bills_icon.png' %}">
                 <img src="{% static 'dashboard/images/finance_bills_icon.png' %}" alt="" class="cat-option-icon" />
                 <span>Bills &amp; Utilities</span>
               </button>
 
-              <button
-                type="button"
-                class="cat-dropdown-item"
-                data-value="Subscription"
-                data-icon="{% static 'dashboard/images/finance_subscriptions_icon.png' %}"
-              >
-                <img src="{% static 'dashboard/images/finance_subscriptions_icon.png' %}" alt="" class="cat-option-icon" />
+              <button type="button" class="cat-dropdown-item" data-value="Subscription"
+                data-icon="{% static 'dashboard/images/finance_subscriptions_icon.png' %}">
+                <img src="{% static 'dashboard/images/finance_subscriptions_icon.png' %}" alt=""
+                  class="cat-option-icon" />
                 <span>Subscription</span>
               </button>
 
-              <button
-                type="button"
-                class="cat-dropdown-item"
-                data-value="Health"
-                data-icon="{% static 'dashboard/images/finance_health_icon.png' %}"
-              >
+              <button type="button" class="cat-dropdown-item" data-value="Health"
+                data-icon="{% static 'dashboard/images/finance_health_icon.png' %}">
                 <img src="{% static 'dashboard/images/finance_health_icon.png' %}" alt="" class="cat-option-icon" />
                 <span>Health</span>
               </button>
 
-              <button
-                type="button"
-                class="cat-dropdown-item"
-                data-value="Vehicle Expense"
-                data-icon="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}"
-              >
-                <img src="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}" alt="" class="cat-option-icon" />
+              <button type="button" class="cat-dropdown-item" data-value="Vehicle Expense"
+                data-icon="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}">
+                <img src="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}" alt=""
+                  class="cat-option-icon" />
                 <span>Vehicle Expense</span>
               </button>
 
-              <button
-                type="button"
-                class="cat-dropdown-item"
-                data-value="Salary / Income"
-                data-icon="{% static 'dashboard/images/finance_salary_icon.png' %}"
-              >
+              <button type="button" class="cat-dropdown-item" data-value="Salary / Income"
+                data-icon="{% static 'dashboard/images/finance_salary_icon.png' %}">
                 <img src="{% static 'dashboard/images/finance_salary_icon.png' %}" alt="" class="cat-option-icon" />
                 <span>Salary / Income</span>
+              </button>
+
+              <button type="button" class="cat-dropdown-item" data-value="Others"
+                data-icon="{% static 'dashboard/images/finance_others_icon.png' %}">
+                <img src="{% static 'dashboard/images/finance_others_icon.png' %}" alt="" class="cat-option-icon" />
+                <span>Others</span>
               </button>
             </div>
           </div>
         </div>
 
         <!-- 5. Date -->
-<!-- 5. Date -->
         <div class="lf-form-group mb-2">
           <label>Date</label>
           <div class="lf-date-wrap">
-            <input
-              type="text"
-              id="recordDatePicker"
-              name="date"
-              class="lf-input"
-              placeholder="Select date..."
-              required
-            />
+            <input type="text" id="recordDatePicker" name="date" class="lf-input" placeholder="Select date..."
+              required />
             <i class="fa-regular fa-calendar"></i>
           </div>
         </div>
@@ -1029,12 +1404,113 @@ select.lf-select-arrow {
     </form>
   </div>
 </div>
+
+<!-- Set / Edit Monthly Budget Modal -->
+<div id="budgetModal" class="lf-modal-backdrop">
+  <div class="glass-card lf-modal-box">
+    <div class="lf-modal-header-bar">
+      <h3>{% if budget_limit_raw > 0 %}Edit Monthly Budget{% else %}Set Monthly Budget{% endif %}</h3>
+      <button type="button" class="lf-modal-close-btn" onclick="closeLfModal('budgetModal')" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="set_budget" />
+
+      <div class="lf-modal-body-pad">
+        <div class="lf-form-group mb-2">
+          <label>Monthly Budget Limit (RM)</label>
+          <input type="text" inputmode="decimal" name="budget_limit" class="lf-input" placeholder="e.g., 1000.00"
+            value="{% if budget_limit_raw > 0 %}{{ budget_limit }}{% endif %}" pattern="^\d+(\.\d{1,2})?$"
+            oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/^(\d*\.\d{2}).*$/, '$1');"
+            required />
+        </div>
+      </div>
+
+      <div class="lf-modal-footer-bar">
+        <button type="button" class="glass-pill-btn" onclick="closeLfModal('budgetModal')">Cancel</button>
+        <button type="submit" class="lf-btn-primary">
+          <i class="fa-solid fa-check"></i>
+          <span>Save Budget</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Monthly Income & Expense Breakdown Modal -->
+<div id="monthlyHistoryModal" class="lf-modal-backdrop">
+  <div class="glass-card lf-modal-box">
+    <div class="lf-modal-header-bar">
+      <h3>Monthly Income &amp; Expense</h3>
+      <button type="button" class="lf-modal-close-btn" onclick="closeLfModal('monthlyHistoryModal')" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="mh-list">
+      {% for m in monthly_history %}
+      <div class="mh-month-card {% if m.is_current %}current-month open{% endif %}">
+        <button type="button" class="mh-month-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="mh-month-name">
+            <span>{{ m.label }}</span>
+            {% if m.is_current %}
+            <span class="mh-current-pill">Current</span>
+            {% endif %}
+          </span>
+
+          <span class="mh-totals">
+            <span class="mh-inc">+RM {{ m.income }}</span>
+            <span class="mh-exp">-RM {{ m.expense }}</span>
+            <i class="fa-solid fa-chevron-down mh-chevron"></i>
+          </span>
+        </button>
+
+        <div class="mh-tx-body">
+          {% if m.items %}
+          {% for item in m.items %}
+          <div class="mh-tx-row">
+            <div>
+              <div style="font-weight: 600; color: var(--text-main);">{{ item.title }}</div>
+              <div class="mh-tx-meta">{{ item.category }} &bull; {{ item.date_str }}</div>
+            </div>
+            <div class="{% if item.type == 'income' %}mh-inc{% else %}mh-exp{% endif %}" style="font-weight: 600;">
+              {% if item.type == 'income' %}+RM {{ item.amount }}{% else %}-RM {{ item.amount }}{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+          {% else %}
+          <p class="mh-empty-note">No record yet.</p>
+          {% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="tx-empty-state py-4">
+        <i class="fa-regular fa-folder-open"></i>
+        No record yet.
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="lf-modal-footer-bar">
+      <button type="button" class="glass-pill-btn" onclick="closeLfModal('monthlyHistoryModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom 1.3s Glassmorphic Validation Popup -->
+<div id="lfValToast" class="lf-val-toast" role="alert" aria-live="polite">
+  <span class="lf-val-toast-icon"><i class="fa-solid fa-circle-exclamation"></i></span>
+  <span id="lfValToastText">Please fill out this field.</span>
+</div>
 {% endblock %}
 
 {% block page_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
-flatpickr("#recordDatePicker", {
+  flatpickr("#recordDatePicker", {
     altInput: true,
     altFormat: "d M Y",
     altInputClass: "lf-input",
@@ -1053,7 +1529,6 @@ flatpickr("#recordDatePicker", {
 
     const rows = document.querySelectorAll("#transactionList .tx-row");
     const tabBtns = document.querySelectorAll(".tx-tab-btn");
-    const catSelect = document.getElementById("categoryFilter");
     const budgetFill = document.getElementById("budgetFill");
     if (budgetFill) {
       budgetFill.style.width = (budgetFill.dataset.progress || 0) + "%";
@@ -1076,12 +1551,39 @@ flatpickr("#recordDatePicker", {
       });
     });
 
-    catSelect?.addEventListener("change", (e) => {
-      activeCategory = e.target.value;
-      filterTransactions();
+    // Custom Category Filter Dropdown Logic
+    const txFilterDropdown = document.getElementById("txFilterDropdown");
+    const txFilterTrigger = document.getElementById("txFilterTrigger");
+    const txFilterItems = document.querySelectorAll(".tx-filter-item");
+    const txFilterActiveIcon = document.getElementById("txFilterActiveIcon");
+    const txFilterActiveLabel = document.getElementById("txFilterActiveLabel");
+
+    txFilterTrigger?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      txFilterDropdown.classList.toggle("open");
     });
 
-    // Custom Icon Category Dropdown Logic
+    txFilterItems.forEach((item) => {
+      item.addEventListener("click", () => {
+        txFilterItems.forEach((el) => el.classList.remove("active"));
+        item.classList.add("active");
+
+        activeCategory = item.dataset.value;
+        if (activeCategory === "all") {
+          txFilterActiveIcon.style.display = "none";
+          txFilterActiveLabel.textContent = "Filter: All Categories";
+        } else {
+          txFilterActiveIcon.src = item.dataset.icon;
+          txFilterActiveIcon.style.display = "inline-block";
+          txFilterActiveLabel.textContent = activeCategory;
+        }
+
+        txFilterDropdown.classList.remove("open");
+        filterTransactions();
+      });
+    });
+
+    // Custom Icon Category Dropdown Logic (Modal)
     const catDropdown = document.getElementById("categoryDropdown");
     const catTrigger = document.getElementById("categoryTrigger");
     const catHiddenInput = document.getElementById("categoryHiddenInput");
@@ -1109,6 +1611,9 @@ flatpickr("#recordDatePicker", {
     });
 
     document.addEventListener("click", (e) => {
+      if (txFilterDropdown && !txFilterDropdown.contains(e.target)) {
+        txFilterDropdown.classList.remove("open");
+      }
       if (catDropdown && !catDropdown.contains(e.target)) {
         catDropdown.classList.remove("open");
       }
@@ -1123,6 +1628,48 @@ flatpickr("#recordDatePicker", {
         const defaultItem = document.querySelector('.cat-dropdown-item[data-value="Daily Uses"]');
         if (defaultItem) selectCategoryItem(defaultItem);
       }
+    });
+
+    // Custom 1.3s Glassmorphic Validation Popup
+    const valToast = document.getElementById("lfValToast");
+    const valToastText = document.getElementById("lfValToastText");
+    let valToastTimer = null;
+
+    function showLfValidationToast(message, inputEl) {
+      if (!valToast || !valToastText) return;
+      valToastText.textContent = message;
+      valToast.classList.add("show");
+
+      if (inputEl) {
+        inputEl.classList.add("lf-input-error");
+        inputEl.focus();
+      }
+
+      clearTimeout(valToastTimer);
+      valToastTimer = setTimeout(() => {
+        valToast.classList.remove("show");
+        if (inputEl) inputEl.classList.remove("lf-input-error");
+      }, 1300);
+    }
+
+    document.querySelectorAll("#addRecordModal form, #budgetModal form").forEach((form) => {
+      form.addEventListener("submit", (e) => {
+        const requiredFields = form.querySelectorAll("[required]");
+        for (const field of requiredFields) {
+          const val = field.value.trim();
+          if (!val) {
+            e.preventDefault();
+            const label = field.closest(".lf-form-group")?.querySelector("label")?.textContent?.trim();
+            showLfValidationToast(label ? `Please enter ${label}.` : "Please fill out this field.", field);
+            return;
+          }
+          if (field.pattern && !new RegExp(field.pattern).test(val)) {
+            e.preventDefault();
+            showLfValidationToast("Please enter a valid amount (e.g., 1000.00).", field);
+            return;
+          }
+        }
+      });
     });
 
     // Receipt Upload Click & Drag-and-Drop
