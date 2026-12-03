@@ -4,6 +4,7 @@
 {% block title %}LifeFlow — Finance{% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 <style>
   .finance-header {
     display: flex;
@@ -20,27 +21,6 @@
     letter-spacing: -0.02em;
     color: var(--text-main);
     margin: 0;
-  }
-
-  .btn-add-record {
-    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-    color: #ffffff;
-    border: 1px solid rgba(96, 165, 250, 0.4);
-    border-radius: 999px;
-    padding: 10px 22px;
-    font-size: 0.92rem;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .btn-add-record:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 22px rgba(59, 130, 246, 0.48);
   }
 
   /* Top KPI Row */
@@ -330,29 +310,202 @@
     line-height: 1.45;
   }
 
-  /* Theme-Adaptive Modal */
-  .glass-modal .modal-content {
-    background: var(--bg-main);
+  /* Glass Modal & Flatpickr Calendar (Matched to Habit & Profile Modals) */
+  #addRecordModal .lf-modal-box {
+    max-width: 440px;
+    overflow: visible !important;
+  }
+
+  .lf-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .flatpickr-calendar {
+    width: 316px !important;
+    padding: 12px !important;
+    background: rgba(255, 255, 255, 0.94) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    border: 1px solid var(--ctrl-border) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.22) !important;
+    color: var(--text-main) !important;
+    font-family: inherit !important;
+    overflow: hidden;
+  }
+
+  html[data-theme="dark"] .flatpickr-calendar {
+    background: rgba(24, 30, 38, 0.94) !important;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55) !important;
+  }
+
+  .flatpickr-months {
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .flatpickr-months .flatpickr-month {
+    height: 36px !important;
+    background: transparent !important;
+    color: var(--text-main) !important;
+  }
+
+  .flatpickr-current-month {
+    font-size: 1rem !important;
+    font-weight: 600 !important;
+    padding-top: 4px !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text-main) !important;
+  }
+
+  .flatpickr-current-month .numInputWrapper {
+    width: 68px !important;
+    border-radius: 8px;
+    padding: 2px 4px;
+    background: var(--ctrl-bg);
     border: 1px solid var(--ctrl-border);
-    border-radius: 16px;
-    color: var(--text-main);
+    transition: border-color 0.2s ease;
   }
 
-  .glass-modal .modal-header,
-  .glass-modal .modal-footer {
-    border-color: var(--divider-line);
+  .flatpickr-current-month .numInputWrapper:hover {
+    border-color: #38bdf8;
+    background: var(--nav-hover-bg);
   }
 
-  .glass-modal .form-control,
-  .glass-modal .form-select {
-    background: var(--input-bg);
-    border: 1px solid var(--input-border);
-    color: var(--input-text);
+  .flatpickr-current-month input.cur-year {
+    color: var(--text-main) !important;
+    font-weight: 600 !important;
+    padding: 0 14px 0 4px !important;
+  }
+
+  .numInputWrapper span {
+    border: none !important;
+    opacity: 0.75 !important;
+    right: 2px !important;
+  }
+
+  .numInputWrapper span:hover {
+    background: rgba(56, 189, 248, 0.2) !important;
+    opacity: 1 !important;
+  }
+
+  .numInputWrapper span.arrowUp::after {
+    border-bottom-color: var(--text-main) !important;
+  }
+
+  .numInputWrapper span.arrowDown::after {
+    border-top-color: var(--text-main) !important;
+  }
+
+  .flatpickr-months .flatpickr-prev-month,
+  .flatpickr-months .flatpickr-next-month {
+    top: 10px !important;
+    padding: 6px 10px !important;
     border-radius: 10px;
+    color: var(--text-main) !important;
+    fill: var(--text-main) !important;
   }
 
-  html[data-theme="dark"] .glass-modal .btn-close {
-    filter: invert(1) grayscale(100%) brightness(200%);
+  .flatpickr-months .flatpickr-prev-month svg,
+  .flatpickr-months .flatpickr-next-month svg {
+    fill: var(--text-main) !important;
+  }
+
+  .flatpickr-months .flatpickr-prev-month:hover,
+  .flatpickr-months .flatpickr-next-month:hover {
+    background: var(--nav-hover-bg) !important;
+  }
+
+  .flatpickr-innerContainer,
+  .flatpickr-rContainer,
+  .flatpickr-days,
+  .dayContainer {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .flatpickr-weekdays {
+    background: transparent !important;
+    margin-bottom: 4px;
+  }
+
+  span.flatpickr-weekday {
+    background: transparent !important;
+    color: var(--text-sub) !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+  }
+
+  .flatpickr-day {
+    max-width: 38px !important;
+    height: 36px !important;
+    line-height: 36px !important;
+    margin: 1px 0 !important;
+    color: var(--text-main) !important;
+    border-radius: 10px !important;
+    font-size: 0.88rem !important;
+    border: 1px solid transparent !important;
+  }
+
+  .flatpickr-day:hover {
+    background: var(--nav-hover-bg) !important;
+    border-color: var(--ctrl-border) !important;
+  }
+
+  .flatpickr-day.today {
+    border-color: #38bdf8 !important;
+    background: rgba(56, 189, 248, 0.12) !important;
+  }
+
+  .flatpickr-day.selected,
+  .flatpickr-day.selected:hover {
+    background: #3b82f6 !important;
+    border-color: #3b82f6 !important;
+    color: #ffffff !important;
+    font-weight: 600;
+  }
+
+  .flatpickr-day.flatpickr-disabled,
+  .flatpickr-day.prevMonthDay,
+  .flatpickr-day.nextMonthDay {
+    color: var(--text-sub) !important;
+    opacity: 0.35 !important;
+  }
+
+  .lf-date-wrap {
+    position: relative;
+  }
+
+  .lf-date-wrap .flatpickr-wrapper {
+    display: block;
+    width: 100%;
+  }
+
+  .lf-date-wrap .flatpickr-calendar.static {
+    top: auto !important;
+    bottom: calc(100% + 8px) !important;
+    left: 0 !important;
+    z-index: 1060 !important;
+  }
+
+  .lf-date-wrap .lf-input::placeholder {
+    color: var(--text-sub) !important;
+    opacity: 0.7;
+  }
+
+  .lf-date-wrap i {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #38bdf8;
+    pointer-events: none;
   }
 
   @media (max-width: 992px) {
@@ -370,6 +523,10 @@
     .tx-date {
       display: none;
     }
+
+    .lf-form-row {
+      grid-template-columns: 1fr;
+    }
   }
 </style>
 {% endblock %}
@@ -379,7 +536,7 @@
 <div class="finance-header">
   <h1>Smart Expense &amp; Budget</h1>
 
-  <button type="button" class="btn-add-record" data-bs-toggle="modal" data-bs-target="#addRecordModal">
+  <button type="button" class="lf-btn-primary" onclick="openLfModal('addRecordModal')">
     <i class="fa-solid fa-plus"></i>
     <span>Add Record</span>
   </button>
@@ -550,70 +707,96 @@
   </div>
 </div>
 
-<!-- Add Record Modal -->
-<div class="modal fade glass-modal" id="addRecordModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="add_record" />
+<!-- Add Record Modal (Matched to Habit & Profile Glass Modal) -->
+<div id="addRecordModal" class="lf-modal-backdrop">
+  <div class="glass-card lf-modal-box">
+    <div class="lf-modal-title">Add Financial Record</div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_record" />
 
-        <div class="modal-header">
-          <h5 class="modal-title fw-bold">Add Financial Record</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      <div class="lf-form-group">
+        <label>Type</label>
+        <select name="type" class="lf-input" required>
+          <option value="expense" selected>Expense</option>
+          <option value="income">Income</option>
+        </select>
+      </div>
+
+      <div class="lf-form-group">
+        <label>Title / Merchant</label>
+        <input type="text" name="title" class="lf-input" placeholder="e.g., McDonald's" required />
+      </div>
+
+      <div class="lf-form-row">
+        <div class="lf-form-group">
+          <label>Amount (RM)</label>
+          <input
+            type="text"
+            inputmode="decimal"
+            name="amount"
+            class="lf-input"
+            placeholder="0.00"
+            pattern="^\d+(\.\d{1,2})?$"
+            oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/^(\d*\.\d{2}).*$/, '$1');"
+            required
+          />
         </div>
 
-        <div class="modal-body">
-          <div class="mb-3">
-            <label class="form-label small" style="color: var(--text-sub);">Type</label>
-            <select name="type" class="form-select" required>
-              <option value="expense" selected>Expense</option>
-              <option value="income">Income</option>
-            </select>
-          </div>
-
-          <div class="mb-3">
-            <label class="form-label small" style="color: var(--text-sub);">Title / Merchant</label>
-            <input type="text" name="title" class="form-control" placeholder="e.g., McDonald's" required />
-          </div>
-
-          <div class="row g-2 mb-3">
-            <div class="col-6">
-              <label class="form-label small" style="color: var(--text-sub);">Amount (RM)</label>
-              <input type="number" step="0.01" name="amount" class="form-control" placeholder="0.00" required />
-            </div>
-            <div class="col-6">
-              <label class="form-label small" style="color: var(--text-sub);">Category</label>
-              <select name="category" class="form-select">
-                <option value="Food & Beverage">Food &amp; Beverage</option>
-                <option value="Entertainment">Entertainment</option>
-                <option value="Shopping">Shopping</option>
-                <option value="Subscription">Subscription</option>
-                <option value="Daily Uses">Daily Uses</option>
-                <option value="Health">Health</option>
-                <option value="Income">Income</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label class="form-label small" style="color: var(--text-sub);">Date</label>
-            <input type="date" name="date" class="form-control" required />
-          </div>
+        <div class="lf-form-group">
+          <label>Category</label>
+          <select name="category" class="lf-input">
+            <option value="Food & Beverage">Food &amp; Beverage</option>
+            <option value="Entertainment">Entertainment</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Subscription">Subscription</option>
+            <option value="Daily Uses">Daily Uses</option>
+            <option value="Health">Health</option>
+            <option value="Income">Income</option>
+          </select>
         </div>
+      </div>
 
-        <div class="modal-footer">
-          <button type="button" class="glass-pill-btn" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn-add-record">Save Record</button>
+      <div class="lf-form-group">
+        <label>Date</label>
+        <div class="lf-date-wrap">
+          <input
+            type="text"
+            id="recordDatePicker"
+            name="date"
+            class="lf-input"
+            placeholder="Select date..."
+            required
+          />
+          <i class="fa-regular fa-calendar"></i>
         </div>
-      </form>
-    </div>
+      </div>
+
+      <div class="lf-modal-actions">
+        <button type="button" class="glass-pill-btn" onclick="closeLfModal('addRecordModal')">Cancel</button>
+        <button type="submit" class="lf-btn-primary">Save Record</button>
+      </div>
+    </form>
   </div>
 </div>
 {% endblock %}
 
 {% block page_js %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
+  flatpickr("#recordDatePicker", {
+    altInput: true,
+    altFormat: "d M Y",
+    altInputClass: "lf-input",
+    dateFormat: "Y-m-d",
+    defaultDate: "today",
+    disableMobile: true,
+    static: true,
+    position: "above",
+    monthSelectorType: "static",
+    appendTo: document.querySelector("#addRecordModal .lf-date-wrap"),
+  });
+
   (function () {
     let activeType = "all";
     let activeCategory = "all";

@@ -1,38 +1,823 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LifeFlow — {{ module_title }}</title>
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <style>
-      body {
-        background-color: #252529;
-        color: #ffffff;
-        min-height: 100vh;
-      }
-      .blank-canvas {
-        background-color: #2f3035;
-        border: 1px dashed #3c3e45;
-        border-radius: 12px;
-        padding: 90px 24px;
-        text-align: center;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="container py-5">
-      <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary">
-        <h3 class="fw-bold mb-0">{{ module_title }}</h3>
-        <a href="{% url 'workspace_hub' %}" class="btn btn-outline-info btn-sm">← Back to Quick Startup</a>
-      </div>
+{% extends 'dashboard/app_base.html' %}
+{% load static %}
 
-      <div class="blank-canvas">
-        <p class="text-secondary mb-0">Blank module page — ready for implementation.</p>
+{% block title %}LifeFlow — Habit Tracker{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+<style>
+  .habits-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .habits-header h1 {
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+
+  /* Top 3 Summary Cards */
+  .habit-top-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 22px;
+  }
+
+  .habit-card {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .habit-card-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 14px;
+  }
+
+  /* Card 1: Weekly Completion Donut */
+  .donut-wrap {
+    position: relative;
+    width: 150px;
+    height: 150px;
+    margin: 6px auto 16px;
+  }
+
+  .donut-svg {
+    width: 150px;
+    height: 150px;
+    transform: rotate(-90deg);
+  }
+
+  .donut-track {
+    fill: none;
+    stroke: var(--ctrl-border);
+    stroke-width: 13;
+  }
+
+  .donut-fill {
+    fill: none;
+    stroke: #34d399;
+    stroke-width: 13;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.4s ease;
+  }
+
+  .donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .donut-pct {
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.1;
+  }
+
+  .donut-sub {
+    font-size: 0.85rem;
+    color: var(--text-sub);
+  }
+
+  .stat-bold {
+    text-align: center;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin: 0 0 4px;
+  }
+
+  .stat-muted {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-sub);
+    margin: 0;
+  }
+
+  /* Card 2: 5-Tier Streak Flame & Today's Progress */
+  .streak-hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 10px;
+  }
+
+  .streak-flame-slot {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .streak-flame-slot img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* 5-Tier Streak Colors: 0, 1-6, 7-29, 30-45, 45+ */
+  .streak-flame-slot.tier-0       { color: #64748b; background: rgba(100, 116, 139, 0.16); }
+  .streak-flame-slot.tier-1-6     { color: #fb923c; background: rgba(251, 146, 60, 0.18); }
+  .streak-flame-slot.tier-7-29    { color: #ef4444; background: rgba(239, 68, 68, 0.18); }
+  .streak-flame-slot.tier-30-45   { color: #38bdf8; background: rgba(56, 189, 248, 0.18); }
+  .streak-flame-slot.tier-45-plus { color: #c084fc; background: rgba(192, 132, 252, 0.20); }
+
+  .streak-label {
+    font-size: 0.85rem;
+    color: var(--text-sub);
+    display: block;
+  }
+
+  .streak-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.2;
+  }
+
+  .personal-best {
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-sub);
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--ctrl-border);
+  }
+
+  .progress-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--text-sub);
+    margin: 6px 0 8px;
+  }
+
+  .progress-pct {
+    color: #facc15;
+    font-weight: 700;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--ctrl-bg);
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f59e0b, #fde047);
+    transition: width 0.3s ease;
+  }
+
+  .status-highlight {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #facc15;
+    margin: 0 0 4px;
+  }
+
+  .status-complete {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #10b981;
+    margin: 0 0 4px;
+  }
+
+  .status-note {
+    font-size: 0.8rem;
+    color: var(--text-sub);
+    margin: 2px 0;
+  }
+
+  /* Card 3: Calendar (Blue = all-done, Yellow = partial, Red = none-done) */
+  .cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .cal-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  .cal-nav {
+    display: flex;
+    gap: 10px;
+  }
+
+  .cal-arrow {
+    color: var(--text-sub);
+    text-decoration: none;
+    font-size: 1.2rem;
+    padding: 2px 8px;
+    border-radius: 8px;
+  }
+
+  .cal-arrow:hover {
+    background: var(--ctrl-bg);
+    color: var(--text-main);
+  }
+
+  .cal-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+  }
+
+  .cal-table th {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-sub);
+    padding-bottom: 10px;
+  }
+
+  .cal-table td {
+    padding: 4px 0;
+  }
+
+  .cal-day {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-main);
+  }
+
+  .cal-day.all-done {
+    background: rgba(59, 130, 246, 0.28);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.55);
+  }
+
+  .cal-day.partial {
+    background: rgba(234, 179, 8, 0.25);
+    color: #fde047;
+    border: 1px solid rgba(234, 179, 8, 0.55);
+  }
+
+  .cal-day.none-done {
+    background: rgba(239, 68, 68, 0.25);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.55);
+  }
+
+  .cal-day.is-today {
+    box-shadow: 0 0 0 2px #facc15;
+    font-weight: 700;
+  }
+
+  /* Bottom Card: Your Habits List */
+  .habits-list-card {
+    padding: 22px;
+  }
+
+  .list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .filter-pills {
+    display: flex;
+    gap: 6px;
+  }
+
+  .filter-pill {
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .filter-pill.active {
+    background: var(--ctrl-bg);
+    border-color: var(--ctrl-border);
+    color: var(--text-main);
+    font-weight: 600;
+  }
+
+  .habit-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 6px;
+    border-bottom: 1px solid var(--ctrl-border);
+  }
+
+  .habit-row:last-child {
+    border-bottom: none;
+  }
+
+  .habit-left, .habit-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .check-circle-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--ctrl-border);
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .check-circle-btn.checked {
+    background: #34d399;
+    border-color: #34d399;
+  }
+
+  .freq-badge {
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    color: var(--text-sub);
+    font-size: 0.8rem;
+  }
+
+  .more-icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-sub);
+    cursor: pointer;
+    padding: 4px 6px;
+  }
+
+  /* Allow Flatpickr popup to overflow cleanly out of the modal box */
+  #addHabitModal .lf-modal-box {
+    overflow: visible !important;
+  }
+
+  /* Glass-Morphism Flatpickr Calendar (Matched with Profile Page) */
+  .flatpickr-calendar {
+    width: 316px !important;
+    padding: 12px !important;
+    background: rgba(255, 255, 255, 0.94) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    border: 1px solid var(--ctrl-border) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.22) !important;
+    color: var(--text-main) !important;
+    font-family: inherit !important;
+    overflow: hidden;
+  }
+
+  html[data-theme="dark"] .flatpickr-calendar {
+    background: rgba(24, 30, 38, 0.94) !important;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55) !important;
+  }
+
+  .flatpickr-months {
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .flatpickr-months .flatpickr-month {
+    height: 36px !important;
+    background: transparent !important;
+    color: var(--text-main) !important;
+  }
+
+  .flatpickr-current-month {
+    font-size: 1rem !important;
+    font-weight: 600 !important;
+    padding-top: 4px !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text-main) !important;
+  }
+
+  .flatpickr-current-month .numInputWrapper {
+    width: 68px !important;
+    border-radius: 8px;
+    padding: 2px 4px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    transition: border-color 0.2s ease;
+  }
+
+  .flatpickr-current-month .numInputWrapper:hover {
+    border-color: #38bdf8;
+    background: var(--nav-hover-bg);
+  }
+
+  .flatpickr-current-month input.cur-year {
+    color: var(--text-main) !important;
+    font-weight: 600 !important;
+    padding: 0 14px 0 4px !important;
+  }
+
+  .numInputWrapper span {
+    border: none !important;
+    opacity: 0.75 !important;
+    right: 2px !important;
+  }
+
+  .numInputWrapper span:hover {
+    background: rgba(56, 189, 248, 0.2) !important;
+    opacity: 1 !important;
+  }
+
+  .numInputWrapper span.arrowUp::after {
+    border-bottom-color: var(--text-main) !important;
+  }
+
+  .numInputWrapper span.arrowDown::after {
+    border-top-color: var(--text-main) !important;
+  }
+
+  .flatpickr-months .flatpickr-prev-month,
+  .flatpickr-months .flatpickr-next-month {
+    top: 10px !important;
+    padding: 6px 10px !important;
+    border-radius: 10px;
+    color: var(--text-main) !important;
+    fill: var(--text-main) !important;
+  }
+
+  .flatpickr-months .flatpickr-prev-month svg,
+  .flatpickr-months .flatpickr-next-month svg {
+    fill: var(--text-main) !important;
+  }
+
+  .flatpickr-months .flatpickr-prev-month:hover,
+  .flatpickr-months .flatpickr-next-month:hover {
+    background: var(--nav-hover-bg) !important;
+  }
+
+  .flatpickr-innerContainer,
+  .flatpickr-rContainer,
+  .flatpickr-days,
+  .dayContainer {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .flatpickr-weekdays {
+    background: transparent !important;
+    margin-bottom: 4px;
+  }
+
+  span.flatpickr-weekday {
+    background: transparent !important;
+    color: var(--text-sub) !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+  }
+
+  .flatpickr-day {
+    max-width: 38px !important;
+    height: 36px !important;
+    line-height: 36px !important;
+    margin: 1px 0 !important;
+    color: var(--text-main) !important;
+    border-radius: 10px !important;
+    font-size: 0.88rem !important;
+    border: 1px solid transparent !important;
+  }
+
+  .flatpickr-day:hover {
+    background: var(--nav-hover-bg) !important;
+    border-color: var(--ctrl-border) !important;
+  }
+
+  .flatpickr-day.today {
+    border-color: #38bdf8 !important;
+    background: rgba(56, 189, 248, 0.12) !important;
+  }
+
+  .flatpickr-day.selected,
+  .flatpickr-day.selected:hover {
+    background: #3b82f6 !important;
+    border-color: #3b82f6 !important;
+    color: #ffffff !important;
+    font-weight: 600;
+  }
+
+  .flatpickr-day.flatpickr-disabled,
+  .flatpickr-day.prevMonthDay,
+  .flatpickr-day.nextMonthDay {
+    color: var(--text-sub) !important;
+    opacity: 0.35 !important;
+  }
+
+  .lf-date-wrap {
+    position: relative;
+  }
+
+  .lf-date-wrap .flatpickr-wrapper {
+    display: block;
+    width: 100%;
+  }
+
+  .lf-date-wrap .flatpickr-calendar.static {
+    top: auto !important;
+    bottom: calc(100% + 8px) !important;
+    left: 0 !important;
+    z-index: 1060 !important;
+  }
+
+  .lf-date-wrap .lf-input::placeholder {
+    color: var(--text-sub) !important;
+    opacity: 0.7;
+  }
+
+  .lf-date-wrap i {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #38bdf8;
+    pointer-events: none;
+  }
+
+  @media (max-width: 1024px) {
+    .habit-top-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block app_content %}
+<!-- Header Row (Bell & Profile stay in app_base.html just like Dashboard) -->
+<div class="habits-header">
+  <h1>Habit Tracker</h1>
+  <button type="button" class="lf-btn-primary" onclick="openLfModal('addHabitModal')">
+    <i class="fa-solid fa-plus"></i>
+    <span>Add Habit</span>
+  </button>
+</div>
+
+<!-- Top 3 Summary Cards -->
+<div class="habit-top-grid">
+  <!-- Card 1: Weekly Completion Donut -->
+  <div class="glass-card habit-card">
+    <div class="habit-card-title" style="text-align: center;">Weekly Completion</div>
+    <div class="donut-wrap">
+      <svg viewBox="0 0 150 150" class="donut-svg">
+        <circle cx="75" cy="75" r="58" class="donut-track"></circle>
+        <circle cx="75" cy="75" r="58" class="donut-fill"
+                stroke-dasharray="364.42"
+                stroke-dashoffset="calc(364.42 - (364.42 * {{ weekly_pct }}) / 100)">
+        </circle>
+      </svg>
+      <div class="donut-center">
+        <span class="donut-pct">{{ weekly_pct }}%</span>
+        <span class="donut-sub">This Week</span>
       </div>
     </div>
-  </body>
-</html>
+    <div>
+      <p class="stat-bold">{{ week_completed }} of {{ week_scheduled }} check-ins completed</p>
+      <p class="stat-muted">Based on your scheduled habits</p>
+    </div>
+  </div>
+
+  <!-- Card 2: 5-Tier Streak Flame & Today's Progress -->
+  <div class="glass-card habit-card">
+    <div>
+      <div class="streak-hero">
+        <!-- 5-Tier Streak Flame Placeholder (tier-0, tier-1-6, tier-7-29, tier-30-45, tier-45-plus) -->
+        <div class="streak-flame-slot {{ streak_flame.tier }}" title="{{ streak_flame.label }}">
+          <span class="lf-icon-placeholder" data-icon="{{ streak_flame.icon_name }}">
+            <!-- TODO: Insert your {{ streak_flame.icon_name }} SVG/IMG here -->
+          </span>
+        </div>
+        <div>
+          <span class="streak-label">Full-completion streak</span>
+          <div class="streak-value">{{ full_streak }} day{{ full_streak|pluralize }}</div>
+        </div>
+      </div>
+      <div class="personal-best">Personal best: {{ personal_best }} day{{ personal_best|pluralize }}</div>
+    </div>
+
+    <div>
+      <div class="habit-card-title" style="margin-bottom: 4px; font-size: 0.95rem;">Today's progress</div>
+      <div class="progress-row">
+        <span>{{ today_done }} of {{ today_total }} habits completed</span>
+        <span class="progress-pct">{{ today_pct }}%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width: {{ today_pct }}%;"></div>
+      </div>
+
+      {% if today_total == 0 %}
+        <p class="status-note">No habits scheduled for today.</p>
+      {% elif today_remaining == 0 %}
+        <p class="status-complete">All habits completed today!</p>
+        <p class="status-note">Great job maintaining your streak.</p>
+      {% else %}
+        <p class="status-highlight">In progress</p>
+        <p class="status-note">{{ today_remaining }} more habit{{ today_remaining|pluralize }} to complete today.</p>
+        <p class="status-note">Complete today to extend your streak.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Card 3: Habit Calendar -->
+  <div class="glass-card habit-card">
+    <div class="cal-header">
+      <span class="cal-title">{{ month_label }} &#8250;</span>
+      <div class="cal-nav">
+        <a href="?year={{ prev_year }}&month={{ prev_month }}" class="cal-arrow">&#8249;</a>
+        <a href="?year={{ next_year }}&month={{ next_month }}" class="cal-arrow">&#8250;</a>
+      </div>
+    </div>
+
+    <table class="cal-table">
+      <thead>
+        <tr>
+          <th>SUN</th><th>MON</th><th>TUE</th><th>WED</th><th>THU</th><th>FRI</th><th>SAT</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for week in month_weeks %}
+        <tr>
+          {% for cell in week %}
+          <td>
+            {% if cell.day %}
+              <span class="cal-day {{ cell.status }} {% if cell.is_today %}is-today{% endif %}">
+                {{ cell.day }}
+              </span>
+            {% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Bottom Card: Your Habits List -->
+<div class="glass-card habits-list-card">
+  <div class="list-header">
+    <div class="habit-card-title" style="margin: 0;">Your Habits</div>
+    <div class="filter-pills">
+      <button type="button" class="filter-pill active" onclick="filterHabits('all', this)">All</button>
+      <button type="button" class="filter-pill" onclick="filterHabits('today', this)">Today</button>
+      <button type="button" class="filter-pill" onclick="filterHabits('completed', this)">Completed</button>
+    </div>
+  </div>
+
+  <div>
+    {% for habit in habits %}
+    <div class="habit-row"
+         data-today="{{ habit.is_scheduled_today|yesno:'true,false' }}"
+         data-completed="{{ habit.is_completed_today|yesno:'true,false' }}">
+      <div class="habit-left">
+        <form method="post" action="{% url 'toggle_habit_checkin' habit.pk %}" style="margin: 0;">
+          {% csrf_token %}
+          <button type="submit"
+                  class="check-circle-btn {% if habit.is_completed_today %}checked{% endif %}"
+                  title="Toggle completion">
+            {% if habit.is_completed_today %}
+              <span class="lf-icon-placeholder" data-icon="check">
+                <!-- TODO: Insert your Checkmark SVG/IMG here -->
+              </span>
+            {% endif %}
+          </button>
+        </form>
+        <span>{{ habit.name }}</span>
+      </div>
+
+      <div class="habit-right">
+        <span class="freq-badge">{{ habit.frequency_label }}</span>
+        <form method="post" action="{% url 'delete_habit' habit.pk %}" style="margin: 0;"
+              onsubmit="return confirm('Delete this habit?');">
+          {% csrf_token %}
+          <button type="submit" class="more-icon-btn" title="Delete habit">
+            <span class="lf-icon-placeholder" data-icon="more-dots">
+              <!-- TODO: Insert your 3-dots / menu SVG/IMG here -->
+            </span>
+          </button>
+        </form>
+      </div>
+    </div>
+    {% empty %}
+    <p class="stat-muted" style="padding: 20px 0;">No habits yet. Click <strong>+ Add Habit</strong> to create your first routine.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Add Habit Modal (Uses shared lf-* classes & Profile Flatpickr Calendar) -->
+<div id="addHabitModal" class="lf-modal-backdrop">
+  <div class="glass-card lf-modal-box">
+    <div class="lf-modal-title">Add New Habit</div>
+    <form method="post" action="{% url 'add_habit' %}">
+      {% csrf_token %}
+      <div class="lf-form-group">
+        <label>Habit Name</label>
+        <input type="text" name="habit_name" class="lf-input" placeholder="e.g., Drink 2L of water" required>
+      </div>
+      <div class="lf-form-group">
+        <label>Weekly Target</label>
+        <select name="target_days_per_week" class="lf-input">
+          <option value="7">Daily (7 days / week)</option>
+          <option value="6">6 days / week</option>
+          <option value="5">5 days / week</option>
+          <option value="4">4 days / week</option>
+          <option value="3">3 days / week</option>
+          <option value="2">2 days / week</option>
+          <option value="1">1 day / week</option>
+        </select>
+      </div>
+      <div class="lf-form-group">
+        <label>Start Date</label>
+        <div class="lf-date-wrap">
+          <input
+            type="text"
+            id="startDatePicker"
+            name="start_date"
+            value="{{ today_iso }}"
+            class="lf-input"
+            placeholder="Select start date..."
+            required
+          />
+          <i class="fa-regular fa-calendar"></i>
+        </div>
+      </div>
+      <div class="lf-modal-actions">
+        <button type="button" class="glass-pill-btn" onclick="closeLfModal('addHabitModal')">Cancel</button>
+        <button type="submit" class="lf-btn-primary">Save Habit</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+  flatpickr("#startDatePicker", {
+    altInput: true,
+    altFormat: "d M Y",
+    altInputClass: "lf-input",
+    dateFormat: "Y-m-d",
+    defaultDate: "{{ today_iso }}",
+    disableMobile: true,
+    static: true,
+    position: "above",
+    monthSelectorType: "static",
+    appendTo: document.querySelector("#addHabitModal .lf-date-wrap"),
+  });
+
+  function filterHabits(mode, btn) {
+    document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+
+    document.querySelectorAll('.habit-row').forEach(row => {
+      const isToday = row.dataset.today === 'true';
+      const isCompleted = row.dataset.completed === 'true';
+      if (mode === 'all') row.style.display = 'flex';
+      else if (mode === 'today') row.style.display = isToday ? 'flex' : 'none';
+      else if (mode === 'completed') row.style.display = isCompleted ? 'flex' : 'none';
+    });
+  }
+</script>
+{% endblock %}

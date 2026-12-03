@@ -265,6 +265,31 @@
     document.getElementById("sidebarBackdrop").classList.toggle("show");
   }
 
+  // Shared Modal Helpers across all modules
+  function openLfModal(modalId) {
+    const el = document.getElementById(modalId);
+    if (el) el.style.display = "flex";
+  }
+
+  function closeLfModal(modalId) {
+    const el = document.getElementById(modalId);
+    if (el) el.style.display = "none";
+  }
+
+  document.addEventListener("click", (e) => {
+    if (e.target.classList.contains("lf-modal-backdrop")) {
+      e.target.style.display = "none";
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      document.querySelectorAll(".lf-modal-backdrop").forEach((m) => {
+        m.style.display = "none";
+      });
+    }
+  });
+
   // Reveal content once page finishes loading
   function revealPageContent() {
     const skeleton = document.getElementById("pageSkeleton");

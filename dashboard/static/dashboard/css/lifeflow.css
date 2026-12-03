@@ -724,3 +724,195 @@ html[data-theme="light"] .sidebar-link.active .sidebar-icon-wrap img {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================
+   SHARED PRIMARY CTA & MODAL COMPONENTS
+   ========================================== */
+.lf-btn-primary {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: #ffffff;
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  border-radius: 999px;
+  padding: 10px 22px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lf-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(59, 130, 246, 0.48);
+}
+
+.lf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1050;
+}
+
+.lf-modal-box {
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+}
+
+.lf-modal-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 16px;
+}
+
+.lf-form-group {
+  margin-bottom: 16px;
+}
+
+.lf-form-group label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-sub);
+  margin-bottom: 6px;
+}
+
+.lf-input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--ctrl-bg);
+  border: 1px solid var(--ctrl-border);
+  color: var(--text-main);
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.lf-input:focus {
+  border-color: #3b82f6;
+}
+
+.lf-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* =========================================================
+   LifeFlow Habit Tracker Calendar & Date Picker
+   ========================================================= */ 
+
+.lf-date-picker {
+  background-color: #1e2538;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  color-scheme: dark; /* Makes native browser calendar popup match dark theme */
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lf-date-picker:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+}
+
+.lf-date-picker::-webkit-calendar-picker-indicator {
+  filter: invert(0.85);
+  cursor: pointer;
+}
+
+/* Shared Monthly Calendar Grid */
+.lf-calendar-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+
+.lf-calendar-table th {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #94a3b8;
+  padding-bottom: 10px;
+}
+
+.lf-calendar-table td {
+  padding: 4px 0;
+}
+
+.lf-cal-day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #cbd5e1;
+}
+
+/* Requirement 4: Calendar Highlight Logic */
+.lf-cal-day.all-done {
+  background-color: rgba(59, 130, 246, 0.28); /* Blue: All habits completed */
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.5);
+}
+
+.lf-cal-day.partial {
+  background-color: rgba(234, 179, 8, 0.25);  /* Yellow: Partially completed */
+  color: #fde047;
+  border: 1px solid rgba(234, 179, 8, 0.55);
+}
+
+.lf-cal-day.none-done {
+  background-color: rgba(239, 68, 68, 0.25);  /* Red: None completed, streak broken */
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.55);
+}
+
+.lf-cal-day.is-today {
+  box-shadow: 0 0 0 2px #facc15;
+  font-weight: 700;
+}
+
+/*
+  =========================================================
+    LifeFlow Streak Flame Icon & Tiered Color System
+    ========================================================= */  
+
+.lf-icon-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.lf-streak-flame {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Requirement 3: 0, 1-6, 7-29, 30-45, 45+ days */
+.lf-streak-flame.tier-0       { color: #64748b; background: rgba(100, 116, 139, 0.15); } /* Grey / Inactive */
+.lf-streak-flame.tier-1-6     { color: #fb923c; background: rgba(251, 146, 60, 0.18); }  /* Warm Orange */
+.lf-streak-flame.tier-7-29    { color: #ef4444; background: rgba(239, 68, 68, 0.18); }   /* Fiery Red-Orange */
+.lf-streak-flame.tier-30-45   { color: #38bdf8; background: rgba(56, 189, 248, 0.18); }  /* Electric Blue Flame */
+.lf-streak-flame.tier-45-plus { color: #c084fc; background: rgba(192, 132, 252, 0.20); } /* Royal Purple / Mythic Flame */

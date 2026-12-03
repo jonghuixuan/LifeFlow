@@ -16,7 +16,12 @@ urlpatterns = [
     # Module Pages Routes
     path('finance/', views.finance_page, name='finance_page'),
     path('mood/', views.mood_page, name='mood_page'),
+    
     path('habits/', views.habit_page, name='habit_page'),
+    path('habits/add/', views.add_habit, name='add_habit'),
+    path('habits/<int:pk>/toggle/', views.toggle_habit_checkin, name='toggle_habit_checkin'),
+    path('habits/<int:pk>/delete/', views.delete_habit, name='delete_habit'),
+    
     path('tasks/', views.task_page, name='task_page'),
     path('fitness/', views.fitness_page, name='fitness_page'),
     path('subscriptions/', views.subscription_page, name='subscription_page'),
