@@ -6,6 +6,33 @@
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 <style>
+  @keyframes habitRowFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .habit-row.row-animate-in {
+    animation: habitRowFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .lf-check-circle:disabled,
+  .lf-check-circle.locked {
+    opacity: 0.35;
+    cursor: not-allowed;
+    border-style: dashed;
+  }
+
+  .lf-check-circle:disabled:active,
+  .lf-check-circle.locked:active {
+    transform: none;
+  }
+
   .habits-header {
     display: flex;
     align-items: center;
@@ -284,7 +311,7 @@
   }
 
   .cal-day.is-today {
-    box-shadow: 0 0 0 2px #93c5fd;
+    box-shadow: 0 0 0 2px #ffffff;
     font-weight: 700;
   }
 
@@ -307,16 +334,14 @@
     border-color: rgba(239, 68, 68, 0.55);
   }
 
-  html[data-theme="dark"] .cal-day.is-today {
-    box-shadow: 0 0 0 2px #ffffff;
-  }
-
   /* Bottom Card: Your Habits List */
   .habits-list-card {
     padding: 22px;
   }
 
   .list-header {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -326,12 +351,26 @@
   }
 
   .habit-row {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 14px 6px;
     border-bottom: 1px solid var(--ctrl-border);
     transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  /* Dim only the row's contents, NOT the row container itself (avoids trapping dropdown z-index) */
+  .habit-row.unscheduled-today .habit-left > span,
+  .habit-row.unscheduled-today .lf-badge-pill {
+    opacity: 0.62;
+  }
+
+  /* Elevate whichever row currently has its 3-dots menu open */
+  .habit-row:has(.lf-action-dropdown.open),
+  .habit-row.menu-open {
+    z-index: 100 !important;
   }
 
   .habit-row:last-child {
@@ -395,7 +434,6 @@
     background-color: #1e293b;
     color: #f8fafc;
   }
-
 </style>
 {% endblock %}
 
@@ -534,20 +572,29 @@
 
   <div id="habitRowsContainer">
     {% for habit in habits %}
-    <div class="habit-row"
+    <div class="habit-row {% if not habit.is_scheduled_today %}unscheduled-today{% endif %}"
          data-today="{{ habit.is_scheduled_today|yesno:'true,false' }}"
          data-completed="{{ habit.is_completed_today|yesno:'true,false' }}">
       <div class="habit-left">
-        <form method="post" action="{% url 'toggle_habit_checkin' habit.pk %}" class="ajax-checkin-form" style="margin: 0;">
-          {% csrf_token %}
-          <button type="submit"
-                  class="lf-check-circle {% if habit.is_completed_today %}checked{% endif %}"
-                  title="Toggle completion">
-            {% if habit.is_completed_today %}
-              <i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.75rem;"></i>
-            {% endif %}
+        {% if habit.is_scheduled_today %}
+          <form method="post" action="{% url 'toggle_habit_checkin' habit.pk %}" class="ajax-checkin-form" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit"
+                    class="lf-check-circle {% if habit.is_completed_today %}checked{% endif %}"
+                    title="Toggle completion">
+              {% if habit.is_completed_today %}
+                <i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.75rem;"></i>
+              {% endif %}
+            </button>
+          </form>
+        {% else %}
+          <button type="button"
+                  class="lf-check-circle locked"
+                  disabled
+                  title="Not scheduled for today ({{ habit.frequency_label }} • Starts {{ habit.start_date|date:'d M Y' }})">
+            <i class="fa-solid fa-lock" style="color: var(--text-sub); font-size: 0.62rem;"></i>
           </button>
-        </form>
+        {% endif %}
         <span>{{ habit.name }}</span>
         {% if habit.reminder_enabled and habit.reminder_time %}
           <span class="reminder-badge" title="Daily Reminder Active">
@@ -961,14 +1008,17 @@
   function toggleHabitMenu(e, btn) {
     e.stopPropagation();
     const dropdown = btn.nextElementSibling;
+    const row = btn.closest(".habit-row");
     const isOpen = dropdown.classList.contains("open");
 
     document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
       menu.classList.remove("open");
+      menu.closest(".habit-row")?.classList.remove("menu-open");
     });
 
     if (!isOpen) {
       dropdown.classList.add("open");
+      row?.classList.add("menu-open");
     }
   }
 
@@ -976,6 +1026,7 @@
     if (!e.target.closest(".lf-action-menu-wrap")) {
       document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
         menu.classList.remove("open");
+        menu.closest(".habit-row")?.classList.remove("menu-open");
       });
     }
   });
@@ -988,7 +1039,10 @@
   }
 
   function openEditHabitModal(btn) {
-    document.querySelectorAll(".lf-action-dropdown.open").forEach((m) => m.classList.remove("open"));
+    document.querySelectorAll(".lf-action-dropdown.open").forEach((m) => {
+      m.classList.remove("open");
+      m.closest(".habit-row")?.classList.remove("menu-open");
+    });
 
     const form = document.getElementById("editHabitForm");
     form.action = btn.getAttribute("data-url");
@@ -1015,8 +1069,83 @@
 
   // Filter Pills Logic
   let currentFilterMode = "all";
+  let currentSearchQuery = "";
 
-  function applyCurrentFilter() {
+  const globalSearchInput = document.querySelector(".global-search input");
+  if (globalSearchInput) {
+    globalSearchInput.placeholder = "Search habits by name or schedule...";
+
+    globalSearchInput.addEventListener("input", (e) => {
+      currentSearchQuery = e.target.value.trim().toLowerCase();
+      applyCurrentFilter();
+    });
+
+    globalSearchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && currentSearchQuery) {
+        globalSearchInput.value = "";
+        currentSearchQuery = "";
+        applyCurrentFilter();
+      }
+    });
+  }
+
+  let isFilterSliding = false;
+
+  // Sliding Pill Indicator + Smooth Filter Transitions
+  function moveFilterSlider(activeBtn, instant = false) {
+    const container = activeBtn?.closest(".lf-filter-pills");
+    if (!container) return;
+
+    let slider = container.querySelector(".lf-filter-slider");
+    if (!slider) {
+      slider = document.createElement("span");
+      slider.className = "lf-filter-slider";
+      container.prepend(slider);
+    }
+
+    const width = activeBtn.offsetWidth;
+    const left = activeBtn.offsetLeft;
+    if (!width) return;
+
+    if (instant) {
+      slider.style.transition = "none";
+      slider.style.width = `${width}px`;
+      slider.style.transform = `translateX(${left}px)`;
+      slider.offsetHeight; // Force reflow
+      slider.style.transition = "";
+    } else {
+      isFilterSliding = true;
+      slider.style.transition = "";
+      slider.style.width = `${width}px`;
+      slider.style.transform = `translateX(${left}px)`;
+      clearTimeout(slider._slideTimer);
+      slider._slideTimer = setTimeout(() => {
+        isFilterSliding = false;
+      }, 360);
+    }
+  }
+
+  function syncFilterSlider(instant = true) {
+    if (isFilterSliding && instant) return;
+    const activeBtn =
+      document.querySelector(".lf-filter-pill.active") ||
+      document.querySelector('.lf-filter-pill[data-filter="all"]');
+    if (activeBtn) {
+      activeBtn.classList.add("active");
+      moveFilterSlider(activeBtn, instant);
+    }
+  }
+
+  syncFilterSlider(true);
+  requestAnimationFrame(() => syncFilterSlider(true));
+  window.addEventListener("load", () => syncFilterSlider(true));
+
+  const filterContainer = document.querySelector(".lf-filter-pills");
+  if (filterContainer && "ResizeObserver" in window) {
+    new ResizeObserver(() => syncFilterSlider(true)).observe(filterContainer);
+  }
+
+  function applyCurrentFilter(animateRows = false) {
     const rows = document.querySelectorAll(".habit-row");
     const emptyMsg = document.getElementById("filterEmptyMsg");
     let visibleCount = 0;
@@ -1024,18 +1153,35 @@
     rows.forEach((row) => {
       const isToday = row.dataset.today === "true";
       const isCompleted = row.dataset.completed === "true";
-      let show = true;
 
-      if (currentFilterMode === "today") show = isToday;
-      else if (currentFilterMode === "completed") show = isCompleted;
+      let matchesPill = true;
+      if (currentFilterMode === "today") matchesPill = isToday;
+      else if (currentFilterMode === "completed") matchesPill = isCompleted;
 
-      row.style.display = show ? "flex" : "none";
-      if (show) visibleCount++;
+      const rowText = row.innerText.toLowerCase();
+      const matchesSearch = !currentSearchQuery || rowText.includes(currentSearchQuery);
+
+      const show = matchesPill && matchesSearch;
+      if (show) {
+        row.style.display = "flex";
+        if (animateRows) {
+          row.classList.remove("row-animate-in");
+          void row.offsetWidth; // restart keyframe animation cleanly
+          row.style.animationDelay = `${Math.min(visibleCount * 25, 150)}ms`;
+          row.classList.add("row-animate-in");
+        }
+        visibleCount++;
+      } else {
+        row.style.display = "none";
+        row.classList.remove("row-animate-in");
+      }
     });
 
     if (emptyMsg) {
       if (rows.length > 0 && visibleCount === 0) {
-        if (currentFilterMode === "completed") {
+        if (currentSearchQuery) {
+          emptyMsg.textContent = `No habits matching "${globalSearchInput.value.trim()}"${currentFilterMode !== "all" ? ` in ${currentFilterMode}` : ""}.`;
+        } else if (currentFilterMode === "completed") {
           emptyMsg.textContent = "No habits completed yet — complete your habits for today!";
         } else if (currentFilterMode === "today") {
           emptyMsg.textContent = "No habits scheduled for today.";
@@ -1051,7 +1197,8 @@
     currentFilterMode = mode;
     document.querySelectorAll(".lf-filter-pill").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
-    applyCurrentFilter();
+    moveFilterSlider(btn);
+    applyCurrentFilter(true);
   }
 
   // Toggle reminder time input & request OS notification permission
@@ -1063,7 +1210,6 @@
       await Notification.requestPermission();
     }
   }
-
 
   // Sync localStorage reminders directly with Django's database state on every page load
   (function syncRemindersFromDjango() {
