@@ -35,15 +35,15 @@
     padding: 24px 28px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    min-height: 175px;
+    justify-content: flex-start;
+    min-height: 165px;
   }
 
   .kpi-heading {
     font-size: 1.05rem;
     font-weight: 600;
     color: var(--text-main);
-    margin-bottom: 12px;
+    margin-bottom: 18px;
   }
 
   .kpi-amount {
@@ -54,14 +54,21 @@
     line-height: 1.15;
   }
 
-  .kpi-trend-up {
+  .kpi-trend {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: #2dd4bf;
     font-size: 1.05rem;
     font-weight: 600;
     margin-top: 12px;
+  }
+
+  .kpi-trend.up {
+    color: #2dd4bf;
+  }
+
+  .kpi-trend.down {
+    color: #f87171;
   }
 
   /* Budget Progress Bar */
@@ -97,6 +104,7 @@
     display: grid;
     grid-template-columns: 1.75fr 1fr;
     gap: 20px;
+    margin-bottom: 24px;
   }
 
   .transactions-panel,
@@ -157,6 +165,21 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+  }
+
+  .tx-empty-state {
+    text-align: center;
+    padding: 48px 16px;
+    color: var(--text-sub);
+    font-size: 0.92rem;
+  }
+
+  .tx-empty-state i {
+    font-size: 1.8rem;
+    color: #38bdf8;
+    opacity: 0.75;
+    margin-bottom: 10px;
+    display: block;
   }
 
   .tx-row {
@@ -310,7 +333,7 @@
     line-height: 1.45;
   }
 
-  /* Glass Modal & Flatpickr Calendar (Matched to Habit & Profile Modals) */
+  /* Glass Modal & Flatpickr Calendar */
   #addRecordModal .lf-modal-box {
     max-width: 440px;
     overflow: visible !important;
@@ -547,23 +570,25 @@
   <div class="glass-card glass-card-hover finance-kpi-card">
     <div class="kpi-heading">This Month Spending</div>
     <div>
-      <div class="kpi-amount">RM {{ monthly_spending|default:"428.50" }}</div>
-      <div class="kpi-trend-up">
-        <i class="fa-solid fa-arrow-up"></i>
-        <span>+{{ spending_change|default:"8" }}%</span>
+      <div class="kpi-amount">RM {{ monthly_spending|default:"0.00" }}</div>
+      {% if spending_change is not None %}
+      <div class="kpi-trend {% if spending_change < 0 %}down{% else %}up{% endif %}">
+        <i class="fa-solid {% if spending_change < 0 %}fa-arrow-down{% else %}fa-arrow-up{% endif %}"></i>
+        <span>{% if spending_change > 0 %}+{% endif %}{{ spending_change }}%</span>
       </div>
+      {% endif %}
     </div>
   </div>
 
   <div class="glass-card glass-card-hover finance-kpi-card">
     <div class="kpi-heading">Budget Progress</div>
     <div>
-      <div class="kpi-amount">{{ budget_percent|default:"71" }}%</div>
+      <div class="kpi-amount">{{ budget_percent|default:"0" }}%</div>
       <div class="budget-meta">
-        RM {{ budget_spent|default:"572" }} / RM {{ budget_limit|default:"800" }}
+        RM {{ budget_spent|default:"0" }} / RM {{ budget_limit|default:"0" }}
       </div>
       <div class="budget-track">
-        <div class="budget-fill" id="budgetFill" data-progress="{{ budget_percent|default:71 }}"></div>
+        <div class="budget-fill" id="budgetFill" data-progress="{{ budget_percent|default:0 }}"></div>
       </div>
     </div>
   </div>
@@ -606,55 +631,9 @@
         <div class="tx-date">{{ tx.date|date:"M j" }}</div>
       </div>
       {% empty %}
-      <!-- Default Sample Entries matching UI Design -->
-      <div class="tx-row" data-type="expense" data-category="Food & Beverage">
-        <div class="tx-icon food"><i class="fa-solid fa-burger"></i></div>
-        <div>
-          <div class="tx-title">McDonald’s</div>
-          <div class="tx-category">Food &amp; Beverage</div>
-        </div>
-        <div class="tx-amount expense">-RM 12.80</div>
-        <div class="tx-date">Nov 7</div>
-      </div>
-
-      <div class="tx-row" data-type="income" data-category="Income">
-        <div class="tx-icon income"><i class="fa-solid fa-wallet"></i></div>
-        <div>
-          <div class="tx-title">Salary</div>
-          <div class="tx-category">Income</div>
-        </div>
-        <div class="tx-amount income">+ RM 3000.00</div>
-        <div class="tx-date">Nov 7</div>
-      </div>
-
-      <div class="tx-row" data-type="expense" data-category="Subscription">
-        <div class="tx-icon sub"><i class="fa-solid fa-arrows-rotate"></i></div>
-        <div>
-          <div class="tx-title">Netflix</div>
-          <div class="tx-category">Subscription</div>
-        </div>
-        <div class="tx-amount expense">-RM 19.90</div>
-        <div class="tx-date">Nov 4</div>
-      </div>
-
-      <div class="tx-row" data-type="expense" data-category="Daily Uses">
-        <div class="tx-icon general"><i class="fa-solid fa-basket-shopping"></i></div>
-        <div>
-          <div class="tx-title">Groceries</div>
-          <div class="tx-category">Daily Uses</div>
-        </div>
-        <div class="tx-amount expense">-RM 42.20</div>
-        <div class="tx-date">Nov 2</div>
-      </div>
-
-      <div class="tx-row" data-type="expense" data-category="Health">
-        <div class="tx-icon general"><i class="fa-solid fa-notes-medical"></i></div>
-        <div>
-          <div class="tx-title">Fever</div>
-          <div class="tx-category">Health</div>
-        </div>
-        <div class="tx-amount expense">-RM 100.20</div>
-        <div class="tx-date">Oct 30</div>
+      <div class="tx-empty-state">
+        <i class="fa-solid fa-receipt"></i>
+        No transactions recorded yet. Click <strong>+ Add Record</strong> to log your first entry.
       </div>
       {% endfor %}
     </div>
@@ -668,29 +647,20 @@
       <!-- Circumference = 2 * pi * 42 ≈ 263.89 -->
       <svg class="donut-svg" viewBox="0 0 110 110">
         <circle cx="55" cy="55" r="42" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14" />
-        <!-- Food & Beverage 42% (110.8) -->
-        <circle cx="55" cy="55" r="42" fill="none" stroke="#38bdf8" stroke-width="14" stroke-dasharray="110.8 263.9"
-          stroke-dashoffset="0" />
-        <!-- Entertainment 20% (52.8) -->
-        <circle cx="55" cy="55" r="42" fill="none" stroke="#2563eb" stroke-width="14" stroke-dasharray="52.8 263.9"
-          stroke-dashoffset="-110.8" />
-        <!-- Shopping 17% (44.9) -->
-        <circle cx="55" cy="55" r="42" fill="none" stroke="#60a5fa" stroke-width="14" stroke-dasharray="44.9 263.9"
-          stroke-dashoffset="-163.6" />
-        <!-- Subscription 13% (34.3) -->
-        <circle cx="55" cy="55" r="42" fill="none" stroke="#64748b" stroke-width="14" stroke-dasharray="34.3 263.9"
-          stroke-dashoffset="-208.5" />
-        <!-- Others 8% (21.1) -->
-        <circle cx="55" cy="55" r="42" fill="none" stroke="#475569" stroke-width="14" stroke-dasharray="21.1 263.9"
-          stroke-dashoffset="-242.8" />
+        {% if category_segments %}
+          {% for seg in category_segments %}
+          <circle cx="55" cy="55" r="42" fill="none" stroke="{{ seg.color }}" stroke-width="14"
+            stroke-dasharray="{{ seg.dash }} 263.9" stroke-dashoffset="{{ seg.offset }}" />
+          {% endfor %}
+        {% endif %}
       </svg>
 
       <ul class="category-legend">
-        <li><span class="legend-dot" style="background:#38bdf8;"></span>Food &amp; Beverage 42%</li>
-        <li><span class="legend-dot" style="background:#2563eb;"></span>Entertainment 20%</li>
-        <li><span class="legend-dot" style="background:#60a5fa;"></span>Shopping 17%</li>
-        <li><span class="legend-dot" style="background:#64748b;"></span>Subscription 13%</li>
-        <li><span class="legend-dot" style="background:#475569;"></span>Others 8%</li>
+        <li><span class="legend-dot" style="background:#38bdf8;"></span>Food &amp; Beverage {{ cat_food_pct|default:"0" }}%</li>
+        <li><span class="legend-dot" style="background:#2563eb;"></span>Entertainment {{ cat_entertainment_pct|default:"0" }}%</li>
+        <li><span class="legend-dot" style="background:#60a5fa;"></span>Shopping {{ cat_shopping_pct|default:"0" }}%</li>
+        <li><span class="legend-dot" style="background:#64748b;"></span>Subscription {{ cat_subscription_pct|default:"0" }}%</li>
+        <li><span class="legend-dot" style="background:#475569;"></span>Others {{ cat_others_pct|default:"0" }}%</li>
       </ul>
     </div>
 
@@ -707,7 +677,7 @@
   </div>
 </div>
 
-<!-- Add Record Modal (Matched to Habit & Profile Glass Modal) -->
+<!-- Add Record Modal -->
 <div id="addRecordModal" class="lf-modal-backdrop">
   <div class="glass-card lf-modal-box">
     <div class="lf-modal-title">Add Financial Record</div>
@@ -806,7 +776,7 @@
     const catSelect = document.getElementById("categoryFilter");
     const budgetFill = document.getElementById("budgetFill");
     if (budgetFill) {
-      budgetFill.style.width = (budgetFill.dataset.progress || 71) + "%";
+      budgetFill.style.width = (budgetFill.dataset.progress || 0) + "%";
     }
 
     function filterTransactions() {
