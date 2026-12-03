@@ -57,10 +57,13 @@ class MoodEntryForm(forms.ModelForm):
 class HabitForm(forms.ModelForm):
     class Meta:
         model = Habit
-        fields = ['name', 'target_days_per_week']
+        fields = ['name', 'frequency', 'start_date', 'reminder_enabled', 'reminder_time']
         widgets = {
-            'name': forms.TextInput(attrs={'class': 'form-control'}),
-            'target_days_per_week': forms.NumberInput(attrs={'min': 1, 'max': 7, 'class': 'form-control'}),
+            'name': forms.TextInput(attrs={'class': 'lf-input'}),
+            'frequency': forms.Select(attrs={'class': 'lf-input'}),
+            'start_date': forms.DateInput(attrs={'type': 'date', 'class': 'lf-input'}),
+            'reminder_enabled': forms.CheckboxInput(),
+            'reminder_time': forms.TimeInput(attrs={'type': 'time', 'class': 'lf-input'}),
         }
 
 # 6. Subscription & Recurring Expense Form

@@ -35,6 +35,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    transition: opacity 0.2s ease;
   }
 
   .habit-card-title {
@@ -69,7 +70,7 @@
     stroke: #34d399;
     stroke-width: 13;
     stroke-linecap: round;
-    transition: stroke-dashoffset 0.4s ease;
+    transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .donut-center {
@@ -108,7 +109,7 @@
     margin: 0;
   }
 
-  /* Card 2: 5-Tier Streak Flame & Today's Progress */
+  /* Card 2: 5-Tier Streak Flame (Frameless) & Today's Progress */
   .streak-hero {
     display: flex;
     align-items: center;
@@ -117,28 +118,21 @@
   }
 
   .streak-flame-slot {
-    width: 54px;
-    height: 54px;
-    border-radius: 14px;
+    width: 48px;
+    height: 48px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    background: transparent !important;
   }
 
   .streak-flame-slot img {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     object-fit: contain;
     display: block;
   }
-
-  /* 5-Tier Streak Colors: 0, 1-6, 7-29, 30-45, 45+ */
-  .streak-flame-slot.tier-0       { color: #64748b; background: rgba(100, 116, 139, 0.16); }
-  .streak-flame-slot.tier-1-6     { color: #fb923c; background: rgba(251, 146, 60, 0.18); }
-  .streak-flame-slot.tier-7-29    { color: #ef4444; background: rgba(239, 68, 68, 0.18); }
-  .streak-flame-slot.tier-30-45   { color: #38bdf8; background: rgba(56, 189, 248, 0.18); }
-  .streak-flame-slot.tier-45-plus { color: #c084fc; background: rgba(192, 132, 252, 0.20); }
 
   .streak-label {
     font-size: 0.85rem;
@@ -171,24 +165,19 @@
   }
 
   .progress-pct {
-    color: #facc15;
     font-weight: 700;
+    transition: color 0.3s ease;
   }
+  .progress-pct.range-0        { color: var(--text-sub); }
+  .progress-pct.range-low      { color: #f87171; }
+  .progress-pct.range-mid      { color: #facc15; }
+  .progress-pct.range-complete { color: #34d399; }
 
-  .progress-track {
-    width: 100%;
-    height: 8px;
-    border-radius: 999px;
-    background: var(--ctrl-bg);
-    overflow: hidden;
-    margin-bottom: 12px;
-  }
-
-  .progress-fill {
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #f59e0b, #fde047);
-    transition: width 0.3s ease;
+  .today-status-box {
+    min-height: 62px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
   }
 
   .status-highlight {
@@ -201,7 +190,7 @@
   .status-complete {
     font-size: 0.85rem;
     font-weight: 600;
-    color: #10b981;
+    color: #34d399;
     margin: 0 0 4px;
   }
 
@@ -211,7 +200,7 @@
     margin: 2px 0;
   }
 
-  /* Card 3: Calendar (Blue = all-done, Yellow = partial, Red = none-done) */
+  /* Card 3: Calendar */
   .cal-header {
     display: flex;
     align-items: center;
@@ -270,29 +259,56 @@
     font-size: 0.85rem;
     font-weight: 500;
     color: var(--text-main);
+    transition: all 0.25s ease;
   }
 
   .cal-day.all-done {
-    background: rgba(59, 130, 246, 0.28);
-    color: #93c5fd;
-    border: 1px solid rgba(59, 130, 246, 0.55);
+    background: rgba(37, 99, 235, 0.18);
+    color: #1d4ed8;
+    border: 1px solid rgba(37, 99, 235, 0.5);
+    font-weight: 700;
   }
 
   .cal-day.partial {
-    background: rgba(234, 179, 8, 0.25);
-    color: #fde047;
-    border: 1px solid rgba(234, 179, 8, 0.55);
+    background: rgba(245, 158, 11, 0.28);
+    color: #92400e;
+    border: 1px solid rgba(217, 119, 6, 0.65);
+    font-weight: 700;
   }
 
   .cal-day.none-done {
-    background: rgba(239, 68, 68, 0.25);
-    color: #fca5a5;
-    border: 1px solid rgba(239, 68, 68, 0.55);
+    background: rgba(220, 38, 38, 0.18);
+    color: #b91c1c;
+    border: 1px solid rgba(220, 38, 38, 0.5);
+    font-weight: 700;
   }
 
   .cal-day.is-today {
-    box-shadow: 0 0 0 2px #facc15;
+    box-shadow: 0 0 0 2px #93c5fd;
     font-weight: 700;
+  }
+
+  /* Dark Mode overrides */
+  html[data-theme="dark"] .cal-day.all-done {
+    background: rgba(59, 130, 246, 0.28);
+    color: #93c5fd;
+    border-color: rgba(59, 130, 246, 0.55);
+  }
+
+  html[data-theme="dark"] .cal-day.partial {
+    background: rgba(234, 179, 8, 0.25);
+    color: #fde047;
+    border-color: rgba(234, 179, 8, 0.55);
+  }
+
+  html[data-theme="dark"] .cal-day.none-done {
+    background: rgba(239, 68, 68, 0.25);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.55);
+  }
+
+  html[data-theme="dark"] .cal-day.is-today {
+    box-shadow: 0 0 0 2px #ffffff;
   }
 
   /* Bottom Card: Your Habits List */
@@ -309,34 +325,13 @@
     margin-bottom: 14px;
   }
 
-  .filter-pills {
-    display: flex;
-    gap: 6px;
-  }
-
-  .filter-pill {
-    padding: 6px 14px;
-    border-radius: 999px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--text-sub);
-    font-size: 0.85rem;
-    cursor: pointer;
-  }
-
-  .filter-pill.active {
-    background: var(--ctrl-bg);
-    border-color: var(--ctrl-border);
-    color: var(--text-main);
-    font-weight: 600;
-  }
-
   .habit-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 14px 6px;
     border-bottom: 1px solid var(--ctrl-border);
+    transition: opacity 0.25s ease, transform 0.25s ease;
   }
 
   .habit-row:last-child {
@@ -349,31 +344,12 @@
     gap: 14px;
   }
 
-  .check-circle-btn {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    border: 2px solid var(--ctrl-border);
-    background: transparent;
+  .reminder-badge {
+    font-size: 0.78rem;
+    color: #38bdf8;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    padding: 0;
-  }
-
-  .check-circle-btn.checked {
-    background: #34d399;
-    border-color: #34d399;
-  }
-
-  .freq-badge {
-    padding: 4px 14px;
-    border-radius: 999px;
-    background: var(--ctrl-bg);
-    border: 1px solid var(--ctrl-border);
-    color: var(--text-sub);
-    font-size: 0.8rem;
+    gap: 5px;
   }
 
   .more-icon-btn {
@@ -381,199 +357,20 @@
     border: none;
     color: var(--text-sub);
     cursor: pointer;
-    padding: 4px 6px;
-  }
-
-  /* Allow Flatpickr popup to overflow cleanly out of the modal box */
-  #addHabitModal .lf-modal-box {
-    overflow: visible !important;
-  }
-
-  /* Glass-Morphism Flatpickr Calendar (Matched with Profile Page) */
-  .flatpickr-calendar {
-    width: 316px !important;
-    padding: 12px !important;
-    background: rgba(255, 255, 255, 0.94) !important;
-    backdrop-filter: blur(20px) !important;
-    -webkit-backdrop-filter: blur(20px) !important;
-    border: 1px solid var(--ctrl-border) !important;
-    border-radius: 18px !important;
-    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.22) !important;
-    color: var(--text-main) !important;
-    font-family: inherit !important;
-    overflow: hidden;
-  }
-
-  html[data-theme="dark"] .flatpickr-calendar {
-    background: rgba(24, 30, 38, 0.94) !important;
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55) !important;
-  }
-
-  .flatpickr-months {
-    align-items: center;
-    margin-bottom: 6px;
-  }
-
-  .flatpickr-months .flatpickr-month {
-    height: 36px !important;
-    background: transparent !important;
-    color: var(--text-main) !important;
-  }
-
-  .flatpickr-current-month {
-    font-size: 1rem !important;
-    font-weight: 600 !important;
-    padding-top: 4px !important;
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    color: var(--text-main) !important;
-  }
-
-  .flatpickr-current-month .numInputWrapper {
-    width: 68px !important;
+    padding: 4px 8px;
     border-radius: 8px;
-    padding: 2px 4px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .more-icon-btn:hover {
     background: var(--ctrl-bg);
-    border: 1px solid var(--ctrl-border);
-    transition: border-color 0.2s ease;
+    color: var(--text-main);
   }
 
-  .flatpickr-current-month .numInputWrapper:hover {
-    border-color: #38bdf8;
-    background: var(--nav-hover-bg);
-  }
-
-  .flatpickr-current-month input.cur-year {
-    color: var(--text-main) !important;
-    font-weight: 600 !important;
-    padding: 0 14px 0 4px !important;
-  }
-
-  .numInputWrapper span {
-    border: none !important;
-    opacity: 0.75 !important;
-    right: 2px !important;
-  }
-
-  .numInputWrapper span:hover {
-    background: rgba(56, 189, 248, 0.2) !important;
-    opacity: 1 !important;
-  }
-
-  .numInputWrapper span.arrowUp::after {
-    border-bottom-color: var(--text-main) !important;
-  }
-
-  .numInputWrapper span.arrowDown::after {
-    border-top-color: var(--text-main) !important;
-  }
-
-  .flatpickr-months .flatpickr-prev-month,
-  .flatpickr-months .flatpickr-next-month {
-    top: 10px !important;
-    padding: 6px 10px !important;
-    border-radius: 10px;
-    color: var(--text-main) !important;
-    fill: var(--text-main) !important;
-  }
-
-  .flatpickr-months .flatpickr-prev-month svg,
-  .flatpickr-months .flatpickr-next-month svg {
-    fill: var(--text-main) !important;
-  }
-
-  .flatpickr-months .flatpickr-prev-month:hover,
-  .flatpickr-months .flatpickr-next-month:hover {
-    background: var(--nav-hover-bg) !important;
-  }
-
-  .flatpickr-innerContainer,
-  .flatpickr-rContainer,
-  .flatpickr-days,
-  .dayContainer {
-    width: 100% !important;
-    min-width: 100% !important;
-    max-width: 100% !important;
-  }
-
-  .flatpickr-weekdays {
-    background: transparent !important;
-    margin-bottom: 4px;
-  }
-
-  span.flatpickr-weekday {
-    background: transparent !important;
-    color: var(--text-sub) !important;
-    font-size: 0.78rem !important;
-    font-weight: 600 !important;
-  }
-
-  .flatpickr-day {
-    max-width: 38px !important;
-    height: 36px !important;
-    line-height: 36px !important;
-    margin: 1px 0 !important;
-    color: var(--text-main) !important;
-    border-radius: 10px !important;
-    font-size: 0.88rem !important;
-    border: 1px solid transparent !important;
-  }
-
-  .flatpickr-day:hover {
-    background: var(--nav-hover-bg) !important;
-    border-color: var(--ctrl-border) !important;
-  }
-
-  .flatpickr-day.today {
-    border-color: #38bdf8 !important;
-    background: rgba(56, 189, 248, 0.12) !important;
-  }
-
-  .flatpickr-day.selected,
-  .flatpickr-day.selected:hover {
-    background: #3b82f6 !important;
-    border-color: #3b82f6 !important;
-    color: #ffffff !important;
-    font-weight: 600;
-  }
-
-  .flatpickr-day.flatpickr-disabled,
-  .flatpickr-day.prevMonthDay,
-  .flatpickr-day.nextMonthDay {
-    color: var(--text-sub) !important;
-    opacity: 0.35 !important;
-  }
-
-  .lf-date-wrap {
-    position: relative;
-  }
-
-  .lf-date-wrap .flatpickr-wrapper {
-    display: block;
-    width: 100%;
-  }
-
-  .lf-date-wrap .flatpickr-calendar.static {
-    top: auto !important;
-    bottom: calc(100% + 8px) !important;
-    left: 0 !important;
-    z-index: 1060 !important;
-  }
-
-  .lf-date-wrap .lf-input::placeholder {
-    color: var(--text-sub) !important;
-    opacity: 0.7;
-  }
-
-  .lf-date-wrap i {
-    position: absolute;
-    right: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #38bdf8;
-    pointer-events: none;
+  #reminderTimeWrap,
+  #editReminderTimeWrap {
+    margin-top: 10px;
+    display: none;
   }
 
   @media (max-width: 1024px) {
@@ -581,11 +378,29 @@
       grid-template-columns: 1fr;
     }
   }
+
+  /* Align select dropdown arrow with calendar icon & ensure dark option list */
+  .lf-modal-box select.lf-input {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 14px center !important;
+    background-size: 14px 14px !important;
+    padding-right: 38px !important;
+    cursor: pointer;
+  }
+
+  .lf-modal-box select.lf-input option {
+    background-color: #1e293b;
+    color: #f8fafc;
+  }
+
 </style>
 {% endblock %}
 
 {% block app_content %}
-<!-- Header Row (Bell & Profile stay in app_base.html just like Dashboard) -->
+<!-- Header Row -->
 <div class="habits-header">
   <h1>Habit Tracker</h1>
   <button type="button" class="lf-btn-primary" onclick="openLfModal('addHabitModal')">
@@ -595,9 +410,9 @@
 </div>
 
 <!-- Top 3 Summary Cards -->
-<div class="habit-top-grid">
+<div class="habit-top-grid" id="habitStatsGrid">
   <!-- Card 1: Weekly Completion Donut -->
-  <div class="glass-card habit-card">
+  <div class="glass-card habit-card" id="weeklyCard">
     <div class="habit-card-title" style="text-align: center;">Weekly Completion</div>
     <div class="donut-wrap">
       <svg viewBox="0 0 150 150" class="donut-svg">
@@ -619,14 +434,21 @@
   </div>
 
   <!-- Card 2: 5-Tier Streak Flame & Today's Progress -->
-  <div class="glass-card habit-card">
+  <div class="glass-card habit-card" id="streakProgressCard">
     <div>
       <div class="streak-hero">
-        <!-- 5-Tier Streak Flame Placeholder (tier-0, tier-1-6, tier-7-29, tier-30-45, tier-45-plus) -->
         <div class="streak-flame-slot {{ streak_flame.tier }}" title="{{ streak_flame.label }}">
-          <span class="lf-icon-placeholder" data-icon="{{ streak_flame.icon_name }}">
-            <!-- TODO: Insert your {{ streak_flame.icon_name }} SVG/IMG here -->
-          </span>
+          {% if streak_flame.tier == 'tier-0' %}
+            <img src="{% static 'dashboard/images/flame_grey.png' %}" alt="{{ streak_flame.label }}" />
+          {% elif streak_flame.tier == 'tier-1-6' %}
+            <img src="{% static 'dashboard/images/flame_orange.png' %}" alt="{{ streak_flame.label }}" />
+          {% elif streak_flame.tier == 'tier-7-29' %}
+            <img src="{% static 'dashboard/images/flame_red.png' %}" alt="{{ streak_flame.label }}" />
+          {% elif streak_flame.tier == 'tier-30-45' %}
+            <img src="{% static 'dashboard/images/flame_blue.png' %}" alt="{{ streak_flame.label }}" />
+          {% else %}
+            <img src="{% static 'dashboard/images/flame_purple.png' %}" alt="{{ streak_flame.label }}" />
+          {% endif %}
         </div>
         <div>
           <span class="streak-label">Full-completion streak</span>
@@ -640,27 +462,32 @@
       <div class="habit-card-title" style="margin-bottom: 4px; font-size: 0.95rem;">Today's progress</div>
       <div class="progress-row">
         <span>{{ today_done }} of {{ today_total }} habits completed</span>
-        <span class="progress-pct">{{ today_pct }}%</span>
+        <span class="progress-pct {% if today_pct == 100 and today_total > 0 %}range-complete{% elif today_pct >= 50 %}range-mid{% elif today_pct > 0 %}range-low{% else %}range-0{% endif %}">
+          {{ today_pct }}%
+        </span>
       </div>
-      <div class="progress-track">
-        <div class="progress-fill" style="width: {{ today_pct }}%;"></div>
+      <div class="lf-progress-track" style="margin-bottom: 12px;">
+        <div class="lf-progress-fill {% if today_pct == 100 and today_total > 0 %}range-complete{% elif today_pct >= 50 %}range-mid{% elif today_pct > 0 %}range-low{% else %}range-0{% endif %}"
+             style="width: {{ today_pct }}%;"></div>
       </div>
 
-      {% if today_total == 0 %}
-        <p class="status-note">No habits scheduled for today.</p>
-      {% elif today_remaining == 0 %}
-        <p class="status-complete">All habits completed today!</p>
-        <p class="status-note">Great job maintaining your streak.</p>
-      {% else %}
-        <p class="status-highlight">In progress</p>
-        <p class="status-note">{{ today_remaining }} more habit{{ today_remaining|pluralize }} to complete today.</p>
-        <p class="status-note">Complete today to extend your streak.</p>
-      {% endif %}
+      <div class="today-status-box">
+        {% if today_total == 0 %}
+          <p class="status-note">No habits scheduled for today.</p>
+        {% elif today_remaining == 0 %}
+          <p class="status-complete">All habits completed today!</p>
+          <p class="status-note">Great job maintaining your streak.</p>
+        {% else %}
+          <p class="status-highlight">In progress</p>
+          <p class="status-note">{{ today_remaining }} more habit{{ today_remaining|pluralize }} to complete today.</p>
+          <p class="status-note">Complete today to extend your streak.</p>
+        {% endif %}
+      </div>
     </div>
   </div>
 
   <!-- Card 3: Habit Calendar -->
-  <div class="glass-card habit-card">
+  <div class="glass-card habit-card" id="habitCalendarCard">
     <div class="cal-header">
       <span class="cal-title">{{ month_label }} &#8250;</span>
       <div class="cal-nav">
@@ -695,81 +522,109 @@
 </div>
 
 <!-- Bottom Card: Your Habits List -->
-<div class="glass-card habits-list-card">
+<div class="glass-card habits-list-card" id="habitsListCard">
   <div class="list-header">
     <div class="habit-card-title" style="margin: 0;">Your Habits</div>
-    <div class="filter-pills">
-      <button type="button" class="filter-pill active" onclick="filterHabits('all', this)">All</button>
-      <button type="button" class="filter-pill" onclick="filterHabits('today', this)">Today</button>
-      <button type="button" class="filter-pill" onclick="filterHabits('completed', this)">Completed</button>
+    <div class="lf-filter-pills">
+      <button type="button" class="lf-filter-pill active" data-filter="all" onclick="filterHabits('all', this)">All</button>
+      <button type="button" class="lf-filter-pill" data-filter="today" onclick="filterHabits('today', this)">Today</button>
+      <button type="button" class="lf-filter-pill" data-filter="completed" onclick="filterHabits('completed', this)">Completed</button>
     </div>
   </div>
 
-  <div>
+  <div id="habitRowsContainer">
     {% for habit in habits %}
     <div class="habit-row"
          data-today="{{ habit.is_scheduled_today|yesno:'true,false' }}"
          data-completed="{{ habit.is_completed_today|yesno:'true,false' }}">
       <div class="habit-left">
-        <form method="post" action="{% url 'toggle_habit_checkin' habit.pk %}" style="margin: 0;">
+        <form method="post" action="{% url 'toggle_habit_checkin' habit.pk %}" class="ajax-checkin-form" style="margin: 0;">
           {% csrf_token %}
           <button type="submit"
-                  class="check-circle-btn {% if habit.is_completed_today %}checked{% endif %}"
+                  class="lf-check-circle {% if habit.is_completed_today %}checked{% endif %}"
                   title="Toggle completion">
             {% if habit.is_completed_today %}
-              <span class="lf-icon-placeholder" data-icon="check">
-                <!-- TODO: Insert your Checkmark SVG/IMG here -->
-              </span>
+              <i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.75rem;"></i>
             {% endif %}
           </button>
         </form>
         <span>{{ habit.name }}</span>
+        {% if habit.reminder_enabled and habit.reminder_time %}
+          <span class="reminder-badge" title="Daily Reminder Active">
+            <i class="fa-regular fa-bell"></i> {{ habit.reminder_time|time:"h:i A" }}
+          </span>
+        {% endif %}
       </div>
 
       <div class="habit-right">
-        <span class="freq-badge">{{ habit.frequency_label }}</span>
-        <form method="post" action="{% url 'delete_habit' habit.pk %}" style="margin: 0;"
-              onsubmit="return confirm('Delete this habit?');">
-          {% csrf_token %}
-          <button type="submit" class="more-icon-btn" title="Delete habit">
-            <span class="lf-icon-placeholder" data-icon="more-dots">
-              <!-- TODO: Insert your 3-dots / menu SVG/IMG here -->
-            </span>
+        <span class="lf-badge-pill">{{ habit.frequency_label }}</span>
+
+        <div class="lf-action-menu-wrap">
+          <button type="button" class="more-icon-btn" title="Habit options" onclick="toggleHabitMenu(event, this)">
+            <i class="fa-solid fa-ellipsis-vertical"></i>
           </button>
-        </form>
+
+          <div class="lf-action-dropdown">
+            <button type="button"
+                    class="lf-action-item"
+                    data-url="{% url 'edit_habit' habit.pk %}"
+                    data-name="{{ habit.name|escapejs }}"
+                    data-frequency="{{ habit.frequency }}"
+                    data-start="{{ habit.start_date|date:'Y-m-d' }}"
+                    data-reminder-enabled="{{ habit.reminder_enabled|yesno:'true,false' }}"
+                    data-reminder-time="{{ habit.reminder_time|time:'H:i'|default:'09:00' }}"
+                    onclick="openEditHabitModal(this)">
+              <i class="fa-regular fa-pen-to-square"></i>
+              <span>Edit</span>
+            </button>
+
+            <form method="post" action="{% url 'delete_habit' habit.pk %}" style="margin: 0;"
+                  onsubmit="return confirm('Delete this habit?');">
+              {% csrf_token %}
+              <button type="submit" class="lf-action-item danger">
+                <i class="fa-regular fa-trash-can"></i>
+                <span>Delete</span>
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
     </div>
     {% empty %}
     <p class="stat-muted" style="padding: 20px 0;">No habits yet. Click <strong>+ Add Habit</strong> to create your first routine.</p>
     {% endfor %}
+    <p id="filterEmptyMsg" class="stat-muted" style="display: none; padding: 20px 0;"></p>
   </div>
 </div>
 
-<!-- Add Habit Modal (Uses shared lf-* classes & Profile Flatpickr Calendar) -->
+<!-- Add Habit Modal -->
 <div id="addHabitModal" class="lf-modal-backdrop">
   <div class="glass-card lf-modal-box">
     <div class="lf-modal-title">Add New Habit</div>
-    <form method="post" action="{% url 'add_habit' %}">
+    <form method="post" action="{% url 'add_habit' %}" id="addHabitForm">
       {% csrf_token %}
       <div class="lf-form-group">
         <label>Habit Name</label>
-        <input type="text" name="habit_name" class="lf-input" placeholder="e.g., Drink 2L of water" required>
+        <input type="text" name="habit_name" id="habitNameInput" class="lf-input" placeholder="e.g., Drink 2L of water" required>
       </div>
+
       <div class="lf-form-group">
-        <label>Weekly Target</label>
-        <select name="target_days_per_week" class="lf-input">
-          <option value="7">Daily (7 days / week)</option>
-          <option value="6">6 days / week</option>
-          <option value="5">5 days / week</option>
-          <option value="4">4 days / week</option>
-          <option value="3">3 days / week</option>
-          <option value="2">2 days / week</option>
-          <option value="1">1 day / week</option>
+        <label>Frequency</label>
+        <select name="frequency" id="habitFreqSelect" class="lf-input">
+          <option value="daily">Daily</option>
+          <option value="mon">Every Mon</option>
+          <option value="tue">Every Tue</option>
+          <option value="wed">Every Wed</option>
+          <option value="thu">Every Thu</option>
+          <option value="fri">Every Fri</option>
+          <option value="sat">Every Sat</option>
+          <option value="sun">Every Sun</option>
         </select>
       </div>
+
       <div class="lf-form-group">
         <label>Start Date</label>
-        <div class="lf-date-wrap">
+        <div class="lf-date-wrap" id="addDateWrap">
           <input
             type="text"
             id="startDatePicker"
@@ -782,9 +637,136 @@
           <i class="fa-regular fa-calendar"></i>
         </div>
       </div>
+
+      <!-- Set Reminder Section -->
+      <div class="lf-form-group">
+        <label>Set Reminder</label>
+        <div class="lf-toggle-row">
+          <span style="font-size: 0.9rem; color: var(--text-main);">Notify me even when logged out</span>
+          <label class="lf-switch">
+            <input type="checkbox" name="reminder_enabled" id="reminderToggle" onchange="toggleReminderInput(this.checked)">
+            <span class="lf-slider"></span>
+          </label>
+        </div>
+        <div id="reminderTimeWrap">
+          <div class="lf-date-wrap" id="addClockPickerWrap">
+            <input type="hidden" name="reminder_time" id="reminderTimeInput" value="09:00">
+            <input type="text" id="reminderTimeDisplay" class="lf-input" value="09:00 AM" readonly style="cursor: pointer;">
+            <i class="fa-regular fa-clock"></i>
+
+            <!-- Analog Clock Popover -->
+            <div class="lf-clock-popover" id="addClockPopover">
+              <div class="lf-clock-header">
+                <button type="button" class="lf-clock-tab active" data-tab="hour">09</button>
+                <span style="font-size: 1.4rem; font-weight: 700; color: var(--text-sub);">:</span>
+                <button type="button" class="lf-clock-tab" data-tab="minute">00</button>
+                <div class="lf-ampm-toggle">
+                  <button type="button" class="lf-ampm-btn active" data-ampm="AM">AM</button>
+                  <button type="button" class="lf-ampm-btn" data-ampm="PM">PM</button>
+                </div>
+              </div>
+              <div class="lf-clock-dial">
+                <div class="lf-clock-center-dot"></div>
+                <div class="lf-clock-hand"></div>
+              </div>
+              <div class="lf-clock-footer">
+                <button type="button" class="lf-btn-primary" style="padding: 6px 14px; font-size: 0.82rem;" data-clock-done>OK</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="lf-modal-actions">
         <button type="button" class="glass-pill-btn" onclick="closeLfModal('addHabitModal')">Cancel</button>
         <button type="submit" class="lf-btn-primary">Save Habit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Habit Modal -->
+<div id="editHabitModal" class="lf-modal-backdrop">
+  <div class="glass-card lf-modal-box">
+    <div class="lf-modal-title">Edit Habit</div>
+    <form method="post" action="" id="editHabitForm">
+      {% csrf_token %}
+      <div class="lf-form-group">
+        <label>Habit Name</label>
+        <input type="text" name="habit_name" id="editHabitNameInput" class="lf-input" required>
+      </div>
+
+      <div class="lf-form-group">
+        <label>Frequency</label>
+        <select name="frequency" id="editHabitFreqSelect" class="lf-input">
+          <option value="daily">Daily</option>
+          <option value="mon">Every Mon</option>
+          <option value="tue">Every Tue</option>
+          <option value="wed">Every Wed</option>
+          <option value="thu">Every Thu</option>
+          <option value="fri">Every Fri</option>
+          <option value="sat">Every Sat</option>
+          <option value="sun">Every Sun</option>
+        </select>
+      </div>
+
+      <div class="lf-form-group">
+        <label>Start Date</label>
+        <div class="lf-date-wrap" id="editDateWrap">
+          <input
+            type="text"
+            id="editStartDatePicker"
+            name="start_date"
+            class="lf-input"
+            placeholder="Select start date..."
+            required
+          />
+          <i class="fa-regular fa-calendar"></i>
+        </div>
+      </div>
+
+      <!-- Set Reminder Section -->
+      <div class="lf-form-group">
+        <label>Set Reminder</label>
+        <div class="lf-toggle-row">
+          <span style="font-size: 0.9rem; color: var(--text-main);">Notify me even when logged out</span>
+          <label class="lf-switch">
+            <input type="checkbox" name="reminder_enabled" id="editReminderToggle" onchange="toggleEditReminderInput(this.checked)">
+            <span class="lf-slider"></span>
+          </label>
+        </div>
+        <div id="editReminderTimeWrap">
+          <div class="lf-date-wrap" id="editClockPickerWrap">
+            <input type="hidden" name="reminder_time" id="editReminderTimeInput" value="09:00">
+            <input type="text" id="editReminderTimeDisplay" class="lf-input" value="09:00 AM" readonly style="cursor: pointer;">
+            <i class="fa-regular fa-clock"></i>
+
+            <!-- Analog Clock Popover -->
+            <div class="lf-clock-popover" id="editClockPopover">
+              <div class="lf-clock-header">
+                <button type="button" class="lf-clock-tab active" data-tab="hour">09</button>
+                <span style="font-size: 1.4rem; font-weight: 700; color: var(--text-sub);">:</span>
+                <button type="button" class="lf-clock-tab" data-tab="minute">00</button>
+                <div class="lf-ampm-toggle">
+                  <button type="button" class="lf-ampm-btn active" data-ampm="AM">AM</button>
+                  <button type="button" class="lf-ampm-btn" data-ampm="PM">PM</button>
+                </div>
+              </div>
+              <div class="lf-clock-dial">
+                <div class="lf-clock-center-dot"></div>
+                <div class="lf-clock-hand"></div>
+              </div>
+              <div class="lf-clock-footer">
+                <button type="button" class="lf-btn-primary" style="padding: 6px 14px; font-size: 0.82rem;" data-clock-done>OK</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lf-modal-actions">
+        <button type="button" class="glass-pill-btn" onclick="closeLfModal('editHabitModal')">Cancel</button>
+        <button type="submit" class="lf-btn-primary">Save Changes</button>
       </div>
     </form>
   </div>
@@ -794,6 +776,7 @@
 {% block page_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
+  // Flatpickr instances for Add & Edit Habit Modals
   flatpickr("#startDatePicker", {
     altInput: true,
     altFormat: "d M Y",
@@ -804,20 +787,463 @@
     static: true,
     position: "above",
     monthSelectorType: "static",
-    appendTo: document.querySelector("#addHabitModal .lf-date-wrap"),
+    appendTo: document.getElementById("addDateWrap"),
   });
 
-  function filterHabits(mode, btn) {
-    document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
+  const editStartPicker = flatpickr("#editStartDatePicker", {
+    altInput: true,
+    altFormat: "d M Y",
+    altInputClass: "lf-input",
+    dateFormat: "Y-m-d",
+    disableMobile: true,
+    static: true,
+    position: "above",
+    monthSelectorType: "static",
+    appendTo: document.getElementById("editDateWrap"),
+  });
 
-    document.querySelectorAll('.habit-row').forEach(row => {
-      const isToday = row.dataset.today === 'true';
-      const isCompleted = row.dataset.completed === 'true';
-      if (mode === 'all') row.style.display = 'flex';
-      else if (mode === 'today') row.style.display = isToday ? 'flex' : 'none';
-      else if (mode === 'completed') row.style.display = isCompleted ? 'flex' : 'none';
+  // Reusable Analog Clock Picker Factory
+  function createAnalogClockPicker({ wrapId, displayId, hiddenId, popoverId }) {
+    const wrap = document.getElementById(wrapId);
+    const displayInput = document.getElementById(displayId);
+    const hiddenInput = document.getElementById(hiddenId);
+    const popover = document.getElementById(popoverId);
+    if (!wrap || !displayInput || !popover) return null;
+
+    const dial = popover.querySelector(".lf-clock-dial");
+    const hand = popover.querySelector(".lf-clock-hand");
+    const hourTab = popover.querySelector('[data-tab="hour"]');
+    const minTab = popover.querySelector('[data-tab="minute"]');
+    const ampmBtns = popover.querySelectorAll(".lf-ampm-btn");
+    const doneBtn = popover.querySelector("[data-clock-done]");
+
+    let mode = "hour";
+    let selectedHour = 9;
+    let selectedMin = 0;
+    let ampm = "AM";
+
+    function syncTimeInputs() {
+      const hh12 = String(selectedHour).padStart(2, "0");
+      const mm = String(selectedMin).padStart(2, "0");
+      hourTab.textContent = hh12;
+      minTab.textContent = mm;
+      displayInput.value = `${hh12}:${mm} ${ampm}`;
+
+      let hh24 = selectedHour % 12;
+      if (ampm === "PM") hh24 += 12;
+      hiddenInput.value = `${String(hh24).padStart(2, "0")}:${mm}`;
+    }
+
+    function setTime24(hhmm) {
+      if (!hhmm || !hhmm.includes(":")) return;
+      const [hStr, mStr] = hhmm.split(":");
+      let h24 = parseInt(hStr, 10);
+      if (Number.isNaN(h24)) h24 = 9;
+      const m = parseInt(mStr, 10) || 0;
+
+      ampm = h24 >= 12 ? "PM" : "AM";
+      selectedHour = h24 % 12 === 0 ? 12 : h24 % 12;
+      selectedMin = (Math.round(m / 5) * 5) % 60;
+
+      ampmBtns.forEach((b) => b.classList.toggle("active", b.dataset.ampm === ampm));
+      mode = "hour";
+      hourTab.classList.add("active");
+      minTab.classList.remove("active");
+      syncTimeInputs();
+      renderDial();
+    }
+
+    function renderDial() {
+      dial.querySelectorAll(".lf-clock-num").forEach((el) => el.remove());
+      const radius = 82;
+      const center = 105;
+
+      for (let i = 0; i < 12; i++) {
+        const val = mode === "hour" ? (i === 0 ? 12 : i) : i * 5;
+        const angleDeg = i * 30;
+        const angleRad = ((angleDeg - 90) * Math.PI) / 180;
+        const x = center + radius * Math.cos(angleRad);
+        const y = center + radius * Math.sin(angleRad);
+
+        const numEl = document.createElement("div");
+        numEl.className = "lf-clock-num";
+        numEl.textContent = mode === "hour" ? val : String(val).padStart(2, "0");
+        numEl.style.left = `${x}px`;
+        numEl.style.top = `${y}px`;
+
+        const isSelected = mode === "hour" ? val === selectedHour : val === selectedMin;
+        if (isSelected) {
+          numEl.classList.add("selected");
+          hand.style.transform = `translateX(-50%) rotate(${angleDeg}deg)`;
+        }
+
+        numEl.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (mode === "hour") {
+            selectedHour = val;
+            syncTimeInputs();
+            mode = "minute";
+            hourTab.classList.remove("active");
+            minTab.classList.add("active");
+            renderDial();
+          } else {
+            selectedMin = val;
+            syncTimeInputs();
+            renderDial();
+          }
+        });
+
+        dial.appendChild(numEl);
+      }
+    }
+
+    displayInput.addEventListener("click", (e) => {
+      e.stopPropagation();
+      popover.classList.toggle("open");
+      renderDial();
     });
+
+    hourTab.addEventListener("click", (e) => {
+      e.stopPropagation();
+      mode = "hour";
+      hourTab.classList.add("active");
+      minTab.classList.remove("active");
+      renderDial();
+    });
+
+    minTab.addEventListener("click", (e) => {
+      e.stopPropagation();
+      mode = "minute";
+      minTab.classList.add("active");
+      hourTab.classList.remove("active");
+      renderDial();
+    });
+
+    ampmBtns.forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        ampm = btn.dataset.ampm;
+        ampmBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        syncTimeInputs();
+      });
+    });
+
+    doneBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      popover.classList.remove("open");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!wrap.contains(e.target)) {
+        popover.classList.remove("open");
+      }
+    });
+
+    syncTimeInputs();
+    return { setTime24 };
   }
+
+  createAnalogClockPicker({
+    wrapId: "addClockPickerWrap",
+    displayId: "reminderTimeDisplay",
+    hiddenId: "reminderTimeInput",
+    popoverId: "addClockPopover",
+  });
+
+  const editClockPicker = createAnalogClockPicker({
+    wrapId: "editClockPickerWrap",
+    displayId: "editReminderTimeDisplay",
+    hiddenId: "editReminderTimeInput",
+    popoverId: "editClockPopover",
+  });
+
+  // Three-Dots Action Menu Logic
+  function toggleHabitMenu(e, btn) {
+    e.stopPropagation();
+    const dropdown = btn.nextElementSibling;
+    const isOpen = dropdown.classList.contains("open");
+
+    document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
+      menu.classList.remove("open");
+    });
+
+    if (!isOpen) {
+      dropdown.classList.add("open");
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".lf-action-menu-wrap")) {
+      document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
+        menu.classList.remove("open");
+      });
+    }
+  });
+
+  async function toggleEditReminderInput(enabled) {
+    document.getElementById("editReminderTimeWrap").style.display = enabled ? "block" : "none";
+    if (enabled && "Notification" in window && Notification.permission === "default") {
+      await Notification.requestPermission();
+    }
+  }
+
+  function openEditHabitModal(btn) {
+    document.querySelectorAll(".lf-action-dropdown.open").forEach((m) => m.classList.remove("open"));
+
+    const form = document.getElementById("editHabitForm");
+    form.action = btn.getAttribute("data-url");
+
+    document.getElementById("editHabitNameInput").value = btn.getAttribute("data-name") || "";
+    document.getElementById("editHabitFreqSelect").value = btn.getAttribute("data-frequency") || "daily";
+
+    const startVal = btn.getAttribute("data-start");
+    if (startVal) {
+      editStartPicker.setDate(startVal, true, "Y-m-d");
+    }
+
+    const remEnabled = btn.getAttribute("data-reminder-enabled") === "true";
+    const remTime = btn.getAttribute("data-reminder-time") || "09:00";
+    document.getElementById("editReminderToggle").checked = remEnabled;
+    document.getElementById("editReminderTimeWrap").style.display = remEnabled ? "block" : "none";
+
+    if (editClockPicker) {
+      editClockPicker.setTime24(remTime);
+    }
+
+    openLfModal("editHabitModal");
+  }
+
+  // Filter Pills Logic
+  let currentFilterMode = "all";
+
+  function applyCurrentFilter() {
+    const rows = document.querySelectorAll(".habit-row");
+    const emptyMsg = document.getElementById("filterEmptyMsg");
+    let visibleCount = 0;
+
+    rows.forEach((row) => {
+      const isToday = row.dataset.today === "true";
+      const isCompleted = row.dataset.completed === "true";
+      let show = true;
+
+      if (currentFilterMode === "today") show = isToday;
+      else if (currentFilterMode === "completed") show = isCompleted;
+
+      row.style.display = show ? "flex" : "none";
+      if (show) visibleCount++;
+    });
+
+    if (emptyMsg) {
+      if (rows.length > 0 && visibleCount === 0) {
+        if (currentFilterMode === "completed") {
+          emptyMsg.textContent = "No habits completed yet — complete your habits for today!";
+        } else if (currentFilterMode === "today") {
+          emptyMsg.textContent = "No habits scheduled for today.";
+        }
+        emptyMsg.style.display = "block";
+      } else {
+        emptyMsg.style.display = "none";
+      }
+    }
+  }
+
+  function filterHabits(mode, btn) {
+    currentFilterMode = mode;
+    document.querySelectorAll(".lf-filter-pill").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    applyCurrentFilter();
+  }
+
+  // Toggle reminder time input & request OS notification permission
+  async function toggleReminderInput(enabled) {
+    const timeWrap = document.getElementById("reminderTimeWrap");
+    timeWrap.style.display = enabled ? "block" : "none";
+
+    if (enabled && "Notification" in window && Notification.permission === "default") {
+      await Notification.requestPermission();
+    }
+  }
+
+
+  // Sync localStorage reminders directly with Django's database state on every page load
+  (function syncRemindersFromDjango() {
+    const existing = JSON.parse(localStorage.getItem("lifeflow_habit_reminders") || "[]");
+    const firedMap = {};
+    existing.forEach((item) => {
+      firedMap[`${item.id}_${item.time}`] = item.lastFiredDate || "";
+    });
+
+    const synced = [
+      {% for habit in habits %}
+        {% if habit.reminder_enabled and habit.reminder_time %}
+        {
+          id: "{{ habit.pk }}",
+          name: "{{ habit.name|escapejs }}",
+          freq: "{{ habit.frequency }}",
+          time: "{{ habit.reminder_time|time:'H:i' }}",
+          lastFiredDate: firedMap["{{ habit.pk }}_{{ habit.reminder_time|time:'H:i' }}"] || ""
+        },
+        {% endif %}
+      {% endfor %}
+    ];
+
+    localStorage.setItem("lifeflow_habit_reminders", JSON.stringify(synced));
+    if (typeof checkDueHabitReminders === "function") {
+      checkDueHabitReminders();
+    }
+  })();
+
+  // Instant, flicker-free AJAX Check-in Toggle
+  document.addEventListener("submit", async function (e) {
+    const form = e.target.closest(".ajax-checkin-form");
+    if (!form) return;
+
+    e.preventDefault();
+    const btn = form.querySelector(".lf-check-circle");
+    const row = form.closest(".habit-row");
+    if (btn.dataset.busy === "true") return;
+
+    btn.dataset.busy = "true";
+    const wasChecked = btn.classList.contains("checked");
+    const nextChecked = !wasChecked;
+
+    // Immediate optimistic update
+    btn.classList.toggle("checked", nextChecked);
+    btn.innerHTML = nextChecked
+      ? '<i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.75rem;"></i>'
+      : "";
+    if (row) row.dataset.completed = nextChecked ? "true" : "false";
+
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        cache: "no-store",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const data = await response.json();
+
+      // Confirm exact DB state on button & row
+      btn.classList.toggle("checked", data.completed);
+      btn.innerHTML = data.completed
+        ? '<i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.75rem;"></i>'
+        : "";
+      if (row) row.dataset.completed = data.completed ? "true" : "false";
+
+      // 1. Update Weekly Completion Donut
+      const weeklyCard = document.getElementById("weeklyCard");
+      if (weeklyCard) {
+        const donutFill = weeklyCard.querySelector(".donut-fill");
+        const donutPct = weeklyCard.querySelector(".donut-pct");
+        const statBold = weeklyCard.querySelector(".stat-bold");
+        if (donutFill) {
+          donutFill.style.strokeDashoffset = 364.42 - (364.42 * data.weekly_pct) / 100;
+        }
+        if (donutPct) donutPct.textContent = `${data.weekly_pct}%`;
+        if (statBold) {
+          statBold.textContent = `${data.week_completed} of ${data.week_scheduled} check-ins completed`;
+        }
+      }
+
+      // 2. Update Streak & Today's Progress Bar
+      const streakCard = document.getElementById("streakProgressCard");
+      if (streakCard) {
+        const streakVal = streakCard.querySelector(".streak-value");
+        const bestEl = streakCard.querySelector(".personal-best");
+        const progRow = streakCard.querySelector(".progress-row span:first-child");
+        const progPct = streakCard.querySelector(".progress-pct");
+        const progFill = streakCard.querySelector(".lf-progress-fill");
+        const statusBox = streakCard.querySelector(".today-status-box");
+
+        if (streakVal) {
+          streakVal.textContent = `${data.full_streak} day${data.full_streak === 1 ? "" : "s"}`;
+        }
+        if (bestEl) {
+          bestEl.textContent = `Personal best: ${data.personal_best} day${data.personal_best === 1 ? "" : "s"}`;
+        }
+        if (progRow) {
+          progRow.textContent = `${data.today_done} of ${data.today_total} habits completed`;
+        }
+
+        const rangeClass =
+          data.today_pct === 100 && data.today_total > 0
+            ? "range-complete"
+            : data.today_pct >= 50
+            ? "range-mid"
+            : data.today_pct > 0
+            ? "range-low"
+            : "range-0";
+
+        if (progPct) {
+          progPct.textContent = `${data.today_pct}%`;
+          progPct.className = `progress-pct ${rangeClass}`;
+        }
+        if (progFill) {
+          progFill.style.width = `${data.today_pct}%`;
+          progFill.className = `lf-progress-fill ${rangeClass}`;
+        }
+        if (statusBox) {
+          if (data.today_total === 0) {
+            statusBox.innerHTML = '<p class="status-note">No habits scheduled for today.</p>';
+          } else if (data.today_remaining === 0) {
+            statusBox.innerHTML =
+              '<p class="status-complete">All habits completed today!</p>' +
+              '<p class="status-note">Great job maintaining your streak.</p>';
+          } else {
+            statusBox.innerHTML =
+              '<p class="status-highlight">In progress</p>' +
+              `<p class="status-note">${data.today_remaining} more habit${data.today_remaining === 1 ? "" : "s"} to complete today.</p>` +
+              '<p class="status-note">Complete today to extend your streak.</p>';
+          }
+        }
+      }
+
+      // 3. Update Today's Circle on the Calendar
+      const todayCell = document.querySelector("#habitCalendarCard .cal-day.is-today");
+      if (todayCell) {
+        todayCell.className = `cal-day ${data.today_cal_status} is-today`;
+      }
+
+      applyCurrentFilter();
+    } catch (err) {
+      console.error("[LifeFlow] Check-in failed:", err);
+      btn.classList.toggle("checked", wasChecked);
+      btn.innerHTML = wasChecked
+        ? '<i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.75rem;"></i>'
+        : "";
+      if (row) row.dataset.completed = wasChecked ? "true" : "false";
+    } finally {
+      btn.dataset.busy = "false";
+    }
+  });
+
+  // Instant AJAX month switching without full-page refresh
+  document.addEventListener("click", async function (e) {
+    const arrow = e.target.closest("#habitCalendarCard .cal-arrow");
+    if (!arrow) return;
+
+    e.preventDefault();
+    const url = arrow.getAttribute("href");
+    const calCard = document.getElementById("habitCalendarCard");
+    calCard.style.opacity = "0.6";
+
+    try {
+      const response = await fetch(url, {
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+      });
+      const html = await response.text();
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const newCalCard = doc.getElementById("habitCalendarCard");
+
+      if (newCalCard) {
+        calCard.innerHTML = newCalCard.innerHTML;
+        window.history.replaceState({}, "", url);
+      }
+    } finally {
+      calCard.style.opacity = "1";
+    }
+  });
 </script>
 {% endblock %}

@@ -170,16 +170,37 @@ class MoodEntry(models.Model):
 # MODULE 5: Habit Building & Streak Tracker
 # ==========================================
 class Habit(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='habits')
-    name = models.CharField(max_length=150)  # e.g., Read 20 Mins
-    target_days_per_week = models.PositiveIntegerField(default=7)
-    current_streak = models.PositiveIntegerField(default=0)
-    longest_streak = models.PositiveIntegerField(default=0)
+    FREQUENCY_CHOICES = [
+        ("daily", "Daily"),
+        ("mon", "Every Mon"),
+        ("tue", "Every Tue"),
+        ("wed", "Every Wed"),
+        ("thu", "Every Thu"),
+        ("fri", "Every Fri"),
+        ("sat", "Every Sat"),
+        ("sun", "Every Sun"),
+    ]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="habits")
+    name = models.CharField(max_length=120)
+    frequency = models.CharField(max_length=10, choices=FREQUENCY_CHOICES, default="daily")
+    start_date = models.DateField(default=timezone.localdate)
+    reminder_enabled = models.BooleanField(default=False)
+    reminder_time = models.TimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    def __str__(self):
-        return f"{self.name} (Streak: 🔥 {self.current_streak})"
+    @property
+    def frequency_label(self):
+        return dict(self.FREQUENCY_CHOICES).get(self.frequency, "Daily")
 
+    def is_scheduled_on(self, target_date):
+        if target_date < self.start_date:
+            return False
+        if self.frequency == "daily":
+            return True
+        weekday_map = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+        return weekday_map[target_date.weekday()] == self.frequency
+    
 
 class HabitCheckin(models.Model):
     habit = models.ForeignKey(Habit, on_delete=models.CASCADE, related_name='logs')
