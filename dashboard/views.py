@@ -1,7 +1,6 @@
 import calendar
 import json
-from datetime import date, timedelta
-
+from datetime import date, datetime, time, timedelta
 from allauth.socialaccount.models import SocialAccount
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
@@ -11,7 +10,8 @@ from django.contrib.auth.models import User
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 from .forms import TaskForm
 from .models import Habit, HabitCheckin, Task, UserProfile, UserSettings
 
@@ -19,22 +19,61 @@ from .models import Habit, HabitCheckin, Task, UserProfile, UserSettings
 # ==========================================
 # HABIT HELPER FUNCTIONS
 # ==========================================
+FREQUENCY_LABELS = {
+    'daily': 'Daily',
+    'mon': 'Every Mon',
+    'tue': 'Every Tue',
+    'wed': 'Every Wed',
+    'thu': 'Every Thu',
+    'fri': 'Every Fri',
+    'sat': 'Every Sat',
+    'sun': 'Every Sun',
+}
+WEEKDAY_CODES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
+
+
 def is_habit_active_on(habit, target_date):
     """
-    Ensures habits are only counted on or after their created_at date.
+    Ensures habits are only counted on or after their start_date (or created_at)
+    and on their scheduled frequency day (Daily or Every Mon-Sun).
     """
-    if habit.created_at:
-        created_d = habit.created_at.date() if hasattr(habit.created_at, 'date') else habit.created_at
-        if target_date < created_d:
-            return False
-    return True
+    effective_start = getattr(habit, 'start_date', None)
+    if not effective_start and habit.created_at:
+        effective_start = (
+            habit.created_at.date() if hasattr(habit.created_at, 'date') else habit.created_at
+        )
+
+    if effective_start and target_date < effective_start:
+        return False
+
+    freq = getattr(habit, 'frequency', 'daily') or 'daily'
+    if freq == 'daily':
+        return True
+
+    return WEEKDAY_CODES[target_date.weekday()] == freq
 
 
-def format_habit_frequency(target_days):
+def format_habit_frequency(habit):
     """
-    Formats target_days_per_week for display badges (e.g., 'Daily' or '3x / week').
+    Formats frequency for display badges (e.g., 'Daily', 'Every Mon').
     """
+    freq = getattr(habit, 'frequency', None)
+    if freq in FREQUENCY_LABELS:
+        return FREQUENCY_LABELS[freq]
+    target_days = getattr(habit, 'target_days_per_week', 7)
     return 'Daily' if target_days >= 7 else f'{target_days}x / week'
+
+
+def get_habit_weekly_target(habit):
+    """
+    Returns scheduled check-ins per week (7 for Daily, 1 for a specific weekday).
+    """
+    freq = getattr(habit, 'frequency', None)
+    if freq == 'daily':
+        return 7
+    if freq in FREQUENCY_LABELS:
+        return 1
+    return getattr(habit, 'target_days_per_week', 7)
 
 
 def get_streak_tier(streak_days):
@@ -190,9 +229,31 @@ def notifications_page(request):
                     "action_label": "View Tasks",
                 })
 
-        # 2. Proactive Habit Streak-at-Risk Alerts
+        # 2. Scheduled Habit Reminders (from habits with reminder_enabled=True)
         habits = list(Habit.objects.filter(user=request.user))
-        if habits:
+        for habit in habits:
+            if getattr(habit, 'reminder_enabled', False):
+                time_label = (
+                    habit.reminder_time.strftime('%I:%M %p')
+                    if getattr(habit, 'reminder_time', None)
+                    else 'Scheduled'
+                )
+                freq_label = format_habit_frequency(habit)
+                alerts.append({
+                    "id": f"habit-reminder-{habit.pk}",
+                    "category": "habits",
+                    "priority": "info",
+                    "icon": "fa-solid fa-bell",
+                    "badge": f"Habit Reminder • {freq_label}",
+                    "title": habit.name,
+                    "message": f"Scheduled reminder at {time_label} ({freq_label}).",
+                    "action_url": "habit_page",
+                    "action_label": "Go to Habits",
+                })
+
+        # 3. Proactive Habit Streak-at-Risk Alerts (only for habits scheduled today)
+        todays_habits = [h for h in habits if is_habit_active_on(h, today)]
+        if todays_habits:
             completed_today_ids = set(
                 HabitCheckin.objects.filter(
                     habit__user=request.user,
@@ -200,7 +261,7 @@ def notifications_page(request):
                     completed=True,
                 ).values_list('habit_id', flat=True)
             )
-            uncompleted = [h for h in habits if h.pk not in completed_today_ids]
+            uncompleted = [h for h in todays_habits if h.pk not in completed_today_ids]
             if uncompleted:
                 alerts.append({
                     "id": "habits-today",
@@ -225,6 +286,7 @@ def notifications_page(request):
     return render(request, 'dashboard/notifications.html', context)
 
 
+@never_cache
 @login_required
 def profile_page(request):
     profile, _ = UserProfile.objects.get_or_create(
@@ -337,7 +399,7 @@ def export_user_data(request):
     )
     habits = list(
         Habit.objects.filter(user=request.user).values(
-            'name', 'target_days_per_week', 'current_streak', 'longest_streak', 'created_at'
+            'name', 'frequency', 'start_date', 'reminder_enabled', 'reminder_time', 'created_at'
         )
     )
     payload = {
@@ -379,7 +441,7 @@ def task_page(request):
 def mood_page(request):
     return render(request, 'dashboard/mood.html', {'module_title': 'Module 4: Mood'})
 
-
+@never_cache
 @login_required
 def habit_page(request):
     today = timezone.localdate()
@@ -418,7 +480,6 @@ def habit_page(request):
     for h in habits:
         h.is_scheduled_today = is_habit_active_on(h, today)
         h.is_completed_today = h.pk in todays_completed_ids
-        h.frequency_label = format_habit_frequency(h.target_days_per_week)
 
     today_total = len(todays_habits)
     today_done = sum(1 for h in todays_habits if h.is_completed_today)
@@ -428,13 +489,15 @@ def habit_page(request):
     # 2. Weekly Completion (Sunday to Saturday of current week)
     days_since_sunday = (today.weekday() + 1) % 7
     week_start = today - timedelta(days=days_since_sunday)
-    week_scheduled = sum(h.target_days_per_week for h in habits)
+    week_scheduled = sum(get_habit_weekly_target(h) for h in habits)
     week_completed = 0
     for i in range(7):
         d = week_start + timedelta(days=i)
         if d <= today:
             done_ids = completed_map.get(d, set())
-            week_completed += sum(1 for h in habits if h.pk in done_ids)
+            week_completed += sum(
+                1 for h in habits if is_habit_active_on(h, d) and h.pk in done_ids
+            )
 
     weekly_pct = min(100, round((week_completed / week_scheduled) * 100)) if week_scheduled > 0 else 0
 
@@ -455,7 +518,7 @@ def habit_page(request):
         else:
             break
 
-    personal_best = max([h.longest_streak for h in habits] + [full_streak])
+    personal_best = max([getattr(h, 'longest_streak', 0) for h in habits] + [full_streak])
     streak_flame = get_streak_tier(full_streak)
 
     # 4. Calendar Grid Highlight Logic (Blue = all-done, Yellow = partial, Red = none-done)
@@ -524,73 +587,183 @@ def subscription_page(request):
 # MODULE 5: HABIT TRACKER CRUD VIEWS
 # ==========================================
 @login_required
+@require_POST
 def toggle_habit_checkin(request, pk):
-    if request.method == 'POST':
-        habit = get_object_or_404(Habit, pk=pk, user=request.user)
-        today = timezone.localdate()
-        checkin, created = HabitCheckin.objects.get_or_create(
-            habit=habit,
-            date=today,
-            defaults={'completed': True},
-        )
-        if not created:
-            checkin.completed = not checkin.completed
-            checkin.save()
+    habit = get_object_or_404(Habit, pk=pk, user=request.user)
+    today = timezone.localdate()
 
-        # Recalculate individual habit streak cleanly on both check and uncheck
-        completed_dates = list(
-            habit.logs.filter(completed=True).values_list('date', flat=True).order_by('-date')
-        )
-        streak = 0
-        check_date = today if (today in completed_dates) else (today - timedelta(days=1))
-        for d in completed_dates:
-            if d == check_date:
-                streak += 1
-                check_date -= timedelta(days=1)
-            elif d < check_date:
-                break
+    # Safely toggle today's check-in
+    existing_qs = HabitCheckin.objects.filter(habit=habit, date=today).order_by('pk')
+    if existing_qs.exists():
+        checkin = existing_qs.first()
+        new_state = not checkin.completed
+        existing_qs.update(completed=new_state)
+        is_completed = new_state
+    else:
+        HabitCheckin.objects.create(habit=habit, date=today, completed=True)
+        is_completed = True
 
+    # Recalculate individual habit streak
+    completed_dates = list(
+        HabitCheckin.objects.filter(habit=habit, completed=True)
+        .values_list('date', flat=True)
+        .distinct()
+        .order_by('-date')
+    )
+    streak = 0
+    check_date = today if (today in completed_dates) else (today - timedelta(days=1))
+    for d in completed_dates:
+        if d == check_date:
+            streak += 1
+            check_date -= timedelta(days=1)
+        elif d < check_date:
+            break
+
+    if hasattr(habit, 'current_streak') and hasattr(habit, 'longest_streak'):
         habit.current_streak = streak
         if streak > habit.longest_streak:
             habit.longest_streak = streak
         habit.save(update_fields=['current_streak', 'longest_streak'])
 
-        if checkin.completed:
-            messages.success(request, f"Checked in '{habit.name}'!")
+    # If AJAX request, return exact updated stats immediately (no 302 redirect)
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        habits = list(Habit.objects.filter(user=request.user).order_by('pk'))
+        days_since_sunday = (today.weekday() + 1) % 7
+        week_start = today - timedelta(days=days_since_sunday)
+        lookback_start = today - timedelta(days=365)
 
+        checkins = HabitCheckin.objects.filter(
+            habit__user=request.user,
+            date__gte=lookback_start,
+            date__lte=today,
+            completed=True,
+        ).values_list('habit_id', 'date')
+
+        completed_map = {}
+        for h_id, c_date in checkins:
+            completed_map.setdefault(c_date, set()).add(h_id)
+
+        todays_habits = [h for h in habits if is_habit_active_on(h, today)]
+        todays_completed_ids = completed_map.get(today, set())
+        today_total = len(todays_habits)
+        today_done = sum(1 for h in todays_habits if h.pk in todays_completed_ids)
+        today_remaining = max(0, today_total - today_done)
+        today_pct = round((today_done / today_total) * 100) if today_total > 0 else 0
+
+        week_scheduled = sum(get_habit_weekly_target(h) for h in habits)
+        week_completed = 0
+        for i in range(7):
+            d = week_start + timedelta(days=i)
+            if d <= today:
+                done_ids = completed_map.get(d, set())
+                week_completed += sum(
+                    1 for h in habits if is_habit_active_on(h, d) and h.pk in done_ids
+                )
+        weekly_pct = min(100, round((week_completed / week_scheduled) * 100)) if week_scheduled > 0 else 0
+
+        full_streak = 0
+        check_day = today if (today_total == 0 or today_done == today_total) else (today - timedelta(days=1))
+        for _ in range(365):
+            active = [h for h in habits if is_habit_active_on(h, check_day)]
+            if not active:
+                break
+            if all(h.pk in completed_map.get(check_day, set()) for h in active):
+                full_streak += 1
+                check_day -= timedelta(days=1)
+            else:
+                break
+
+        personal_best = max([getattr(h, 'longest_streak', 0) for h in habits] + [full_streak])
+
+        if today_total == 0:
+            today_cal_status = 'no-habits'
+        elif today_done == today_total:
+            today_cal_status = 'all-done'
+        elif today_done > 0:
+            today_cal_status = 'partial'
+        else:
+            today_cal_status = 'in-progress-zero'
+
+        return JsonResponse({
+            'completed': is_completed,
+            'today_done': today_done,
+            'today_total': today_total,
+            'today_remaining': today_remaining,
+            'today_pct': today_pct,
+            'week_completed': week_completed,
+            'week_scheduled': week_scheduled,
+            'weekly_pct': weekly_pct,
+            'full_streak': full_streak,
+            'personal_best': personal_best,
+            'today_cal_status': today_cal_status,
+        })
+
+    if is_completed:
+        messages.success(request, f"Checked in '{habit.name}'!")
     return redirect('habit_page')
-
 
 @login_required
 def add_habit(request):
     if request.method == 'POST':
-        name = (request.POST.get('habit_name') or '').strip()
-        target_days = int(request.POST.get('target_days_per_week') or 7)
-        start_date_str = (request.POST.get('start_date') or '').strip()
+        name = request.POST.get('habit_name', '').strip()
+        frequency = request.POST.get('frequency', 'daily')
+        start_date_str = request.POST.get('start_date')
+        reminder_enabled = request.POST.get('reminder_enabled') == 'on'
+        reminder_time_str = request.POST.get('reminder_time')
 
-        if not name:
-            messages.error(request, 'Habit name cannot be empty.')
-        elif Habit.objects.filter(user=request.user, name__iexact=name).exists():
-            messages.error(request, 'You already have an active habit with this name.')
-        else:
-            habit = Habit.objects.create(
+        start_date = (
+            datetime.strptime(start_date_str, '%Y-%m-%d').date()
+            if start_date_str else timezone.localdate()
+        )
+        reminder_time = (
+            datetime.strptime(reminder_time_str, '%H:%M').time()
+            if (reminder_enabled and reminder_time_str) else None
+        )
+
+        if name:
+            Habit.objects.create(
                 user=request.user,
                 name=name,
-                target_days_per_week=max(1, min(7, target_days)),
-                current_streak=0,
-                longest_streak=0,
+                frequency=frequency,
+                start_date=start_date,
+                reminder_enabled=reminder_enabled,
+                reminder_time=reminder_time,
             )
-            if start_date_str:
-                parsed_date = date.fromisoformat(start_date_str)
-                Habit.objects.filter(pk=habit.pk).update(
-                    created_at=timezone.make_aware(
-                        timezone.datetime.combine(parsed_date, timezone.datetime.min.time())
-                    )
-                )
-            messages.success(request, f"Habit '{name}' added successfully!")
-
+            messages.success(request, f"Habit '{name}' added!")
     return redirect('habit_page')
 
+@login_required
+@require_POST
+def edit_habit(request, pk):
+    habit = get_object_or_404(Habit, pk=pk, user=request.user)
+    name = request.POST.get('habit_name', '').strip()
+    frequency = request.POST.get('frequency', '').strip()
+    start_date_str = request.POST.get('start_date', '').strip()
+    reminder_enabled = request.POST.get('reminder_enabled') == 'on'
+    reminder_time_str = request.POST.get('reminder_time', '').strip()
+
+    if name:
+        habit.name = name
+    if frequency:
+        habit.frequency = frequency
+    if start_date_str:
+        try:
+            habit.start_date = date.fromisoformat(start_date_str)
+        except ValueError:
+            pass
+
+    habit.reminder_enabled = reminder_enabled
+    if reminder_enabled and reminder_time_str:
+        try:
+            hh, mm = map(int, reminder_time_str.split(':'))
+            habit.reminder_time = time(hh, mm)
+        except ValueError:
+            pass
+    else:
+        habit.reminder_time = None
+
+    habit.save()
+    return redirect('habit_page')
 
 @login_required
 def delete_habit(request, pk):

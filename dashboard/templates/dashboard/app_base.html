@@ -5,7 +5,11 @@
   onclick="toggleMobileSidebar()"
 ></div>
 
-<div class="app-layout" id="appLayout">
+<div
+  class="app-layout"
+  id="appLayout"
+  data-push-enabled="{% if request.user.is_authenticated and request.user.profile %}{{ request.user.profile.push_notifications|yesno:'true,false,true' }}{% else %}true{% endif %}"
+>
   <!-- Restore collapsed state immediately to prevent layout flicker -->
   <script>
     if (localStorage.getItem("lifeflow_sidebar_collapsed") === "true") {
@@ -49,9 +53,17 @@
       >
         <span class="sidebar-icon-wrap">
           {% if url_name == 'dashboard_home' %}
-            <img src="{% static 'dashboard/images/home_icon_filled.png' %}" alt="Home" class="scale-up" />
+          <img
+            src="{% static 'dashboard/images/home_icon_filled.png' %}"
+            alt="Home"
+            class="scale-up"
+          />
           {% else %}
-            <img src="{% static 'dashboard/images/home_icon.png' %}" alt="Home" class="scale-down" />
+          <img
+            src="{% static 'dashboard/images/home_icon.png' %}"
+            alt="Home"
+            class="scale-down"
+          />
           {% endif %}
         </span>
         <span>Dashboard</span>
@@ -64,9 +76,17 @@
       >
         <span class="sidebar-icon-wrap">
           {% if url_name == 'finance_page' %}
-            <img src="{% static 'dashboard/images/finance_icon_filled.png' %}" alt="Finance" class="scale-up" />
+          <img
+            src="{% static 'dashboard/images/finance_icon_filled.png' %}"
+            alt="Finance"
+            class="scale-up"
+          />
           {% else %}
-            <img src="{% static 'dashboard/images/finance_icon.png' %}" alt="Finance" class="scale-down" />
+          <img
+            src="{% static 'dashboard/images/finance_icon.png' %}"
+            alt="Finance"
+            class="scale-down"
+          />
           {% endif %}
         </span>
         <span>Finance</span>
@@ -79,9 +99,17 @@
       >
         <span class="sidebar-icon-wrap">
           {% if url_name == 'mood_page' %}
-            <img src="{% static 'dashboard/images/mood_icon_filled.png' %}" alt="Mood" class="scale-up" />
+          <img
+            src="{% static 'dashboard/images/mood_icon_filled.png' %}"
+            alt="Mood"
+            class="scale-up"
+          />
           {% else %}
-            <img src="{% static 'dashboard/images/mood_icon.png' %}" alt="Mood" class="scale-down" />
+          <img
+            src="{% static 'dashboard/images/mood_icon.png' %}"
+            alt="Mood"
+            class="scale-down"
+          />
           {% endif %}
         </span>
         <span>Mood</span>
@@ -94,9 +122,17 @@
       >
         <span class="sidebar-icon-wrap">
           {% if url_name == 'habit_page' %}
-            <img src="{% static 'dashboard/images/habits_icon_filled.png' %}" alt="Habits" class="scale-up" />
+          <img
+            src="{% static 'dashboard/images/habits_icon_filled.png' %}"
+            alt="Habits"
+            class="scale-up"
+          />
           {% else %}
-            <img src="{% static 'dashboard/images/habits_icon.png' %}" alt="Habits" class="scale-down" />
+          <img
+            src="{% static 'dashboard/images/habits_icon.png' %}"
+            alt="Habits"
+            class="scale-down"
+          />
           {% endif %}
         </span>
         <span>Habits</span>
@@ -109,9 +145,17 @@
       >
         <span class="sidebar-icon-wrap">
           {% if url_name == 'task_page' %}
-            <img src="{% static 'dashboard/images/task_icon_filled.png' %}" alt="Tasks" class="scale-up" />
+          <img
+            src="{% static 'dashboard/images/task_icon_filled.png' %}"
+            alt="Tasks"
+            class="scale-up"
+          />
           {% else %}
-            <img src="{% static 'dashboard/images/task_icon.png' %}" alt="Tasks" class="scale-down" />
+          <img
+            src="{% static 'dashboard/images/task_icon.png' %}"
+            alt="Tasks"
+            class="scale-down"
+          />
           {% endif %}
         </span>
         <span>Tasks</span>
@@ -124,9 +168,17 @@
       >
         <span class="sidebar-icon-wrap">
           {% if url_name == 'fitness_page' %}
-            <img src="{% static 'dashboard/images/health_icon_filled.png' %}" alt="Fitness" class="scale-up" />
+          <img
+            src="{% static 'dashboard/images/health_icon_filled.png' %}"
+            alt="Fitness"
+            class="scale-up"
+          />
           {% else %}
-            <img src="{% static 'dashboard/images/health_icon.png' %}" alt="Fitness" class="scale-down" />
+          <img
+            src="{% static 'dashboard/images/health_icon.png' %}"
+            alt="Fitness"
+            class="scale-down"
+          />
           {% endif %}
         </span>
         <span>Fitness</span>
@@ -139,9 +191,17 @@
       >
         <span class="sidebar-icon-wrap">
           {% if url_name == 'subscription_page' %}
-            <img src="{% static 'dashboard/images/subscriptions_icon_filled.png' %}" alt="Subscriptions" class="scale-down" />
+          <img
+            src="{% static 'dashboard/images/subscriptions_icon_filled.png' %}"
+            alt="Subscriptions"
+            class="scale-down"
+          />
           {% else %}
-            <img src="{% static 'dashboard/images/subscriptions_icon.png' %}" alt="Subscriptions" class="scale-down" />
+          <img
+            src="{% static 'dashboard/images/subscriptions_icon.png' %}"
+            alt="Subscriptions"
+            class="scale-down"
+          />
           {% endif %}
         </span>
         <span>Subscriptions</span>
@@ -156,9 +216,17 @@
       >
         <span class="sidebar-icon-wrap">
           {% if url_name == 'settings_page' %}
-            <img src="{% static 'dashboard/images/settings_icon_filled.png' %}" alt="Settings" class="scale-up" />
+          <img
+            src="{% static 'dashboard/images/settings_icon_filled.png' %}"
+            alt="Settings"
+            class="scale-up"
+          />
           {% else %}
-            <img src="{% static 'dashboard/images/settings_icon.png' %}" alt="Settings" class="scale-down" />
+          <img
+            src="{% static 'dashboard/images/settings_icon.png' %}"
+            alt="Settings"
+            class="scale-down"
+          />
           {% endif %}
         </span>
         <span>Settings</span>
@@ -204,13 +272,13 @@
           style="text-decoration: none; overflow: hidden"
         >
           {% if request.user.profile.avatar %}
-            <img
-              src="{{ request.user.profile.avatar.url }}"
-              alt="Profile"
-              style="width: 100%; height: 100%; object-fit: cover"
-            />
+          <img
+            src="{{ request.user.profile.avatar.url }}"
+            alt="Profile"
+            style="width: 100%; height: 100%; object-fit: cover"
+          />
           {% else %}
-            <i class="fa-regular fa-user"></i>
+          <i class="fa-regular fa-user"></i>
           {% endif %}
         </a>
       </div>
@@ -254,6 +322,81 @@
 </div>
 {% endblock %} {% block extra_js %}
 <script>
+  // Sync Push toggle state into localStorage so logged-out sessions also respect it
+  (function syncPushPreference() {
+    const layout = document.getElementById("appLayout");
+    if (layout && layout.dataset.pushEnabled) {
+      localStorage.setItem("lifeflow_push_enabled", layout.dataset.pushEnabled);
+    }
+  })();
+
+  function isPushEnabled() {
+    const layout = document.getElementById("appLayout");
+    if (layout && layout.dataset.pushEnabled === "false") return false;
+    if (localStorage.getItem("lifeflow_push_enabled") === "false") return false;
+    return true;
+  }
+
+  // Global LifeFlow Habit Reminder Checker (runs across all authenticated pages)
+  function fireHabitNotification(habitId, habitName) {
+    const title = "LifeFlow Habit Reminder";
+    const options = {
+      body: `Time for your habit: ${habitName}`,
+      tag: `habit-${habitId}`,
+      requireInteraction: true,
+    };
+
+    try {
+      const n = new Notification(title, options);
+      n.onclick = () => {
+        window.focus();
+        n.close();
+      };
+    } catch (err) {
+      console.error("[LifeFlow] Notification error:", err);
+    }
+  }
+
+  function checkDueHabitReminders() {
+    if (!isPushEnabled()) return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+    const reminders = JSON.parse(localStorage.getItem("lifeflow_habit_reminders") || "[]");
+    if (!reminders.length) return;
+
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    const todayStr = `${yyyy}-${mm}-${dd}`;
+
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    const dayCodes = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+    const todayCode = dayCodes[now.getDay()];
+
+    let updated = false;
+    reminders.forEach((rem) => {
+      const freqMatches = rem.freq === "daily" || rem.freq === todayCode;
+      if (!freqMatches || rem.lastFiredDate === todayStr || !rem.time) return;
+
+      const [rH, rM] = rem.time.split(":").map(Number);
+      const remMins = rH * 60 + rM;
+
+      if (nowMins >= remMins && nowMins <= remMins + 5) {
+        rem.lastFiredDate = todayStr;
+        updated = true;
+        fireHabitNotification(rem.id, rem.name);
+      }
+    });
+
+    if (updated) {
+      localStorage.setItem("lifeflow_habit_reminders", JSON.stringify(reminders));
+    }
+  }
+
+  checkDueHabitReminders();
+  setInterval(checkDueHabitReminders, 10000);
+
   function toggleDesktopSidebar() {
     const layout = document.getElementById("appLayout");
     const isCollapsed = layout.classList.toggle("sidebar-collapsed");
@@ -318,7 +461,12 @@
 
   // Ensure browser Back/Forward cache restores real content
   window.addEventListener("pageshow", function (event) {
-    if (event.persisted) revealPageContent();
+    if (event.persisted) {
+      document.querySelectorAll(".lf-modal-backdrop").forEach((m) => {
+        m.style.display = "none";
+      });
+      window.location.reload();
+    }
   });
 </script>
 {% block page_js %}{% endblock %} {% endblock %}

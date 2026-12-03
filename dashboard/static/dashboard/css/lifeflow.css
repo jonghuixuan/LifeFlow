@@ -2,6 +2,10 @@
    LifeFlow Global Design System (Light/Dark + Glassmorphism)
    ========================================================= */
 
+html {
+  scrollbar-gutter: stable;
+}
+
 :root {
   /* Light Theme Variables (Default) */
   --bg-main: #e2e8f0;
@@ -57,6 +61,21 @@
   --glass-hover-shadow:
     0 18px 40px rgba(14, 165, 233, 0.18), 0 0 24px rgba(56, 189, 248, 0.25),
     inset 0 1.5px 1px rgba(255, 255, 255, 1);
+
+  /* Habit Calendar Highlight Colors (Light - High Contrast) */
+  --cal-all-bg: rgba(37, 99, 235, 0.16);
+  --cal-all-text: #1d4ed8;
+  --cal-all-border: rgba(37, 99, 235, 0.48);
+
+  --cal-partial-bg: rgba(217, 119, 6, 0.18);
+  --cal-partial-text: #b45309;
+  --cal-partial-border: rgba(217, 119, 6, 0.52);
+
+  --cal-none-bg: rgba(220, 38, 38, 0.16);
+  --cal-none-text: #b91c1c;
+  --cal-none-border: rgba(220, 38, 38, 0.48);
+
+  --cal-today-ring: #1e293b;
 }
 
 [data-theme="dark"] {
@@ -109,6 +128,21 @@
   --glass-hover-shadow:
     0 14px 34px rgba(0, 0, 0, 0.45), 0 0 24px rgba(56, 189, 248, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
+
+  /* Habit Calendar Highlight Colors (Dark - Pastel) */
+  --cal-all-bg: rgba(59, 130, 246, 0.28);
+  --cal-all-text: #93c5fd;
+  --cal-all-border: rgba(59, 130, 246, 0.55);
+
+  --cal-partial-bg: rgba(234, 179, 8, 0.25);
+  --cal-partial-text: #fde047;
+  --cal-partial-border: rgba(234, 179, 8, 0.55);
+
+  --cal-none-bg: rgba(239, 68, 68, 0.25);
+  --cal-none-text: #fca5a5;
+  --cal-none-border: rgba(239, 68, 68, 0.55);
+
+  --cal-today-ring: #ffffff;
 }
 
 /* Base Viewport & Adaptive Background */
@@ -374,7 +408,7 @@ html[data-theme="light"] .sidebar-link:hover .sidebar-icon-wrap img {
   opacity: 1;
 }
 
-/* Preserve active icon styling in Light Mode (change to dark filter if active icons are white PNGs) */
+/* Preserve active icon styling in Light Mode */
 html[data-theme="light"] .sidebar-link.active .sidebar-icon-wrap img {
   filter: brightness(0) saturate(100%) invert(29%) sepia(93%) saturate(1874%)
     hue-rotate(213deg) brightness(94%) contrast(95%);
@@ -419,7 +453,6 @@ html[data-theme="light"] .sidebar-link.active .sidebar-icon-wrap img {
     height: 34px;
   }
 
-  /* Hide text labels only, keeping .sidebar-icon-wrap visible */
   .app-layout.sidebar-collapsed .sidebar-brand span,
   .app-layout.sidebar-collapsed .sidebar-link span:not(.sidebar-icon-wrap) {
     display: none;
@@ -741,7 +774,9 @@ html[data-theme="light"] .sidebar-link.active .sidebar-icon-wrap img {
   gap: 8px;
   cursor: pointer;
   box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .lf-btn-primary:hover {
@@ -765,6 +800,7 @@ html[data-theme="light"] .sidebar-link.active .sidebar-icon-wrap img {
   width: 100%;
   max-width: 420px;
   padding: 24px;
+  overflow: visible !important;
 }
 
 .lf-modal-title {
@@ -810,7 +846,7 @@ html[data-theme="light"] .sidebar-link.active .sidebar-icon-wrap img {
 
 /* =========================================================
    LifeFlow Habit Tracker Calendar & Date Picker
-   ========================================================= */ 
+   ========================================================= */
 
 .lf-date-picker {
   background-color: #1e2538;
@@ -819,8 +855,10 @@ html[data-theme="light"] .sidebar-link.active .sidebar-icon-wrap img {
   border-radius: 10px;
   padding: 10px 14px;
   font-size: 0.95rem;
-  color-scheme: dark; /* Makes native browser calendar popup match dark theme */
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  color-scheme: dark;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .lf-date-picker:focus {
@@ -864,34 +902,40 @@ html[data-theme="light"] .sidebar-link.active .sidebar-icon-wrap img {
   color: #cbd5e1;
 }
 
-/* Requirement 4: Calendar Highlight Logic */
-.lf-cal-day.all-done {
-  background-color: rgba(59, 130, 246, 0.28); /* Blue: All habits completed */
-  color: #93c5fd;
-  border: 1px solid rgba(59, 130, 246, 0.5);
+/* Calendar Highlight Logic */
+.lf-cal-day.all-done,
+.cal-day.all-done {
+  background-color: var(--cal-all-bg);
+  color: var(--cal-all-text);
+  border: 1px solid var(--cal-all-border);
+  font-weight: 600;
 }
 
-.lf-cal-day.partial {
-  background-color: rgba(234, 179, 8, 0.25);  /* Yellow: Partially completed */
-  color: #fde047;
-  border: 1px solid rgba(234, 179, 8, 0.55);
+.lf-cal-day.partial,
+.cal-day.partial {
+  background-color: var(--cal-partial-bg);
+  color: var(--cal-partial-text);
+  border: 1px solid var(--cal-partial-border);
+  font-weight: 600;
 }
 
-.lf-cal-day.none-done {
-  background-color: rgba(239, 68, 68, 0.25);  /* Red: None completed, streak broken */
-  color: #fca5a5;
-  border: 1px solid rgba(239, 68, 68, 0.55);
+.lf-cal-day.none-done,
+.cal-day.none-done {
+  background-color: var(--cal-none-bg);
+  color: var(--cal-none-text);
+  border: 1px solid var(--cal-none-border);
+  font-weight: 600;
 }
 
-.lf-cal-day.is-today {
-  box-shadow: 0 0 0 2px #facc15;
+.lf-cal-day.is-today,
+.cal-day.is-today {
+  box-shadow: 0 0 0 2px var(--cal-today-ring);
   font-weight: 700;
 }
 
-/*
-  =========================================================
-    LifeFlow Streak Flame Icon & Tiered Color System
-    ========================================================= */  
+/* =========================================================
+   LifeFlow Streak Flame Icon & Tiered Color System
+   ========================================================= */
 
 .lf-icon-placeholder {
   display: inline-flex;
@@ -910,9 +954,568 @@ html[data-theme="light"] .sidebar-link.active .sidebar-icon-wrap img {
   justify-content: center;
 }
 
-/* Requirement 3: 0, 1-6, 7-29, 30-45, 45+ days */
-.lf-streak-flame.tier-0       { color: #64748b; background: rgba(100, 116, 139, 0.15); } /* Grey / Inactive */
-.lf-streak-flame.tier-1-6     { color: #fb923c; background: rgba(251, 146, 60, 0.18); }  /* Warm Orange */
-.lf-streak-flame.tier-7-29    { color: #ef4444; background: rgba(239, 68, 68, 0.18); }   /* Fiery Red-Orange */
-.lf-streak-flame.tier-30-45   { color: #38bdf8; background: rgba(56, 189, 248, 0.18); }  /* Electric Blue Flame */
-.lf-streak-flame.tier-45-plus { color: #c084fc; background: rgba(192, 132, 252, 0.20); } /* Royal Purple / Mythic Flame */
+.lf-streak-flame.tier-0 {
+  color: #64748b;
+  background: rgba(100, 116, 139, 0.15);
+}
+.lf-streak-flame.tier-1-6 {
+  color: #fb923c;
+  background: rgba(251, 146, 60, 0.18);
+}
+.lf-streak-flame.tier-7-29 {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.18);
+}
+.lf-streak-flame.tier-30-45 {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.18);
+}
+.lf-streak-flame.tier-45-plus {
+  color: #c084fc;
+  background: rgba(192, 132, 252, 0.2);
+}
+
+/* ==========================================================================
+   LIFEFLOW SHARED UI COMPONENTS (Pickers, Switches, Pills & Progress Bars)
+   ========================================================================== */
+
+/* 1. Icon-Wrapped Inputs (Date & Time Pickers) */
+.lf-date-wrap {
+  position: relative;
+}
+
+.lf-date-wrap .flatpickr-wrapper {
+  display: block;
+  width: 100%;
+}
+
+.lf-date-wrap .flatpickr-calendar.static {
+  top: auto !important;
+  bottom: calc(100% + 8px) !important;
+  left: 0 !important;
+  z-index: 1060 !important;
+}
+
+.lf-date-wrap .lf-input::placeholder {
+  color: var(--text-sub) !important;
+  opacity: 0.7;
+}
+
+.lf-date-wrap > i {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #38bdf8;
+  pointer-events: none;
+}
+
+/* 2. Glass-Morphism Flatpickr Calendar */
+.flatpickr-calendar {
+  width: 316px !important;
+  padding: 12px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid var(--ctrl-border) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.22) !important;
+  color: var(--text-main) !important;
+  font-family: inherit !important;
+  overflow: hidden;
+}
+
+html[data-theme="dark"] .flatpickr-calendar {
+  background: rgba(24, 30, 38, 0.94) !important;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55) !important;
+}
+
+.flatpickr-months {
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.flatpickr-months .flatpickr-month {
+  height: 36px !important;
+  background: transparent !important;
+  color: var(--text-main) !important;
+}
+
+.flatpickr-current-month {
+  font-size: 1rem !important;
+  font-weight: 600 !important;
+  padding-top: 4px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-main) !important;
+}
+
+.flatpickr-current-month .numInputWrapper {
+  width: 68px !important;
+  border-radius: 8px;
+  padding: 2px 4px;
+  background: var(--ctrl-bg);
+  border: 1px solid var(--ctrl-border);
+  transition: border-color 0.2s ease;
+}
+
+.flatpickr-current-month .numInputWrapper:hover {
+  border-color: #38bdf8;
+  background: var(--nav-hover-bg);
+}
+
+.flatpickr-current-month input.cur-year {
+  color: var(--text-main) !important;
+  font-weight: 600 !important;
+  padding: 0 14px 0 4px !important;
+}
+
+.numInputWrapper span {
+  border: none !important;
+  opacity: 0.75 !important;
+  right: 2px !important;
+}
+
+.numInputWrapper span:hover {
+  background: rgba(56, 189, 248, 0.2) !important;
+  opacity: 1 !important;
+}
+
+.numInputWrapper span.arrowUp::after {
+  border-bottom-color: var(--text-main) !important;
+}
+
+.numInputWrapper span.arrowDown::after {
+  border-top-color: var(--text-main) !important;
+}
+
+.flatpickr-months .flatpickr-prev-month,
+.flatpickr-months .flatpickr-next-month {
+  top: 10px !important;
+  padding: 6px 10px !important;
+  border-radius: 10px;
+  color: var(--text-main) !important;
+  fill: var(--text-main) !important;
+}
+
+.flatpickr-months .flatpickr-prev-month svg,
+.flatpickr-months .flatpickr-next-month svg {
+  fill: var(--text-main) !important;
+}
+
+.flatpickr-months .flatpickr-prev-month:hover,
+.flatpickr-months .flatpickr-next-month:hover {
+  background: var(--nav-hover-bg) !important;
+}
+
+.flatpickr-innerContainer,
+.flatpickr-rContainer,
+.flatpickr-days,
+.dayContainer {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+}
+
+.flatpickr-weekdays {
+  background: transparent !important;
+  margin-bottom: 4px;
+}
+
+span.flatpickr-weekday {
+  background: transparent !important;
+  color: var(--text-sub) !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+}
+
+.flatpickr-day {
+  max-width: 38px !important;
+  height: 36px !important;
+  line-height: 36px !important;
+  margin: 1px 0 !important;
+  color: var(--text-main) !important;
+  border-radius: 10px !important;
+  font-size: 0.88rem !important;
+  border: 1px solid transparent !important;
+}
+
+.flatpickr-day:hover {
+  background: var(--nav-hover-bg) !important;
+  border-color: var(--ctrl-border) !important;
+}
+
+.flatpickr-day.today {
+  border-color: #38bdf8 !important;
+  background: rgba(56, 189, 248, 0.12) !important;
+}
+
+.flatpickr-day.selected,
+.flatpickr-day.selected:hover {
+  background: #3b82f6 !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+.flatpickr-day.flatpickr-disabled,
+.flatpickr-day.prevMonthDay,
+.flatpickr-day.nextMonthDay {
+  color: var(--text-sub) !important;
+  opacity: 0.35 !important;
+}
+
+/* 3. Glass-Morphism Analog Clock Popover */
+.lf-clock-popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: 280px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--ctrl-border);
+  border-radius: 18px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.25);
+  z-index: 1070;
+  display: none;
+  user-select: none;
+}
+
+html[data-theme="dark"] .lf-clock-popover {
+  background: rgba(24, 30, 38, 0.96);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
+}
+
+.lf-clock-popover.open {
+  display: block;
+}
+
+.lf-clock-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.lf-clock-tab {
+  font-size: 1.5rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--ctrl-bg);
+  border: 1px solid transparent;
+  color: var(--text-sub);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.lf-clock-tab.active {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.lf-ampm-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.lf-ampm-btn {
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 6px;
+  border: 1px solid var(--ctrl-border);
+  background: var(--ctrl-bg);
+  color: var(--text-sub);
+  cursor: pointer;
+}
+
+.lf-ampm-btn.active {
+  background: #3b82f6;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+
+.lf-clock-dial {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--ctrl-bg);
+  border: 1px solid var(--ctrl-border);
+}
+
+.lf-clock-center-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3b82f6;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+}
+
+.lf-clock-hand {
+  position: absolute;
+  bottom: 50%;
+  left: 50%;
+  width: 2px;
+  height: 74px;
+  background: #3b82f6;
+  transform-origin: bottom center;
+  transform: translateX(-50%) rotate(0deg);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+.lf-clock-num {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.lf-clock-num:hover {
+  background: rgba(56, 189, 248, 0.2);
+}
+
+.lf-clock-num.selected {
+  background: #3b82f6;
+  color: #ffffff;
+}
+
+.lf-clock-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* 4. Toggle Switch & Toggle Row */
+.lf-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ctrl-bg);
+  border: 1px solid var(--ctrl-border);
+}
+
+.lf-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.lf-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.lf-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: var(--divider-line);
+  border-radius: 999px;
+  transition: 0.25s;
+}
+
+.lf-slider::before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  transition: 0.25s;
+}
+
+.lf-switch input:checked + .lf-slider {
+  background-color: #3b82f6;
+}
+
+.lf-switch input:checked + .lf-slider::before {
+  transform: translateX(20px);
+}
+
+/* 5. Filter Pills, Badges & Circular Checkboxes */
+.lf-filter-pills {
+  display: flex;
+  gap: 6px;
+}
+
+.lf-filter-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.lf-filter-pill.active {
+  background: var(--ctrl-bg);
+  border-color: var(--ctrl-border);
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.lf-badge-pill {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--ctrl-bg);
+  border: 1px solid var(--ctrl-border);
+  color: var(--text-sub);
+  font-size: 0.8rem;
+}
+
+.lf-check-circle {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--ctrl-border);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.lf-check-circle:active {
+  transform: scale(0.85);
+}
+
+.lf-check-circle.checked {
+  background: #34d399;
+  border-color: #34d399;
+  transform: scale(1.05);
+}
+
+/* 6. Dynamic Progress Bars (0%, Low, Mid, Complete) */
+.lf-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ctrl-bg);
+  overflow: hidden;
+}
+
+.lf-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition:
+    width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.35s ease;
+}
+.lf-progress-fill.range-0 {
+  background: transparent;
+}
+.lf-progress-fill.range-low {
+  background: linear-gradient(90deg, #ef4444, #fb7185);
+}
+.lf-progress-fill.range-mid {
+  background: linear-gradient(90deg, #f59e0b, #fde047);
+}
+.lf-progress-fill.range-complete {
+  background: linear-gradient(90deg, #10b981, #34d399);
+}
+
+/* 7. Glass-Morphism Three-Dots Action Dropdown */
+.lf-action-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lf-action-dropdown {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  top: auto;
+  min-width: 136px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--ctrl-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 1060;
+}
+
+html[data-theme="dark"] .lf-action-dropdown {
+  background: rgba(24, 30, 38, 0.96);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+.lf-action-dropdown.open {
+  display: flex;
+}
+
+.lf-action-item {
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.lf-action-item:hover {
+  background: var(--nav-hover-bg);
+}
+
+.lf-action-item.danger {
+  color: #f87171;
+}
+
+.lf-action-item.danger:hover {
+  background: rgba(239, 68, 68, 0.14);
+}

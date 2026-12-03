@@ -20,6 +20,7 @@ urlpatterns = [
     path('habits/', views.habit_page, name='habit_page'),
     path('habits/add/', views.add_habit, name='add_habit'),
     path('habits/<int:pk>/toggle/', views.toggle_habit_checkin, name='toggle_habit_checkin'),
+    path('habits/<int:pk>/edit/', views.edit_habit, name='edit_habit'),
     path('habits/<int:pk>/delete/', views.delete_habit, name='delete_habit'),
     
     path('tasks/', views.task_page, name='task_page'),
