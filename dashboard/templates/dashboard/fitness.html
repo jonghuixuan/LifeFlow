@@ -442,21 +442,6 @@
     white-space: nowrap;
   }
 
-  .more-icon-btn {
-    background: transparent;
-    border: none;
-    color: var(--text-sub);
-    cursor: pointer;
-    padding: 4px 7px;
-    border-radius: 8px;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-
-  .more-icon-btn:hover {
-    background: var(--nav-hover-bg);
-    color: var(--text-main);
-  }
-
   /* Quick Activity Preset Chips in Modal */
   .preset-chips {
     display: flex;
@@ -486,58 +471,6 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
-  }
-
-  /* Hide native browser number spin buttons in modals */
-  .lf-modal-box input[type="number"]::-webkit-inner-spin-button,
-  .lf-modal-box input[type="number"]::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-  .lf-modal-box input[type="number"] {
-    -moz-appearance: textfield;
-    appearance: textfield;
-  }
-
-  /* Custom Glass Number Input with Stacked Chevron Buttons */
-  .lf-num-wrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-
-  .lf-num-wrap .lf-input {
-    padding-right: 36px;
-  }
-
-  .lf-num-spinners {
-    position: absolute;
-    right: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .lf-num-spin-btn {
-    width: 22px;
-    height: 15px;
-    border: none;
-    border-radius: 5px;
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--text-sub);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.6rem;
-    cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-
-  .lf-num-spin-btn:hover {
-    background: rgba(56, 189, 248, 0.2);
-    color: #38bdf8;
   }
 
   /* Live Calculated Calorie Banner */
@@ -573,23 +506,6 @@
     font-weight: 700;
     color: #fb923c;
     flex-shrink: 0;
-  }
-
-  /* Modal Select Styling */
-  .lf-modal-box select.lf-input {
-    appearance: none;
-    -webkit-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
-    background-repeat: no-repeat !important;
-    background-position: right 14px center !important;
-    background-size: 14px 14px !important;
-    padding-right: 38px !important;
-    cursor: pointer;
-  }
-
-  .lf-modal-box select.lf-input option {
-    background-color: #1e293b;
-    color: #f8fafc;
   }
 
   /* Workout History Modal */
@@ -682,12 +598,8 @@
   }
 
   #historyRangePills .lf-filter-pill {
-    border-radius: 999px !important;
-    padding: 6px 14px !important;
-    font-size: 0.82rem !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
+    padding: 6px 14px;
+    font-size: 0.82rem;
   }
 
   #historyRangePills .lf-filter-slider {
@@ -903,7 +815,7 @@
           <span class="workout-kcal">{{ workout.calories_burned }}kcal</span>
 
           <div class="lf-action-menu-wrap">
-            <button type="button" class="more-icon-btn" title="Workout options" onclick="toggleWorkoutMenu(event, this)">
+            <button type="button" class="more-icon-btn" title="Workout options" onclick="toggleLfActionMenu(event, this)">
               <i class="fa-solid fa-ellipsis-vertical"></i>
             </button>
 
@@ -1363,21 +1275,6 @@
     appendTo: document.getElementById("editWorkoutDateWrap"),
   });
 
-  // Custom Glass Number Input Stepper
-  function stepModalNumber(inputId, delta) {
-    const input = document.getElementById(inputId);
-    if (!input) return;
-
-    const min = input.min !== "" ? parseFloat(input.min) : -Infinity;
-    const max = input.max !== "" ? parseFloat(input.max) : Infinity;
-    const current = parseFloat(input.value) || 0;
-    const decimals = (String(delta).split(".")[1] || "").length;
-
-    const next = Math.min(max, Math.max(min, +(current + delta).toFixed(decimals)));
-    input.value = next;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-
   // MET Calorie Auto-Calculation Engine
   const USER_DEFAULT_WEIGHT = parseFloat("{{ effective_weight }}") || 65.0;
 
@@ -1545,33 +1442,6 @@
     });
   }
 
-  // Three-Dots Workout Action Menu
-  function toggleWorkoutMenu(e, btn) {
-    e.stopPropagation();
-    const dropdown = btn.nextElementSibling;
-    const item = btn.closest(".workout-item");
-    const isOpen = dropdown.classList.contains("open");
-
-    document.querySelectorAll(".lf-action-dropdown.open").forEach((m) => {
-      m.classList.remove("open");
-      m.closest(".workout-item")?.classList.remove("menu-open");
-    });
-
-    if (!isOpen) {
-      dropdown.classList.add("open");
-      item?.classList.add("menu-open");
-    }
-  }
-
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".lf-action-menu-wrap")) {
-      document.querySelectorAll(".lf-action-dropdown.open").forEach((m) => {
-        m.classList.remove("open");
-        m.closest(".workout-item")?.classList.remove("menu-open");
-      });
-    }
-  });
-
   function openEditWorkoutModal(btn) {
     document.querySelectorAll(".lf-action-dropdown.open").forEach((m) => {
       m.classList.remove("open");
@@ -1608,7 +1478,7 @@
     openLfModal("historyModal");
 
     if (defaultBtn) {
-      requestAnimationFrame(() => moveTrendSlider(defaultBtn, true));
+      requestAnimationFrame(() => moveLfFilterSlider(defaultBtn, true));
     }
   }
 
@@ -1616,7 +1486,7 @@
     activeHistoryDays = days;
     document.querySelectorAll("#historyRangePills .lf-filter-pill").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
-    moveTrendSlider(btn, false);
+    moveLfFilterSlider(btn, false);
     filterHistoryList();
   }
 
@@ -1658,52 +1528,6 @@
     document.getElementById("histStatCount").textContent = count;
     document.getElementById("histStatMins").textContent = `${totalMins.toLocaleString()} mins`;
     document.getElementById("histStatKcal").textContent = `${totalKcal.toLocaleString()} kcal`;
-  }
-
-  // Sliding Pill Indicator for 7D / 30D / 90D & History Filter
-  let isTrendSliding = false;
-
-  function moveTrendSlider(activeBtn, instant = false) {
-    const container = activeBtn?.closest(".lf-filter-pills");
-    if (!container) return;
-
-    let slider = container.querySelector(".lf-filter-slider");
-    if (!slider) {
-      slider = document.createElement("span");
-      slider.className = "lf-filter-slider";
-      container.prepend(slider);
-    }
-
-    const width = activeBtn.offsetWidth;
-    const left = activeBtn.offsetLeft;
-    if (!width) return;
-
-    if (instant) {
-      slider.style.transition = "none";
-      slider.style.width = `${width}px`;
-      slider.style.transform = `translateX(${left}px)`;
-      slider.offsetHeight;
-      slider.style.transition = "";
-    } else {
-      isTrendSliding = true;
-      slider.style.width = `${width}px`;
-      slider.style.transform = `translateX(${left}px)`;
-      clearTimeout(slider._timer);
-      slider._timer = setTimeout(() => { isTrendSliding = false; }, 360);
-    }
-  }
-
-  function syncTrendSlider(instant = true) {
-    if (isTrendSliding && instant) return;
-    const activeBtn = document.querySelector("#trendRangePills .lf-filter-pill.active");
-    if (activeBtn) moveTrendSlider(activeBtn, instant);
-  }
-
-  syncTrendSlider(true);
-  requestAnimationFrame(() => syncTrendSlider(true));
-  const trendPillsWrap = document.getElementById("trendRangePills");
-  if (trendPillsWrap && "ResizeObserver" in window) {
-    new ResizeObserver(() => syncTrendSlider(true)).observe(trendPillsWrap);
   }
 
   // Activity Trend Area Line Chart (Chart.js)
@@ -1789,7 +1613,7 @@
   function switchTrendRange(rangeKey, btn) {
     document.querySelectorAll("#trendRangePills .lf-filter-pill").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
-    moveTrendSlider(btn, false);
+    moveLfFilterSlider(btn, false);
 
     const series = TREND_DATA[rangeKey] || TREND_DATA["7D"];
     activityChart.data.labels = series.labels;
