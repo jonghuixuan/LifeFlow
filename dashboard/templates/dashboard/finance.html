@@ -6,25 +6,11 @@
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 <style>
-  .legend-dot.dot-0 {
-    background: #38bdf8;
-  }
-
-  .legend-dot.dot-1 {
-    background: #2563eb;
-  }
-
-  .legend-dot.dot-2 {
-    background: #60a5fa;
-  }
-
-  .legend-dot.dot-3 {
-    background: #64748b;
-  }
-
-  .legend-dot.dot-4 {
-    background: #475569;
-  }
+  .legend-dot.dot-0 { background: #38bdf8; }
+  .legend-dot.dot-1 { background: #2563eb; }
+  .legend-dot.dot-2 { background: #60a5fa; }
+  .legend-dot.dot-3 { background: #64748b; }
+  .legend-dot.dot-4 { background: #475569; }
 
   .category-empty-text {
     flex: 1;
@@ -301,6 +287,9 @@
     flex-direction: column;
     gap: 6px;
     flex: 1;
+    max-height: 345px;
+    overflow-y: auto;
+    padding-right: 4px;
   }
 
   .tx-empty-state {
@@ -1044,7 +1033,6 @@
   }
 
   @media (max-width: 768px) {
-
     .finance-kpi-grid,
     .finance-bottom-grid {
       grid-template-columns: 1fr;
@@ -1246,6 +1234,11 @@
         No transactions recorded yet. Click <strong>+ Add Record</strong> to log your first entry.
       </div>
       {% endfor %}
+
+      <div class="tx-empty-state" id="txFilterEmpty" style="display: none;">
+        <i class="fa-solid fa-filter"></i>
+        No transactions match this filter.
+      </div>
     </div>
   </div>
 
@@ -1412,6 +1405,12 @@
             </div>
           </div>
 
+        <!-- 5. Date -->
+        <div class="lf-form-group mb-2">
+          <label>Date</label>
+          <div class="lf-date-wrap">
+            <input type="text" id="recordDatePicker" name="date" class="lf-input" placeholder="Select date..." />
+            <i class="fa-regular fa-calendar"></i>
           <div class="lf-form-group mb-2">
             <label>Date</label>
             <div class="lf-date-wrap">
@@ -1560,16 +1559,23 @@
     const rows = document.querySelectorAll("#transactionList .tx-row");
     const tabBtns = document.querySelectorAll("#txFilterPills .lf-filter-pill");
     const budgetFill = document.getElementById("budgetFill");
+    const filterEmpty = document.getElementById("txFilterEmpty");
     if (budgetFill) {
       budgetFill.style.width = (budgetFill.dataset.progress || 0) + "%";
     }
 
     function filterTransactions() {
+      let visibleCount = 0;
       rows.forEach((row) => {
         const matchType = activeType === "all" || row.dataset.type === activeType;
         const matchCat = activeCategory === "all" || row.dataset.category === activeCategory;
-        row.style.display = matchType && matchCat ? "grid" : "none";
+        const isVisible = matchType && matchCat;
+        row.style.display = isVisible ? "grid" : "none";
+        if (isVisible) visibleCount++;
       });
+      if (filterEmpty && rows.length > 0) {
+        filterEmpty.style.display = visibleCount === 0 ? "flex" : "none";
+      }
     }
 
     tabBtns.forEach((btn) => {
