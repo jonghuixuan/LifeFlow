@@ -1614,3 +1614,114 @@ html[data-theme="dark"] .lf-action-dropdown {
 .lf-action-item.danger:hover {
   background: rgba(239, 68, 68, 0.14);
 }
+
+/* 8. Shared Modal Select Dropdowns, Three-Dots Button, Number Steppers & Thin Scrollbars */
+.lf-modal-box select.lf-input,
+select.lf-select-arrow {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 14px center !important;
+  background-size: 14px 14px !important;
+  padding-right: 38px !important;
+  cursor: pointer;
+}
+
+.lf-modal-box select.lf-input option,
+select.lf-select-arrow option {
+  background-color: #1e293b;
+  color: #f8fafc;
+}
+
+.more-icon-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-sub);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.more-icon-btn:hover {
+  background: var(--nav-hover-bg);
+  color: var(--text-main);
+}
+
+/* Custom Glass Number Input with Stacked Chevron Buttons */
+.lf-modal-box input[type="number"]::-webkit-inner-spin-button,
+.lf-modal-box input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.lf-modal-box input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.lf-num-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.lf-num-wrap .lf-input {
+  padding-right: 36px;
+}
+
+.lf-num-spinners {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lf-num-spin-btn {
+  width: 22px;
+  height: 15px;
+  border: none;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-sub);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.lf-num-spin-btn:hover {
+  background: rgba(56, 189, 248, 0.2);
+  color: #38bdf8;
+}
+
+/* Reusable Thin Scrollbar */
+.lf-scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+}
+
+.lf-scroll-thin::-webkit-scrollbar {
+  width: 6px;
+}
+
+.lf-scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 6px 0;
+}
+
+.lf-scroll-thin::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 999px;
+}
+
+.lf-scroll-thin::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.6);
+}
