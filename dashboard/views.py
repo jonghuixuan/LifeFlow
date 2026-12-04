@@ -1,6 +1,7 @@
 import calendar
 import json
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal, InvalidOperation
 from allauth.socialaccount.models import SocialAccount
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
@@ -498,15 +499,56 @@ def finance_page(request):
             return redirect('finance_page')
 
         elif action == 'add_record':
-            # TODO: Save new record to your Finance/Transaction model here
+            tx_type = request.POST.get('type', 'expense').strip()
+            if tx_type not in ('expense', 'income'):
+                tx_type = 'expense'
+
+            raw_amount = request.POST.get('amount', '').strip()
+            title = request.POST.get('title', '').strip()
+            category = request.POST.get('category', 'Daily Uses').strip() or 'Daily Uses'
+            date_str = request.POST.get('date', '').strip()
+
+            try:
+                amount_val = Decimal(raw_amount)
+            except (InvalidOperation, ValueError):
+                amount_val = Decimal('0.00')
+
+            tx_date = today
+            if date_str:
+                for fmt in ('%Y-%m-%d', '%d %b %Y', '%d %B %Y'):
+                    try:
+                        tx_date = datetime.strptime(date_str, fmt).date()
+                        break
+                    except ValueError:
+                        continue
+
+            if title and amount_val > 0:
+                Transaction.objects.create(
+                    user=request.user,
+                    transaction_type=tx_type,
+                    amount=amount_val,
+                    title=title,
+                    category=category,
+                    date=tx_date,
+                )
             return redirect('finance_page')
 
         elif action == 'upload_receipt':
-            # TODO: Handle receipt upload / OCR processing here
+            receipt_file = request.FILES.get('receipt')
+            if receipt_file:
+                Transaction.objects.create(
+                    user=request.user,
+                    transaction_type='expense',
+                    amount=Decimal('0.00'),
+                    title=receipt_file.name.rsplit('.', 1)[0][:150],
+                    category='Others',
+                    date=today,
+                    receipt_image=receipt_file,
+                )
             return redirect('finance_page')
 
-    # Replace `transactions = []` with your Transaction queryset once your model is added
-    transactions = []
+    # Query saved records for the bottom-left list, KPIs, donut chart, and monthly popup
+    transactions = list(Transaction.objects.filter(user=request.user).order_by('-date', '-pk'))
 
     month_start = today.replace(day=1)
     prev_month_end = month_start - timedelta(days=1)
@@ -518,7 +560,7 @@ def finance_page(request):
 
     for tx in transactions:
         tx_date = tx.date.date() if hasattr(tx.date, 'date') else tx.date
-        if tx.type == 'expense':
+        if tx.transaction_type == 'expense':
             if tx_date >= month_start:
                 monthly_spending += Decimal(str(tx.amount))
                 category_totals[tx.category] = (
@@ -541,9 +583,8 @@ def finance_page(request):
         else 0
     )
 
-    # Top 4 + Others if > 5 categories
     palette = ['#38bdf8', '#2563eb', '#60a5fa', '#64748b', '#475569']
-    circumference = 263.89  # 2 * pi * 42
+    circumference = 263.89
     category_segments = []
 
     if monthly_spending > 0 and category_totals:
@@ -568,7 +609,6 @@ def finance_page(request):
             })
             current_offset += dash
 
-            # Group all transactions by month (e.g., January 2026, February 2026, ...)
     monthly_map = {}
     for tx in transactions:
         tx_date = tx.date.date() if hasattr(tx.date, 'date') else tx.date
@@ -585,7 +625,7 @@ def finance_page(request):
             }
 
         amt = Decimal(str(tx.amount))
-        if tx.type == 'income':
+        if tx.transaction_type == 'income':
             monthly_map[month_key]['income'] += amt
         else:
             monthly_map[month_key]['expense'] += amt
@@ -593,12 +633,11 @@ def finance_page(request):
         monthly_map[month_key]['items'].append({
             'title': tx.title,
             'category': tx.category,
-            'type': tx.type,
+            'type': tx.transaction_type,
             'amount': f"{amt:.2f}",
             'date_str': tx_date.strftime('%b %d'),
         })
 
-    # Ensure all 12 months of the current year exist so January, February, etc. are always viewable
     for m in range(1, 13):
         key = (today.year, m)
         if key not in monthly_map:
@@ -639,10 +678,9 @@ def finance_page(request):
         'budget_limit_raw': float(budget_limit_val),
         'budget_percent': budget_percent,
         'category_segments': category_segments,
-        
+        'monthly_history': monthly_history,
     }
     return render(request, 'dashboard/finance.html', context)
-
 
 # ==========================================
 # MODULE 2: HEALTH & FITNESS HELPERS & VIEWS

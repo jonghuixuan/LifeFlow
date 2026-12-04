@@ -6,25 +6,11 @@
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 <style>
-  .legend-dot.dot-0 {
-    background: #38bdf8;
-  }
-
-  .legend-dot.dot-1 {
-    background: #2563eb;
-  }
-
-  .legend-dot.dot-2 {
-    background: #60a5fa;
-  }
-
-  .legend-dot.dot-3 {
-    background: #64748b;
-  }
-
-  .legend-dot.dot-4 {
-    background: #475569;
-  }
+  .legend-dot.dot-0 { background: #38bdf8; }
+  .legend-dot.dot-1 { background: #2563eb; }
+  .legend-dot.dot-2 { background: #60a5fa; }
+  .legend-dot.dot-3 { background: #64748b; }
+  .legend-dot.dot-4 { background: #475569; }
 
   .category-empty-text {
     flex: 1;
@@ -1020,7 +1006,6 @@
   }
 
   @media (max-width: 768px) {
-
     .finance-kpi-grid,
     .finance-bottom-grid {
       grid-template-columns: 1fr;
@@ -1220,11 +1205,12 @@
         <i class="fa-solid fa-receipt"></i>
         No transactions recorded yet. Click <strong>+ Add Record</strong> to log your first entry.
       </div>
+      {% endfor %}
+
       <div class="tx-empty-state" id="txFilterEmpty" style="display: none;">
         <i class="fa-solid fa-filter"></i>
         No transactions match this filter.
       </div>
-      {% endfor %}
     </div>
   </div>
 
@@ -1393,8 +1379,7 @@
         <div class="lf-form-group mb-2">
           <label>Date</label>
           <div class="lf-date-wrap">
-            <input type="text" id="recordDatePicker" name="date" class="lf-input" placeholder="Select date..."
-              required />
+            <input type="text" id="recordDatePicker" name="date" class="lf-input" placeholder="Select date..." />
             <i class="fa-regular fa-calendar"></i>
           </div>
         </div>
@@ -1537,7 +1522,7 @@
     const rows = document.querySelectorAll("#transactionList .tx-row");
     const tabBtns = document.querySelectorAll(".tx-tab-btn");
     const budgetFill = document.getElementById("budgetFill");
-    const filterEmpty = document.getElementById("txFilterEmpty")
+    const filterEmpty = document.getElementById("txFilterEmpty");
     if (budgetFill) {
       budgetFill.style.width = (budgetFill.dataset.progress || 0) + "%";
     }
