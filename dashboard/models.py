@@ -46,36 +46,30 @@ class UserSettings(models.Model):
 # MODULE 1: Smart Expense & Budget Management
 # ==========================================
 class Transaction(models.Model):
-    TRANSACTION_TYPES = [
-        ('INCOME', 'Income'),
-        ('EXPENSE', 'Expense'),
-    ]
-
-    CATEGORY_CHOICES = [
-        ('FOOD', 'Food & Dining'),
-        ('ACADEMIC', 'Academic & Books'),
-        ('ENTERTAINMENT', 'Entertainment'),
-        ('TRANSPORT', 'Transport'),
-        ('HEALTH', 'Health & Fitness'),
-        ('UTILITIES', 'Utilities & Bills'),
-        ('OTHER', 'Other'),
+    TYPE_CHOICES = [
+        ('expense', 'Expense'),
+        ('income', 'Income'),
     ]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='transactions')
-    title = models.CharField(max_length=200)
+    title = models.CharField(max_length=150)
     amount = models.DecimalField(max_digits=10, decimal_places=2)
-    transaction_type = models.CharField(max_length=10, choices=TRANSACTION_TYPES, default='EXPENSE')
-    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='OTHER')
+    transaction_type = models.CharField(max_length=10, choices=TYPE_CHOICES, default='expense')
+    category = models.CharField(max_length=60, default='Daily Uses')
     date = models.DateField(default=timezone.now)
-    receipt_image = models.ImageField(upload_to='receipts/', blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
+    receipt_image = models.ImageField(upload_to='receipts/', blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['-date', '-created_at']
+        ordering = ['-date', '-pk']
+
+    @property
+    def type(self):
+        return self.transaction_type
 
     def __str__(self):
-        return f"{self.user.username} - {self.title} ({self.amount})"
+        return f"{self.title} ({self.transaction_type}: RM {self.amount})"
 
 
 # ==========================================

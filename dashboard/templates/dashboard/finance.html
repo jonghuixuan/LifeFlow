@@ -191,7 +191,7 @@
     min-height: 390px;
     height: 100%;
   }
-  
+
   /* Filter Tabs & Custom Icon Dropdown */
   .tx-toolbar {
     display: flex;
@@ -340,6 +340,9 @@
     flex-direction: column;
     gap: 6px;
     flex: 1;
+    max-height: 345px;
+    overflow-y: auto;
+    padding-right: 4px;
   }
 
   .tx-empty-state {
@@ -1217,6 +1220,10 @@
         <i class="fa-solid fa-receipt"></i>
         No transactions recorded yet. Click <strong>+ Add Record</strong> to log your first entry.
       </div>
+      <div class="tx-empty-state" id="txFilterEmpty" style="display: none;">
+        <i class="fa-solid fa-filter"></i>
+        No transactions match this filter.
+      </div>
       {% endfor %}
     </div>
   </div>
@@ -1530,16 +1537,23 @@
     const rows = document.querySelectorAll("#transactionList .tx-row");
     const tabBtns = document.querySelectorAll(".tx-tab-btn");
     const budgetFill = document.getElementById("budgetFill");
+    const filterEmpty = document.getElementById("txFilterEmpty")
     if (budgetFill) {
       budgetFill.style.width = (budgetFill.dataset.progress || 0) + "%";
     }
 
     function filterTransactions() {
+      let visibleCount = 0;
       rows.forEach((row) => {
         const matchType = activeType === "all" || row.dataset.type === activeType;
         const matchCat = activeCategory === "all" || row.dataset.category === activeCategory;
-        row.style.display = matchType && matchCat ? "grid" : "none";
+        const isVisible = matchType && matchCat;
+        row.style.display = isVisible ? "grid" : "none";
+        if (isVisible) visibleCount++;
       });
+      if (filterEmpty && rows.length > 0) {
+        filterEmpty.style.display = visibleCount === 0 ? "flex" : "none";
+      }
     }
 
     tabBtns.forEach((btn) => {
