@@ -19,18 +19,6 @@
     line-height: 1.55;
   }
 
-  select.lf-select-arrow {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    padding-right: 40px !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 14px center;
-    background-size: 14px;
-    cursor: pointer;
-  }
-
   .finance-header {
     display: flex;
     align-items: center;
@@ -186,33 +174,6 @@
     flex-wrap: wrap;
     gap: 12px;
     margin-bottom: 20px;
-  }
-
-  .tx-tabs {
-    display: inline-flex;
-    background: var(--ctrl-bg);
-    border: 1px solid var(--ctrl-border);
-    border-radius: 999px;
-    padding: 4px;
-    gap: 4px;
-  }
-
-  .tx-tab-btn {
-    border: none;
-    background: transparent;
-    color: var(--text-sub);
-    font-size: 0.84rem;
-    font-weight: 600;
-    padding: 6px 16px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-
-  .tx-tab-btn.active {
-    background: rgba(59, 130, 246, 0.25);
-    color: var(--text-main);
-    box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.45);
   }
 
   .tx-filter-wrap {
@@ -489,13 +450,7 @@
     flex-direction: column;
   }
 
-  /* Add Record Modal */
-  #addRecordModal .lf-modal-box {
-    max-width: 450px;
-    padding: 0;
-    overflow: visible !important;
-  }
-
+  /* Shared Modal Chrome */
   .lf-modal-header-bar {
     display: flex;
     align-items: center;
@@ -543,6 +498,43 @@
     padding: 16px 24px 20px;
     border-top: 1px solid var(--divider-line);
     margin-top: 8px;
+  }
+
+  /* Compact Add Record Modal (Option A) */
+  #addRecordModal .lf-modal-box {
+    max-width: 520px;
+    padding: 0;
+    overflow: visible !important;
+  }
+
+  #addRecordModal .lf-modal-header-bar {
+    padding: 16px 22px;
+  }
+
+  #addRecordModal .lf-modal-body-pad {
+    padding: 16px 22px 6px;
+  }
+
+  #addRecordModal .lf-form-group {
+    margin-bottom: 12px;
+  }
+
+  #addRecordModal .lf-modal-footer-bar {
+    padding: 12px 22px 16px;
+    margin-top: 4px;
+  }
+
+  .lf-modal-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 576px) {
+    .lf-modal-grid-2 {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
   }
 
   /* Monthly Spending History Modal */
@@ -669,7 +661,7 @@
     margin: 4px 0;
   }
 
-  /* Custom Icon Category Dropdown (Modal) */
+  /* Custom Icon Category Dropdown (Modal - Opens Upward) */
   .cat-select-wrap {
     position: relative;
   }
@@ -679,9 +671,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 9px 14px;
-    border-radius: 12px;
+    gap: 10px;
+    padding: 6px 14px;
+    border-radius: 10px;
     background: var(--input-bg);
     border: 1px solid var(--input-border);
     color: var(--input-text);
@@ -702,12 +694,12 @@
   .cat-selected-left {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
 
   .cat-option-icon {
-    width: 34px;
-    height: 34px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     object-fit: cover;
     flex-shrink: 0;
@@ -725,7 +717,8 @@
 
   .cat-dropdown-menu {
     position: absolute;
-    top: calc(100% + 6px);
+    top: auto;
+    bottom: calc(100% + 6px);
     left: 0;
     right: 0;
     background: var(--bg-main);
@@ -734,7 +727,7 @@
     padding: 6px;
     box-shadow: 0 16px 38px rgba(0, 0, 0, 0.35);
     z-index: 1070;
-    max-height: 245px;
+    max-height: 220px;
     overflow-y: auto;
     display: none;
   }
@@ -747,13 +740,13 @@
     width: 100%;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     padding: 8px 10px;
     border: none;
     border-radius: 10px;
     background: transparent;
     color: var(--text-main);
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     font-weight: 500;
     cursor: pointer;
     text-align: left;
@@ -987,7 +980,8 @@
   .lf-date-wrap .flatpickr-calendar.static {
     top: auto !important;
     bottom: calc(100% + 8px) !important;
-    left: 0 !important;
+    left: auto !important;
+    right: 0 !important;
     z-index: 1060 !important;
   }
 
@@ -1003,6 +997,39 @@
     transform: translateY(-50%);
     color: #38bdf8;
     pointer-events: none;
+  }
+
+  .tx-filter-menu,
+  .cat-dropdown-menu,
+  .mh-list {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+  }
+
+  .tx-filter-menu::-webkit-scrollbar,
+  .cat-dropdown-menu::-webkit-scrollbar,
+  .mh-list::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .tx-filter-menu::-webkit-scrollbar-track,
+  .cat-dropdown-menu::-webkit-scrollbar-track,
+  .mh-list::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 6px 0;
+  }
+
+  .tx-filter-menu::-webkit-scrollbar-thumb,
+  .cat-dropdown-menu::-webkit-scrollbar-thumb,
+  .mh-list::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3);
+    border-radius: 999px;
+  }
+
+  .tx-filter-menu::-webkit-scrollbar-thumb:hover,
+  .cat-dropdown-menu::-webkit-scrollbar-thumb:hover,
+  .mh-list::-webkit-scrollbar-thumb:hover {
+    background: rgba(56, 189, 248, 0.6);
   }
 
   @media (max-width: 768px) {
@@ -1084,10 +1111,11 @@
   <!-- Transactions Card -->
   <div class="glass-card transactions-panel">
     <div class="tx-toolbar">
-      <div class="tx-tabs">
-        <button type="button" class="tx-tab-btn active" data-type="all">All</button>
-        <button type="button" class="tx-tab-btn" data-type="income">Income</button>
-        <button type="button" class="tx-tab-btn" data-type="expense">Expense</button>
+      <div class="lf-filter-pills" id="txFilterPills">
+        <div class="lf-filter-slider" id="txFilterSlider"></div>
+        <button type="button" class="lf-filter-pill active" data-type="all">All</button>
+        <button type="button" class="lf-filter-pill" data-type="income">Income</button>
+        <button type="button" class="lf-filter-pill" data-type="expense">Expense</button>
       </div>
 
       <!-- Custom Category Filter Dropdown -->
@@ -1260,7 +1288,7 @@
   </div>
 </div>
 
-<!-- Add Record Modal (Single-Column Layout) -->
+<!-- Add Record Modal (Compact 2-Column Layout) -->
 <div id="addRecordModal" class="lf-modal-backdrop">
   <div class="glass-card lf-modal-box">
     <div class="lf-modal-header-bar">
@@ -1275,105 +1303,107 @@
       <input type="hidden" name="action" value="add_record" />
 
       <div class="lf-modal-body-pad">
-        <!-- 1. Transaction Type -->
-        <div class="lf-form-group">
-          <label>Transaction Type</label>
-          <select name="type" id="recordTypeSelect" class="lf-input lf-select-arrow" required>
-            <option value="expense" selected>Expense</option>
-            <option value="income">Income</option>
-          </select>
+        <!-- Row 1: Transaction Type + Amount -->
+        <div class="lf-modal-grid-2">
+          <div class="lf-form-group">
+            <label>Transaction Type</label>
+            <select name="type" id="recordTypeSelect" class="lf-input lf-select-arrow" required>
+              <option value="expense" selected>Expense</option>
+              <option value="income">Income</option>
+            </select>
+          </div>
+
+          <div class="lf-form-group">
+            <label>Amount</label>
+            <input type="text" inputmode="decimal" name="amount" class="lf-input" placeholder="e.g., 500, 1000.00"
+              pattern="^\d+(\.\d{1,2})?$"
+              oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/^(\d*\.\d{2}).*$/, '$1');"
+              required />
+          </div>
         </div>
 
-        <!-- 2. Amount -->
-        <div class="lf-form-group">
-          <label>Amount</label>
-          <input type="text" inputmode="decimal" name="amount" class="lf-input" placeholder="e.g., 500, 1000.00"
-            pattern="^\d+(\.\d{1,2})?$"
-            oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/^(\d*\.\d{2}).*$/, '$1');"
-            required />
-        </div>
-
-        <!-- 3. Title/ Merchant Name -->
+        <!-- Row 2: Title / Merchant Name -->
         <div class="lf-form-group">
           <label>Title/ Merchant Name</label>
           <input type="text" name="title" class="lf-input" placeholder="e.g., McDonald, Salary" required />
         </div>
 
-        <!-- 4. Category Selection with Custom Icon Picker -->
-        <div class="lf-form-group">
-          <label>Category Selection</label>
-          <input type="hidden" name="category" id="categoryHiddenInput" value="Daily Uses" />
+        <!-- Row 3: Category Selection + Date -->
+        <div class="lf-modal-grid-2">
+          <div class="lf-form-group mb-2">
+            <label>Category Selection</label>
+            <input type="hidden" name="category" id="categoryHiddenInput" value="Daily Uses" />
 
-          <div class="cat-select-wrap" id="categoryDropdown">
-            <button type="button" class="cat-select-trigger" id="categoryTrigger">
-              <span class="cat-selected-left">
-                <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="Daily Uses"
-                  id="selectedCatIcon" class="cat-option-icon" />
-                <span id="selectedCatLabel">Daily Uses</span>
-              </span>
-              <i class="fa-solid fa-chevron-down cat-chevron"></i>
-            </button>
-
-            <div class="cat-dropdown-menu" id="categoryMenu">
-              <button type="button" class="cat-dropdown-item active" data-value="Daily Uses"
-                data-icon="{% static 'dashboard/images/finance_groceries_icon.png' %}">
-                <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="" class="cat-option-icon" />
-                <span>Daily Uses</span>
+            <div class="cat-select-wrap" id="categoryDropdown">
+              <button type="button" class="cat-select-trigger" id="categoryTrigger">
+                <span class="cat-selected-left">
+                  <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="Daily Uses"
+                    id="selectedCatIcon" class="cat-option-icon" />
+                  <span id="selectedCatLabel">Daily Uses</span>
+                </span>
+                <i class="fa-solid fa-chevron-down cat-chevron"></i>
               </button>
 
-              <button type="button" class="cat-dropdown-item" data-value="Food & Beverage"
-                data-icon="{% static 'dashboard/images/finance_fnb_icon.png' %}">
-                <img src="{% static 'dashboard/images/finance_fnb_icon.png' %}" alt="" class="cat-option-icon" />
-                <span>Food &amp; Beverage</span>
-              </button>
+              <div class="cat-dropdown-menu" id="categoryMenu">
+                <button type="button" class="cat-dropdown-item active" data-value="Daily Uses"
+                  data-icon="{% static 'dashboard/images/finance_groceries_icon.png' %}">
+                  <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="" class="cat-option-icon" />
+                  <span>Daily Uses</span>
+                </button>
 
-              <button type="button" class="cat-dropdown-item" data-value="Entertainment"
-                data-icon="{% static 'dashboard/images/finance_entertainments_icon.png' %}">
-                <img src="{% static 'dashboard/images/finance_entertainments_icon.png' %}" alt=""
-                  class="cat-option-icon" />
-                <span>Entertainment</span>
-              </button>
+                <button type="button" class="cat-dropdown-item" data-value="Food & Beverage"
+                  data-icon="{% static 'dashboard/images/finance_fnb_icon.png' %}">
+                  <img src="{% static 'dashboard/images/finance_fnb_icon.png' %}" alt="" class="cat-option-icon" />
+                  <span>Food &amp; Beverage</span>
+                </button>
 
-              <button type="button" class="cat-dropdown-item" data-value="Bills & Utilities"
-                data-icon="{% static 'dashboard/images/finance_bills_icon.png' %}">
-                <img src="{% static 'dashboard/images/finance_bills_icon.png' %}" alt="" class="cat-option-icon" />
-                <span>Bills &amp; Utilities</span>
-              </button>
+                <button type="button" class="cat-dropdown-item" data-value="Entertainment"
+                  data-icon="{% static 'dashboard/images/finance_entertainments_icon.png' %}">
+                  <img src="{% static 'dashboard/images/finance_entertainments_icon.png' %}" alt=""
+                    class="cat-option-icon" />
+                  <span>Entertainment</span>
+                </button>
 
-              <button type="button" class="cat-dropdown-item" data-value="Subscription"
-                data-icon="{% static 'dashboard/images/finance_subscriptions_icon.png' %}">
-                <img src="{% static 'dashboard/images/finance_subscriptions_icon.png' %}" alt=""
-                  class="cat-option-icon" />
-                <span>Subscription</span>
-              </button>
+                <button type="button" class="cat-dropdown-item" data-value="Bills & Utilities"
+                  data-icon="{% static 'dashboard/images/finance_bills_icon.png' %}">
+                  <img src="{% static 'dashboard/images/finance_bills_icon.png' %}" alt="" class="cat-option-icon" />
+                  <span>Bills &amp; Utilities</span>
+                </button>
 
-              <button type="button" class="cat-dropdown-item" data-value="Health"
-                data-icon="{% static 'dashboard/images/finance_health_icon.png' %}">
-                <img src="{% static 'dashboard/images/finance_health_icon.png' %}" alt="" class="cat-option-icon" />
-                <span>Health</span>
-              </button>
+                <button type="button" class="cat-dropdown-item" data-value="Subscription"
+                  data-icon="{% static 'dashboard/images/finance_subscriptions_icon.png' %}">
+                  <img src="{% static 'dashboard/images/finance_subscriptions_icon.png' %}" alt=""
+                    class="cat-option-icon" />
+                  <span>Subscription</span>
+                </button>
 
-              <button type="button" class="cat-dropdown-item" data-value="Vehicle Expense"
-                data-icon="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}">
-                <img src="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}" alt=""
-                  class="cat-option-icon" />
-                <span>Vehicle Expense</span>
-              </button>
+                <button type="button" class="cat-dropdown-item" data-value="Health"
+                  data-icon="{% static 'dashboard/images/finance_health_icon.png' %}">
+                  <img src="{% static 'dashboard/images/finance_health_icon.png' %}" alt="" class="cat-option-icon" />
+                  <span>Health</span>
+                </button>
 
-              <button type="button" class="cat-dropdown-item" data-value="Salary / Income"
-                data-icon="{% static 'dashboard/images/finance_salary_icon.png' %}">
-                <img src="{% static 'dashboard/images/finance_salary_icon.png' %}" alt="" class="cat-option-icon" />
-                <span>Salary / Income</span>
-              </button>
+                <button type="button" class="cat-dropdown-item" data-value="Vehicle Expense"
+                  data-icon="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}">
+                  <img src="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}" alt=""
+                    class="cat-option-icon" />
+                  <span>Vehicle Expense</span>
+                </button>
 
-              <button type="button" class="cat-dropdown-item" data-value="Others"
-                data-icon="{% static 'dashboard/images/finance_others_icon.png' %}">
-                <img src="{% static 'dashboard/images/finance_others_icon.png' %}" alt="" class="cat-option-icon" />
-                <span>Others</span>
-              </button>
+                <button type="button" class="cat-dropdown-item" data-value="Salary / Income"
+                  data-icon="{% static 'dashboard/images/finance_salary_icon.png' %}">
+                  <img src="{% static 'dashboard/images/finance_salary_icon.png' %}" alt="" class="cat-option-icon" />
+                  <span>Salary / Income</span>
+                </button>
+
+                <button type="button" class="cat-dropdown-item" data-value="Others"
+                  data-icon="{% static 'dashboard/images/finance_others_icon.png' %}">
+                  <img src="{% static 'dashboard/images/finance_others_icon.png' %}" alt="" class="cat-option-icon" />
+                  <span>Others</span>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
 
         <!-- 5. Date -->
         <div class="lf-form-group mb-2">
@@ -1381,6 +1411,13 @@
           <div class="lf-date-wrap">
             <input type="text" id="recordDatePicker" name="date" class="lf-input" placeholder="Select date..." />
             <i class="fa-regular fa-calendar"></i>
+          <div class="lf-form-group mb-2">
+            <label>Date</label>
+            <div class="lf-date-wrap">
+              <input type="text" id="recordDatePicker" name="date" class="lf-input" placeholder="Select date..."
+                required />
+              <i class="fa-regular fa-calendar"></i>
+            </div>
           </div>
         </div>
       </div>
@@ -1520,7 +1557,7 @@
     let activeCategory = "all";
 
     const rows = document.querySelectorAll("#transactionList .tx-row");
-    const tabBtns = document.querySelectorAll(".tx-tab-btn");
+    const tabBtns = document.querySelectorAll("#txFilterPills .lf-filter-pill");
     const budgetFill = document.getElementById("budgetFill");
     const filterEmpty = document.getElementById("txFilterEmpty");
     if (budgetFill) {
@@ -1543,8 +1580,6 @@
 
     tabBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
-        tabBtns.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
         activeType = btn.dataset.type;
         filterTransactions();
       });

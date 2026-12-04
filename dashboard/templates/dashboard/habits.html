@@ -391,21 +391,6 @@
     gap: 5px;
   }
 
-  .more-icon-btn {
-    background: transparent;
-    border: none;
-    color: var(--text-sub);
-    cursor: pointer;
-    padding: 4px 8px;
-    border-radius: 8px;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-
-  .more-icon-btn:hover {
-    background: var(--ctrl-bg);
-    color: var(--text-main);
-  }
-
   #reminderTimeWrap,
   #editReminderTimeWrap {
     margin-top: 10px;
@@ -416,23 +401,6 @@
     .habit-top-grid {
       grid-template-columns: 1fr;
     }
-  }
-
-  /* Align select dropdown arrow with calendar icon & ensure dark option list */
-  .lf-modal-box select.lf-input {
-    appearance: none;
-    -webkit-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
-    background-repeat: no-repeat !important;
-    background-position: right 14px center !important;
-    background-size: 14px 14px !important;
-    padding-right: 38px !important;
-    cursor: pointer;
-  }
-
-  .lf-modal-box select.lf-input option {
-    background-color: #1e293b;
-    color: #f8fafc;
   }
 </style>
 {% endblock %}
@@ -607,7 +575,7 @@
         <span class="lf-badge-pill">{{ habit.frequency_label }}</span>
 
         <div class="lf-action-menu-wrap">
-          <button type="button" class="more-icon-btn" title="Habit options" onclick="toggleHabitMenu(event, this)">
+          <button type="button" class="more-icon-btn" title="Habit options" onclick="toggleLfActionMenu(event, this)">
             <i class="fa-solid fa-ellipsis-vertical"></i>
           </button>
 
@@ -1004,33 +972,6 @@
     popoverId: "editClockPopover",
   });
 
-  // Three-Dots Action Menu Logic
-  function toggleHabitMenu(e, btn) {
-    e.stopPropagation();
-    const dropdown = btn.nextElementSibling;
-    const row = btn.closest(".habit-row");
-    const isOpen = dropdown.classList.contains("open");
-
-    document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
-      menu.classList.remove("open");
-      menu.closest(".habit-row")?.classList.remove("menu-open");
-    });
-
-    if (!isOpen) {
-      dropdown.classList.add("open");
-      row?.classList.add("menu-open");
-    }
-  }
-
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".lf-action-menu-wrap")) {
-      document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
-        menu.classList.remove("open");
-        menu.closest(".habit-row")?.classList.remove("menu-open");
-      });
-    }
-  });
-
   async function toggleEditReminderInput(enabled) {
     document.getElementById("editReminderTimeWrap").style.display = enabled ? "block" : "none";
     if (enabled && "Notification" in window && Notification.permission === "default") {
@@ -1087,62 +1028,6 @@
         applyCurrentFilter();
       }
     });
-  }
-
-  let isFilterSliding = false;
-
-  // Sliding Pill Indicator + Smooth Filter Transitions
-  function moveFilterSlider(activeBtn, instant = false) {
-    const container = activeBtn?.closest(".lf-filter-pills");
-    if (!container) return;
-
-    let slider = container.querySelector(".lf-filter-slider");
-    if (!slider) {
-      slider = document.createElement("span");
-      slider.className = "lf-filter-slider";
-      container.prepend(slider);
-    }
-
-    const width = activeBtn.offsetWidth;
-    const left = activeBtn.offsetLeft;
-    if (!width) return;
-
-    if (instant) {
-      slider.style.transition = "none";
-      slider.style.width = `${width}px`;
-      slider.style.transform = `translateX(${left}px)`;
-      slider.offsetHeight; // Force reflow
-      slider.style.transition = "";
-    } else {
-      isFilterSliding = true;
-      slider.style.transition = "";
-      slider.style.width = `${width}px`;
-      slider.style.transform = `translateX(${left}px)`;
-      clearTimeout(slider._slideTimer);
-      slider._slideTimer = setTimeout(() => {
-        isFilterSliding = false;
-      }, 360);
-    }
-  }
-
-  function syncFilterSlider(instant = true) {
-    if (isFilterSliding && instant) return;
-    const activeBtn =
-      document.querySelector(".lf-filter-pill.active") ||
-      document.querySelector('.lf-filter-pill[data-filter="all"]');
-    if (activeBtn) {
-      activeBtn.classList.add("active");
-      moveFilterSlider(activeBtn, instant);
-    }
-  }
-
-  syncFilterSlider(true);
-  requestAnimationFrame(() => syncFilterSlider(true));
-  window.addEventListener("load", () => syncFilterSlider(true));
-
-  const filterContainer = document.querySelector(".lf-filter-pills");
-  if (filterContainer && "ResizeObserver" in window) {
-    new ResizeObserver(() => syncFilterSlider(true)).observe(filterContainer);
   }
 
   function applyCurrentFilter(animateRows = false) {
