@@ -6,6 +6,10 @@
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 <style>
+  #habitRowsContainer[data-active-tab="today"] .habit-row[data-today="false"] {
+    display: none;
+  }
+
   @keyframes habitRowFadeIn {
     from {
       opacity: 0;
@@ -532,13 +536,13 @@
   <div class="list-header">
     <div class="habit-card-title" style="margin: 0;">Your Habits</div>
     <div class="lf-filter-pills">
-      <button type="button" class="lf-filter-pill active" data-filter="all" onclick="filterHabits('all', this)">All</button>
-      <button type="button" class="lf-filter-pill" data-filter="today" onclick="filterHabits('today', this)">Today</button>
+      <button type="button" class="lf-filter-pill" data-filter="all" onclick="filterHabits('all', this)">All</button>
+      <button type="button" class="lf-filter-pill active" data-filter="today" onclick="filterHabits('today', this)">Today</button>
       <button type="button" class="lf-filter-pill" data-filter="completed" onclick="filterHabits('completed', this)">Completed</button>
     </div>
   </div>
 
-  <div id="habitRowsContainer">
+  <div id="habitRowsContainer" data-active-tab="today">
     {% for habit in habits %}
     <div class="habit-row {% if not habit.is_scheduled_today %}unscheduled-today{% endif %}"
          data-today="{{ habit.is_scheduled_today|yesno:'true,false' }}"
@@ -1009,7 +1013,7 @@
   }
 
   // Filter Pills Logic
-  let currentFilterMode = "all";
+  let currentFilterMode = "today";
   let currentSearchQuery = "";
 
   const globalSearchInput = document.querySelector(".global-search input");
@@ -1080,11 +1084,19 @@
 
   function filterHabits(mode, btn) {
     currentFilterMode = mode;
+    const container = document.getElementById("habitRowsContainer");
+    if (container) container.dataset.activeTab = mode;
+
     document.querySelectorAll(".lf-filter-pill").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
-    moveFilterSlider(btn);
+    if (typeof moveLfFilterSlider === "function") {
+      moveLfFilterSlider(btn, false);
+    }
     applyCurrentFilter(true);
   }
+
+  applyCurrentFilter(false);
+
 
   // Toggle reminder time input & request OS notification permission
   async function toggleReminderInput(enabled) {

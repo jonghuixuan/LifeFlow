@@ -211,25 +211,28 @@ class HabitCheckin(models.Model):
 # --- Django Signal for Automated Streak Calculation ---
 @receiver(post_save, sender=HabitCheckin)
 def update_habit_streak(sender, instance, created, **kwargs):
-    if created and instance.completed:
-        habit = instance.habit
-        today = timezone.now().date()
-        logs = habit.logs.filter(completed=True).values_list('date', flat=True).order_by('-date')
+    # if created and instance.completed:
+    #     habit = instance.habit
+    #     today = timezone.now().date()
+    #     logs = habit.logs.filter(completed=True).values_list('date', flat=True).order_by('-date')
 
-        # Recalculate consecutive streak
-        streak = 0
-        check_date = today
-        for log_date in logs:
-            if log_date == check_date:
-                streak += 1
-                check_date -= datetime.timedelta(days=1)
-            elif log_date < check_date:
-                break
+    #     # Recalculate consecutive streak
+    #     streak = 0
+    #     check_date = today
+    #     for log_date in logs:
+    #         if log_date == check_date:
+    #             streak += 1
+    #             check_date -= datetime.timedelta(days=1)
+    #         elif log_date < check_date:
+    #             break
 
-        habit.current_streak = streak
-        if streak > habit.longest_streak:
-            habit.longest_streak = streak
-        habit.save()
+    #     habit.current_streak = streak
+    #     update_fields = ['current_streak']
+    #     if hasattr(habit, 'longest_streak') and streak > habit.longest_streak:
+    #         habit.longest_streak = streak
+    #         update_fields.append('longest_streak')
+    #     habit.save(update_fields=update_fields)
+    pass
 
 
 # ==========================================
