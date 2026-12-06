@@ -149,13 +149,15 @@ class MoodEntry(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='mood_entries')
     date = models.DateField(default=timezone.now)
     mood_rating = models.IntegerField(choices=MOOD_CHOICES, default=3)
-    stress_level = models.IntegerField(default=5)  # 1 to 10 scale
+    stress_level = models.IntegerField(default=0)   # 1 to 5 scale
+    anxiety_level = models.IntegerField(default=0)  # 1 to 5 scale
     journal_text = models.TextField(blank=True, null=True)
     sentiment_polarity = models.FloatField(default=0.0)  # Calculated via VADER NLP
     sentiment_label = models.CharField(max_length=15, default='Neutral')
 
     class Meta:
         ordering = ['-date']
+        unique_together = ('user', 'date')
 
     def __str__(self):
         return f"{self.user.username} - Mood {self.mood_rating}/5 ({self.date})"
