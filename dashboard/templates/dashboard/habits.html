@@ -1093,13 +1093,14 @@
     }
   })();
 
-  // Instant, flicker-free AJAX Check-in Toggle
-  document.addEventListener("submit", async function (e) {
-    const form = e.target.closest(".ajax-checkin-form");
-    if (!form) return;
+  document.addEventListener("click", async function (e) {
+    const btn = e.target.closest(".ajax-checkin-form .lf-check-circle");
+    if (!btn) return;
 
     e.preventDefault();
-    const btn = form.querySelector(".lf-check-circle");
+    e.stopPropagation();
+
+    const form = btn.closest(".ajax-checkin-form");
     const row = form.closest(".habit-row");
     if (btn.dataset.busy === "true") return;
 
