@@ -167,6 +167,7 @@ def login_view(request):
 
 
 def logout_view(request):
+    list(messages.get_messages(request))
     logout(request)
     return redirect('login_view')
 
