@@ -557,10 +557,30 @@
     });
 
     if (!isOpen) {
+      const btnRect = btn.getBoundingClientRect();
+      // Find nearest ancestor with backdrop-filter/transform (e.g., .glass-card)
+      const containingCard = btn.closest(".glass-card");
+      const offsetRect = containingCard
+        ? containingCard.getBoundingClientRect()
+        : { top: 0, left: 0 };
+
+      dropdown.style.position = "fixed";
+      dropdown.style.right = "auto";
+      dropdown.style.bottom = "auto";
+      dropdown.style.left = `${Math.max(12, btnRect.right - offsetRect.left - 140)}px`;
+
+      if (window.innerHeight - btnRect.bottom < 110) {
+        dropdown.style.top = `${btnRect.top - offsetRect.top - 92}px`;
+      } else {
+        dropdown.style.top = `${btnRect.bottom - offsetRect.top + 6}px`;
+      }
+
       dropdown.classList.add("open");
       row?.classList.add("menu-open");
     }
   };
+
+  window.toggleWorkoutMenu = window.toggleLfActionMenu;
 
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".lf-action-menu-wrap")) {
@@ -570,6 +590,15 @@
       });
     }
   });
+
+  document.addEventListener("scroll", (e) => {
+    if (e.target !== document) {
+      document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
+        menu.classList.remove("open");
+        menu.closest(".habit-row, .workout-item")?.classList.remove("menu-open");
+      });
+    }
+  }, true);
 
   document.addEventListener("DOMContentLoaded", () => {
     // Auto-bind clicks for pill bars that don't use inline onclick=""

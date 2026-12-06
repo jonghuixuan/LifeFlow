@@ -16,7 +16,6 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from .forms import TaskForm
 from .models import FitnessLog, Habit, HabitCheckin, HealthMetric, Task, Transaction, UserProfile, UserSettings
-from decimal import Decimal, InvalidOperation
 
 
 # ==========================================
@@ -683,82 +682,75 @@ def finance_page(request):
     }
     return render(request, 'dashboard/finance.html', context)
 
+
 # ==========================================
 # MODULE 2: HEALTH & FITNESS HELPERS & VIEWS
 # ==========================================
-ACTIVITY_BASE_METS = {
-    # Walking & Hiking
-    'walking': 3.5,
-    'brisk walking': 4.3,
-    'treadmill': 5.0,
-    'hiking': 6.0,
-    'stair climbing': 8.0,
+CATEGORY_STYLES = {
+    "cardio":    {"icon": "fa-solid fa-person-running",           "bg": "rgba(251, 146, 60, 0.18)", "color": "#fb923c"},
+    "strength":  {"icon": "fa-solid fa-dumbbell",                 "bg": "rgba(248, 113, 113, 0.18)", "color": "#f87171"},
+    "mindbody":  {"icon": "fa-solid fa-spa",                      "bg": "rgba(192, 132, 252, 0.18)", "color": "#c084fc"},
+    "cycling":   {"icon": "fa-solid fa-person-biking",            "bg": "rgba(56, 189, 248, 0.18)",  "color": "#38bdf8"},
+    "water":     {"icon": "fa-solid fa-person-swimming",          "bg": "rgba(34, 211, 238, 0.18)",  "color": "#22d3ee"},
+    "skating":   {"icon": "fa-solid fa-person-skating",           "bg": "rgba(56, 189, 248, 0.18)",  "color": "#38bdf8"},
+    "pingpong":  {"icon": "fa-solid fa-table-tennis-paddle-ball", "bg": "rgba(244, 63, 94, 0.18)",   "color": "#fb7185"},
+    "badminton": {"icon": "fa-solid fa-feather-pointed",          "bg": "rgba(52, 211, 153, 0.18)",  "color": "#34d399"},
+    "racket":    {"icon": "fa-solid fa-baseball",                 "bg": "rgba(163, 230, 53, 0.18)",  "color": "#a3e635"},
+    "ball":      {"icon": "fa-solid fa-futbol",                   "bg": "rgba(74, 222, 128, 0.18)",  "color": "#4ade80"},
+    "golf":      {"icon": "fa-solid fa-golf-ball-tee",            "bg": "rgba(45, 212, 191, 0.18)",  "color": "#2dd4bf"},
+    "hiit":      {"icon": "fa-solid fa-bolt",                     "bg": "rgba(244, 114, 182, 0.18)", "color": "#f472b6"},
+    "default":   {"icon": "fa-solid fa-heart-pulse",              "bg": "rgba(52, 211, 153, 0.18)",  "color": "#34d399"},
+}
 
-    # Running & Cardio
-    'jogging': 7.5,
-    'running': 9.0,
-    'sprinting': 11.5,
-    'jump rope': 11.0,
-    'skipping': 11.0,
-    'elliptical': 5.0,
-    'rowing': 7.0,
-    'aerobics': 6.5,
-    'zumba': 6.5,
-    'dancing': 5.0,
-    'hiit': 9.5,
-    'burpees': 8.0,
-
-    # Cycling
-    'cycling': 7.5,
-    'biking': 7.5,
-    'spinning': 8.5,
-    'mountain biking': 8.5,
-
-    # Water Sports
-    'swimming': 7.0,
-    'water aerobics': 4.0,
-    'kayaking': 5.0,
-    'surfing': 3.0,
-
-    # Strength & Conditioning
-    'strength training': 5.0,
-    'weightlifting': 5.0,
-    'gym': 5.0,
-    'crossfit': 8.0,
-    'calisthenics': 4.5,
-    'bodyweight': 4.5,
-    'core workout': 4.0,
-    'abs': 4.0,
-
-    # Mind, Body & Flexibility
-    'yoga': 3.0,
-    'power yoga': 4.0,
-    'pilates': 3.5,
-    'stretching': 2.5,
-    'mobility': 2.5,
-    'tai chi': 3.0,
-
-    # Racquet & Court Sports
-    'badminton': 5.5,
-    'pickleball': 6.0,
-    'tennis': 7.3,
-    'table tennis': 4.0,
-    'ping pong': 4.0,
-    'squash': 9.0,
-
-    # Team & Combat Sports
-    'basketball': 6.5,
-    'football': 7.0,
-    'soccer': 7.0,
-    'futsal': 8.0,
-    'volleyball': 4.0,
-    'boxing': 7.8,
-    'kickboxing': 7.5,
-    'martial arts': 7.5,
-    'muay thai': 8.5,
-    'golf': 4.3,
-    'skating': 7.0,
-    'rock climbing': 7.5,
+# Single source of truth: activity -> (base_met, category_key)
+ACTIVITIES = {
+    "walking": (3.5, "cardio"),
+    "brisk walking": (4.3, "cardio"),
+    "treadmill": (5.0, "cardio"),
+    "hiking": (6.0, "cardio"),
+    "stair climbing": (8.0, "cardio"),
+    "jogging": (7.5, "cardio"),
+    "running": (9.0, "cardio"),
+    "sprinting": (11.5, "cardio"),
+    "cycling": (7.5, "cycling"),
+    "spinning": (8.5, "cycling"),
+    "mountain biking": (8.5, "cycling"),
+    "swimming": (7.0, "water"),
+    "kayaking": (5.0, "water"),
+    "surfing": (3.0, "water"),
+    "strength training": (5.0, "strength"),
+    "weightlifting": (5.0, "strength"),
+    "gym": (5.0, "strength"),
+    "crossfit": (8.0, "strength"),
+    "calisthenics": (4.5, "strength"),
+    "rock climbing": (7.5, "strength"),
+    "yoga": (3.0, "mindbody"),
+    "power yoga": (4.0, "mindbody"),
+    "pilates": (3.5, "mindbody"),
+    "stretching": (2.5, "mindbody"),
+    "badminton": (5.5, "badminton"),
+    "pickleball": (6.0, "racket"),
+    "tennis": (7.3, "racket"),
+    "squash": (9.0, "racket"),
+    "table tennis": (4.0, "pingpong"),
+    "ping pong": (4.0, "pingpong"),
+    "basketball": (6.5, "ball"),
+    "football": (7.0, "ball"),
+    "soccer": (7.0, "ball"),
+    "futsal": (8.0, "ball"),
+    "volleyball": (4.0, "ball"),
+    "golf": (4.3, "golf"),
+    "skating": (7.0, "skating"),
+    "ice skating": (7.0, "skating"),
+    "roller skating": (7.0, "skating"),
+    "hiit": (9.5, "hiit"),
+    "jump rope": (11.0, "hiit"),
+    "boxing": (7.8, "hiit"),
+    "kickboxing": (7.5, "hiit"),
+    "muay thai": (8.5, "hiit"),
+    "zumba": (6.5, "hiit"),
+    "dancing": (5.0, "hiit"),
+    "rowing": (7.0, "hiit"),
 }
 
 INTENSITY_MULTIPLIERS = {
@@ -767,6 +759,14 @@ INTENSITY_MULTIPLIERS = {
     'high': 1.22,
     'vigorous': 1.40,
 }
+
+
+def lookup_activity(activity_name):
+    clean = (activity_name or "").strip().lower()
+    for key in sorted(ACTIVITIES, key=len, reverse=True):
+        if key in clean:
+            return ACTIVITIES[key]
+    return (5.0, "default")
 
 
 def get_user_latest_weight(user, fallback=65.0):
@@ -779,13 +779,7 @@ def get_user_latest_weight(user, fallback=65.0):
 
 
 def calculate_calories_burned(activity_name, duration_minutes, weight_kg, intensity='moderate'):
-    name_clean = (activity_name or '').strip().lower()
-    base_met = 5.0
-    for key, met_val in sorted(ACTIVITY_BASE_METS.items(), key=lambda x: len(x[0]), reverse=True):
-        if key in name_clean:
-            base_met = met_val
-            break
-
+    base_met, _ = lookup_activity(activity_name)
     multiplier = INTENSITY_MULTIPLIERS.get((intensity or 'moderate').lower(), 1.0)
     effective_met = base_met * multiplier
     hours = max(1, int(duration_minutes)) / 60.0
@@ -804,36 +798,21 @@ def format_workout_duration(minutes):
 
 
 def get_activity_visual(activity_name):
-    name = (activity_name or "").lower()
-    if any(k in name for k in ("run", "jog", "sprint", "walk", "hik", "stair", "treadmill")):
-        return {"icon": "fa-solid fa-person-running", "bg": "rgba(251, 146, 60, 0.18)", "color": "#fb923c"}
-    if any(k in name for k in ("strength", "gym", "weight", "lift", "crossfit", "calisthenic", "bodyweight", "core", "abs", "climb")):
-        return {"icon": "fa-solid fa-dumbbell", "bg": "rgba(248, 113, 113, 0.18)", "color": "#f87171"}
-    if any(k in name for k in ("yoga", "stretch", "pilates", "meditat", "mobility", "tai chi")):
-        return {"icon": "fa-solid fa-spa", "bg": "rgba(192, 132, 252, 0.18)", "color": "#c084fc"}
-    if any(k in name for k in ("cycl", "bike", "biking", "spin")):
-        return {"icon": "fa-solid fa-person-biking", "bg": "rgba(56, 189, 248, 0.18)", "color": "#38bdf8"}
-    if any(k in name for k in ("swim", "pool", "water", "kayak", "surf")):
-        return {"icon": "fa-solid fa-person-swimming", "bg": "rgba(34, 211, 238, 0.18)", "color": "#22d3ee"}
-    if any(k in name for k in ("table tennis", "ping pong")):
-        return {"icon": "fa-solid fa-table-tennis-paddle-ball", "bg": "rgba(244, 63, 94, 0.18)", "color": "#fb7185"}
-    if "badminton" in name:
-        return {"icon": "fa-solid fa-feather-pointed", "bg": "rgba(52, 211, 153, 0.18)", "color": "#34d399"}
-    if "pickleball" in name:
-        return {"icon": "fa-solid fa-bowling-ball", "bg": "rgba(250, 204, 21, 0.18)", "color": "#facc15"}
-    if any(k in name for k in ("tennis", "squash")):
-        return {"icon": "fa-solid fa-baseball", "bg": "rgba(163, 230, 53, 0.18)", "color": "#a3e635"}
-    if any(k in name for k in ("football", "soccer", "futsal")):
-        return {"icon": "fa-solid fa-futbol", "bg": "rgba(74, 222, 128, 0.18)", "color": "#4ade80"}
-    if "basketball" in name:
-        return {"icon": "fa-solid fa-basketball", "bg": "rgba(249, 115, 22, 0.18)", "color": "#f97316"}
-    if "golf" in name:
-        return {"icon": "fa-solid fa-golf-ball-tee", "bg": "rgba(45, 212, 191, 0.18)", "color": "#2dd4bf"}
-    if "volleyball" in name:
-        return {"icon": "fa-solid fa-volleyball", "bg": "rgba(96, 165, 250, 0.18)", "color": "#60a5fa"}
-    if any(k in name for k in ("box", "martial", "muay thai", "hiit", "jump rope", "skipping", "zumba", "danc", "aerobics", "row", "elliptical")):
-        return {"icon": "fa-solid fa-bolt", "bg": "rgba(244, 114, 182, 0.18)", "color": "#f472b6"}
-    return {"icon": "fa-solid fa-heart-pulse", "bg": "rgba(52, 211, 153, 0.18)", "color": "#34d399"}
+    _, category = lookup_activity(activity_name)
+    return CATEGORY_STYLES[category]
+
+def format_liters(ml):
+    val = round((ml or 0) / 1000, 2)
+    s = f"{val:.2f}"
+    return s[:-1] if s.endswith("0") else s
+
+def compute_water_delta_liters(user, today_water_ml, yesterday):
+    yesterday_metric = HealthMetric.objects.filter(user=user, date=yesterday).first()
+    if yesterday_metric and (yesterday_metric.water_intake_ml or 0) > 0:
+        yesterday_water_ml = yesterday_metric.water_intake_ml or 0
+        return round((today_water_ml - yesterday_water_ml) / 1000, 2)
+    return None
+
 
 @never_cache
 @login_required
@@ -878,12 +857,17 @@ def fitness_page(request):
             prev_w = float(weight_entries[1].weight_kg)
             weight_delta = round(current_weight - prev_w, 1)
 
-    # 2. Water Today
+    # 2. Water Today & Delta vs Yesterday
     water_ml = today_metric.water_intake_ml or 0
     water_target_ml = today_metric.target_water_ml or 2000
-    water_liters = round(water_ml / 1000, 2)
-    water_target_liters = round(water_target_ml / 1000, 2)
+    water_liters = format_liters(water_ml)
+    water_target_liters = format_liters(water_target_ml)
     water_pct = min(100, round((water_ml / water_target_ml) * 100)) if water_target_ml > 0 else 0
+    water_delta_liters = compute_water_delta_liters(request.user, water_ml, yesterday)
+    water_delta_str = None
+    if water_delta_liters is not None:
+        s = f"{abs(water_delta_liters):.2f}"
+        water_delta_str = s[:-1] if s.endswith("0") else s
 
     # 3. Calories Burned Today vs Yesterday
     today_logs = list(
@@ -955,15 +939,19 @@ def fitness_page(request):
         'weight_updated_label': weight_updated_label,
         'water_ml': water_ml,
         'water_target_ml': water_target_ml,
-        'water_liters': f"{water_liters:.1f}",
-        'water_target_liters': f"{water_target_liters:.1f}",
+        'water_liters': water_liters,
+        'water_target_liters': water_target_liters,
         'water_pct': water_pct,
+        'water_delta_liters': water_delta_liters,
+        'water_delta_str': water_delta_str,
         'calories_today': calories_today,
         'calories_diff_pct': calories_diff_pct,
         'latest_today_activity': latest_today_activity,
         'trend_data_json': json.dumps(trend_data),
         'recent_workouts': recent_workouts,
         'all_workouts': all_workouts,
+        'activity_options': sorted(a.title() for a in ACTIVITIES),
+        'activity_mets_json': json.dumps({k: v[0] for k, v in ACTIVITIES.items()}),
     }
     return render(request, 'dashboard/fitness.html', context)
 
@@ -1059,6 +1047,7 @@ def delete_fitness_log(request, pk):
 @require_POST
 def add_water_intake(request):
     today = timezone.localdate()
+    yesterday = today - timedelta(days=1)
     try:
         amount_ml = int(request.POST.get('amount_ml', 250))
     except (TypeError, ValueError):
@@ -1069,16 +1058,16 @@ def add_water_intake(request):
     metric.save(update_fields=['water_intake_ml'])
 
     target_ml = metric.target_water_ml or 2000
-    water_liters = round(metric.water_intake_ml / 1000, 2)
-    target_liters = round(target_ml / 1000, 2)
     water_pct = min(100, round((metric.water_intake_ml / target_ml) * 100)) if target_ml > 0 else 0
+    water_delta_liters = compute_water_delta_liters(request.user, metric.water_intake_ml, yesterday)
 
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         return JsonResponse({
             'water_ml': metric.water_intake_ml,
-            'water_liters': f"{water_liters:.1f}",
-            'target_liters': f"{target_liters:.1f}",
+            'water_liters': format_liters(metric.water_intake_ml),
+            'target_liters': format_liters(target_ml),
             'water_pct': water_pct,
+            'water_delta_liters': water_delta_liters,
         })
     return redirect('fitness_page')
 
