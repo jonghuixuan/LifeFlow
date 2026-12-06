@@ -222,13 +222,20 @@ class Subscription(models.Model):
         ('MONTHLY', 'Monthly'),
         ('YEARLY', 'Yearly'),
     ]
+    CURRENCY_CHOICES = [
+        ('MYR', 'MYR (RM)'),
+        ('SGD', 'SGD'),
+        ('USD', 'USD'),
+        ('EUR', 'EUR'),
+        ('GBP', 'GBP'),
+    ]
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='subscriptions')
-    service_name = models.CharField(max_length=100)  # e.g., Netflix, Spotify
-    cost = models.DecimalField(max_digits=8, decimal_places=2)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    service_name = models.CharField(max_length=150)
+    cost = models.DecimalField(max_digits=10, decimal_places=2)
+    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default='MYR')
     billing_cycle = models.CharField(max_length=10, choices=BILLING_CYCLES, default='MONTHLY')
     next_billing_date = models.DateField()
-    payment_method = models.CharField(max_length=50, blank=True, null=True)  # e.g., Visa **** 1234
     is_active = models.BooleanField(default=True)
 
     class Meta:
