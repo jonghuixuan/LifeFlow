@@ -32,7 +32,7 @@ class HealthMetricForm(forms.ModelForm):
 class TaskForm(forms.ModelForm):
     class Meta:
         model = Task
-        fields = ['title', 'subject', 'deadline', 'status', 'priority', 'estimated_hours']
+        fields = ['title', 'subject', 'description', 'deadline', 'status', 'priority']
         widgets = {
             'deadline': forms.DateTimeInput(attrs={'type': 'datetime-local', 'class': 'form-control'}),
             'title': forms.TextInput(attrs={'class': 'form-control'}),

@@ -1,38 +1,1186 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LifeFlow — {{ module_title }}</title>
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <style>
-      body {
-        background-color: #252529;
-        color: #ffffff;
-        min-height: 100vh;
-      }
-      .blank-canvas {
-        background-color: #2f3035;
-        border: 1px dashed #3c3e45;
-        border-radius: 12px;
-        padding: 90px 24px;
-        text-align: center;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="container py-5">
-      <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary">
-        <h3 class="fw-bold mb-0">{{ module_title }}</h3>
-        <a href="{% url 'workspace_hub' %}" class="btn btn-outline-info btn-sm">← Back to Quick Startup</a>
-      </div>
+{% extends 'dashboard/app_base.html' %}
+{% load static %}
 
-      <div class="blank-canvas">
-        <p class="text-secondary mb-0">Blank module page — ready for implementation.</p>
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+<style>
+  .timer-active-chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .timer-task-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    color: var(--text-main);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .timer-task-chip .chip-time {
+    font-variant-numeric: tabular-nums;
+    color: #38bdf8;
+    font-size: 0.8rem;
+  }
+
+  .timer-task-chip button {
+    background: transparent;
+    border: none;
+    color: var(--text-sub);
+    cursor: pointer;
+    padding: 0 2px;
+    font-size: 0.78rem;
+    line-height: 1;
+  }
+
+  .timer-task-chip button:hover {
+    color: #f87171;
+  }
+
+  .task-sort-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    color: var(--text-main);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .task-sort-pill span {
+    color: var(--text-sub);
+    font-weight: 500;
+  }
+
+  .task-sort-select {
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    font-size: 0.86rem;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+    padding-right: 4px;
+  }
+
+  .task-sort-select option {
+    background: #1e293b;
+    color: #f8fafc;
+  }
+
+  /* 3-Column Kanban Board */
+  .kanban-board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 22px;
+    align-items: stretch;
+  }
+
+  .kanban-col {
+    display: flex;
+    flex-direction: column;
+    min-height: 410px;
+    padding: 0;
+    overflow: hidden;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .kanban-col.drag-over {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28);
+  }
+
+  .kanban-col-header {
+    padding: 18px 22px 16px;
+    border-bottom: 1px solid var(--ctrl-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .kanban-col-header h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .kanban-col-body {
+    flex: 1;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .kanban-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    cursor: grab;
+    transition: background 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+  }
+
+  .kanban-item:hover {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  html[data-theme="light"] .kanban-item:hover {
+    background: rgba(15, 23, 42, 0.04);
+  }
+
+  .kanban-item.dragging {
+    opacity: 0.45;
+    cursor: grabbing;
+  }
+
+  .kanban-item.is-tracking {
+    background: rgba(56, 189, 248, 0.09);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+  }
+
+  .kanban-item-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .kanban-circle-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.6px solid rgba(148, 163, 184, 0.55);
+    background: rgba(255, 255, 255, 0.04);
+    color: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-top: 2px;
+    transition: all 0.18s ease;
+  }
+
+  .kanban-circle-btn:hover {
+    border-color: #34d399;
+    transform: scale(1.06);
+  }
+
+  .kanban-circle-btn.in-progress {
+    background: rgba(148, 163, 184, 0.35);
+    border-color: rgba(203, 213, 225, 0.65);
+  }
+
+  .kanban-circle-btn.done {
+    background: #34d399;
+    border-color: #34d399;
+    color: #064e3b;
+  }
+
+  .kanban-title-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .kanban-task-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-main);
+    line-height: 1.35;
+  }
+
+  .kanban-date-sub {
+    font-size: 0.78rem;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .kanban-desc-preview {
+    font-size: 0.76rem;
+    color: var(--text-sub);
+    opacity: 0.85;
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 230px;
+  }
+
+  .kanban-date-inline {
+    font-size: 0.78rem;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+
+  .kanban-sub-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 3px;
+  }
+
+  .kanban-task-timer {
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+
+  .kanban-item.is-tracking .kanban-task-timer {
+    color: #38bdf8;
+  }
+
+  .kanban-prio-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot-high { background: #f87171; }
+  .dot-medium { background: #38bdf8; }
+  .dot-low { background: #94a3b8; }
+
+  .kanban-empty {
+    text-align: center;
+    color: var(--text-sub);
+    font-size: 0.84rem;
+    padding: 36px 10px;
+    opacity: 0.75;
+  }
+
+  /* Bottom Dynamic Focus Timer Bar */
+  .focus-timer-bar {
+    padding: 16px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    transition: padding 0.25s ease, border-color 0.25s ease;
+  }
+
+  .focus-timer-bar.has-active-task {
+    padding: 20px 26px 22px;
+    border-color: rgba(56, 189, 248, 0.35);
+  }
+
+  .timer-active-header {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    margin-bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: max-height 0.28s ease, opacity 0.22s ease, margin-bottom 0.25s ease;
+  }
+
+  .focus-timer-bar.has-active-task .timer-active-header {
+    max-height: 96px;
+    opacity: 1;
+    margin-bottom: 14px;
+  }
+
+  .timer-active-task-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .timer-clear-task-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-sub);
+    font-size: 0.8rem;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 8px;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+
+  .timer-clear-task-btn:hover {
+    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .timer-controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .timer-left {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .timer-play-circle {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid var(--ctrl-border);
+    background: var(--ctrl-bg);
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .timer-play-circle:hover {
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+
+  .timer-clock {
+    font-size: 1.85rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: var(--text-main);
+  }
+
+  .timer-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .timer-start-btn {
+    min-width: 126px;
+    justify-content: center;
+    border-radius: 999px;
+    padding: 10px 26px;
+    font-size: 0.95rem;
+  }
+
+  .timer-weekly-stats {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .signal-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 18px;
+  }
+
+  .signal-bars span {
+    width: 4px;
+    border-radius: 999px;
+    background: #2dd4bf;
+  }
+  .signal-bars span:nth-child(1) { height: 6px; opacity: 0.55; }
+  .signal-bars span:nth-child(2) { height: 10px; opacity: 0.72; }
+  .signal-bars span:nth-child(3) { height: 14px; opacity: 0.88; }
+  .signal-bars span:nth-child(4) { height: 18px; }
+
+  .modal-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 960px) {
+    .kanban-board {
+      grid-template-columns: 1fr;
+    }
+    .kanban-col {
+      min-height: 220px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block app_content %}
+<!-- Header -->
+<div class="dashboard-header">
+  <div class="greeting-header">
+    <h1 style="font-size: 1.65rem; font-weight: 700; margin: 0">Tasks</h1>
+  </div>
+
+  <div class="header-quick-actions" style="display: flex; align-items: center; gap: 12px;">
+    <div class="task-sort-pill">
+      <span>Sort by:</span>
+      <select id="taskSortSelect" class="task-sort-select" onchange="filterAndSortKanban()">
+        <option value="date">Date</option>
+        <option value="priority">Priority</option>
+        <option value="title">Title</option>
+      </select>
+    </div>
+
+    <button type="button" class="lf-btn-primary" style="border-radius: 999px; padding: 10px 22px;" onclick="openTaskModal()">
+      <i class="fa-solid fa-plus"></i> Add Task
+    </button>
+  </div>
+</div>
+
+<!-- 3-Column Kanban Board -->
+<section class="kanban-board">
+  <!-- Column 1: To-Do -->
+  <div class="glass-card kanban-col" data-status="TODO" ondragover="handleColDragOver(event)" ondragleave="handleColDragLeave(event)" ondrop="handleColDrop(event, 'TODO')">
+    <div class="kanban-col-header">
+      <h2>To-Do (<span id="count-TODO">{{ todo_tasks|length }}</span>)</h2>
+    </div>
+    <div class="kanban-col-body" id="col-TODO">
+      {% for task in todo_tasks %}
+      <div
+        class="kanban-item workout-item"
+        draggable="true"
+        data-id="{{ task.pk }}"
+        data-status="TODO"
+        data-raw-title="{{ task.title }}"
+        data-title="{{ task.title|lower }}"
+        data-subject="{{ task.subject|default:''|lower }}"
+        data-date="{{ task.deadline_iso|default:'9999-12-31' }}"
+        data-prio="{{ task.prio_rank }}"
+        onclick="selectTaskForTimer(event, this)"
+        ondragstart="handleItemDragStart(event, this)"
+        ondragend="handleItemDragEnd(this)"
+      >
+        <div class="kanban-item-left">
+          <form method="post" action="{% url 'toggle_task_status' task.pk %}" style="margin: 0">
+            {% csrf_token %}
+            <button type="submit" class="kanban-circle-btn" title="Mark Completed"></button>
+          </form>
+          <div style="min-width: 0;">
+            <div class="kanban-title-row">
+              <span class="kanban-prio-dot {{ task.dot_class }}" title="{{ task.get_priority_display }} Priority"></span>
+              <span class="kanban-task-title">{{ task.title }}</span>
+            </div>
+            <div class="kanban-date-sub">
+              {% if task.deadline %}{{ task.deadline|date:"j M" }}{% else %}No date{% endif %}{% if task.subject %} • {{ task.subject }}{% endif %}
+            </div>
+            {% if task.description %}
+            <div class="kanban-desc-preview" title="{{ task.description }}">{{ task.description }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="lf-action-menu-wrap">
+          <button type="button" class="more-icon-btn" onclick="toggleLfActionMenu(event, this)" title="Options">
+            <i class="fa-solid fa-ellipsis"></i>
+          </button>
+          <div class="lf-action-dropdown">
+            <button
+              type="button"
+              class="lf-action-item"
+              data-url="{% url 'edit_task' task.pk %}"
+              data-title="{{ task.title|escapejs }}"
+              data-subject="{{ task.subject|default:''|escapejs }}"
+              data-description="{{ task.description|default:''|escapejs }}"
+              data-priority="{{ task.priority }}"
+              data-status="{{ task.status }}"
+              data-deadline="{{ task.deadline_iso }}"
+              onclick="openTaskModal(this)"
+            >
+              <i class="fa-solid fa-pen"></i> Edit
+            </button>
+            <form method="post" action="{% url 'delete_task' task.pk %}" onsubmit="return confirm('Delete {{ task.title|escapejs }}?');">
+              {% csrf_token %}
+              <button type="submit" class="lf-action-item danger"><i class="fa-solid fa-trash"></i> Delete</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="kanban-empty">Drag tasks here or click + Add Task</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Column 2: In Progress -->
+  <div class="glass-card kanban-col" data-status="IN_PROGRESS" ondragover="handleColDragOver(event)" ondragleave="handleColDragLeave(event)" ondrop="handleColDrop(event, 'IN_PROGRESS')">
+    <div class="kanban-col-header">
+      <h2>In Progress (<span id="count-IN_PROGRESS">{{ in_progress_tasks|length }}</span>)</h2>
+    </div>
+    <div class="kanban-col-body" id="col-IN_PROGRESS">
+      {% for task in in_progress_tasks %}
+      <div
+        class="kanban-item workout-item"
+        draggable="true"
+        data-id="{{ task.pk }}"
+        data-status="IN_PROGRESS"
+        data-raw-title="{{ task.title }}"
+        data-title="{{ task.title|lower }}"
+        data-subject="{{ task.subject|default:''|lower }}"
+        data-date="{{ task.deadline_iso|default:'9999-12-31' }}"
+        data-prio="{{ task.prio_rank }}"
+        onclick="selectTaskForTimer(event, this)"
+        ondragstart="handleItemDragStart(event, this)"
+        ondragend="handleItemDragEnd(this)"
+      >
+        <div class="kanban-item-left">
+          <form method="post" action="{% url 'toggle_task_status' task.pk %}" style="margin: 0">
+            {% csrf_token %}
+            <button type="submit" class="kanban-circle-btn in-progress" title="Mark Completed"></button>
+          </form>
+          <div style="flex: 1; min-width: 0;">
+            <div class="kanban-title-row">
+              <span class="kanban-prio-dot {{ task.dot_class }}" title="{{ task.get_priority_display }} Priority"></span>
+              <span class="kanban-task-title">{{ task.title }}</span>
+            </div>
+            <div class="kanban-sub-row">
+              <span class="kanban-date-sub">
+                {% if task.deadline %}{{ task.deadline|date:"j M" }}{% else %}No date{% endif %}{% if task.subject %} • {{ task.subject }}{% endif %}
+              </span>
+              <span class="kanban-task-timer" id="task-timer-{{ task.pk }}" data-init-sec="{{ task.total_focus_seconds|default:0 }}">00:00:00</span>
+            </div>
+            {% if task.description %}
+            <div class="kanban-desc-preview" title="{{ task.description }}">{{ task.description }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="lf-action-menu-wrap">
+          <button type="button" class="more-icon-btn" onclick="toggleLfActionMenu(event, this)" title="Options">
+            <i class="fa-solid fa-ellipsis"></i>
+          </button>
+          <div class="lf-action-dropdown">
+            <button
+              type="button"
+              class="lf-action-item"
+              data-url="{% url 'edit_task' task.pk %}"
+              data-title="{{ task.title|escapejs }}"
+              data-subject="{{ task.subject|default:''|escapejs }}"
+              data-description="{{ task.description|default:''|escapejs }}"
+              data-priority="{{ task.priority }}"
+              data-status="{{ task.status }}"
+              data-deadline="{{ task.deadline_iso }}"
+              onclick="openTaskModal(this)"
+            >
+              <i class="fa-solid fa-pen"></i> Edit
+            </button>
+            <form method="post" action="{% url 'delete_task' task.pk %}" onsubmit="return confirm('Delete {{ task.title|escapejs }}?');">
+              {% csrf_token %}
+              <button type="submit" class="lf-action-item danger"><i class="fa-solid fa-trash"></i> Delete</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="kanban-empty">Drag active tasks here</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Column 3: Done -->
+  <div class="glass-card kanban-col" data-status="DONE" ondragover="handleColDragOver(event)" ondragleave="handleColDragLeave(event)" ondrop="handleColDrop(event, 'DONE')">
+    <div class="kanban-col-header">
+      <h2>Done (<span id="count-DONE">{{ done_tasks|length }}</span>)</h2>
+    </div>
+    <div class="kanban-col-body" id="col-DONE">
+      {% for task in done_tasks %}
+      <div
+        class="kanban-item workout-item"
+        draggable="true"
+        data-id="{{ task.pk }}"
+        data-status="DONE"
+        data-raw-title="{{ task.title }}"
+        data-title="{{ task.title|lower }}"
+        data-subject="{{ task.subject|default:''|lower }}"
+        data-date="{{ task.deadline_iso|default:'9999-12-31' }}"
+        data-prio="{{ task.prio_rank }}"
+        onclick="selectTaskForTimer(event, this)"
+        ondragstart="handleItemDragStart(event, this)"
+        ondragend="handleItemDragEnd(this)"
+      >
+        <div class="kanban-item-left">
+          <form method="post" action="{% url 'toggle_task_status' task.pk %}" style="margin: 0">
+            {% csrf_token %}
+            <button type="submit" class="kanban-circle-btn done" title="Reopen Task">
+              <i class="fa-solid fa-check"></i>
+            </button>
+          </form>
+          <div style="flex: 1; min-width: 0;">
+            <div class="kanban-title-row">
+              <span class="kanban-prio-dot {{ task.dot_class }}" title="{{ task.get_priority_display }} Priority"></span>
+              <span class="kanban-task-title">{{ task.title }}</span>
+            </div>
+            <div class="kanban-sub-row">
+              <span class="kanban-date-sub">
+                {% if task.deadline %}{{ task.deadline|date:"j M" }}{% else %}No date{% endif %}{% if task.subject %} • {{ task.subject }}{% endif %}
+              </span>
+              <span class="kanban-task-timer" id="task-timer-{{ task.pk }}" data-init-sec="{{ task.total_focus_seconds|default:0 }}">00:00:00</span>
+            </div>
+            {% if task.description %}
+            <div class="kanban-desc-preview" title="{{ task.description }}">{{ task.description }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="lf-action-menu-wrap">
+          <button type="button" class="more-icon-btn" onclick="toggleLfActionMenu(event, this)" title="Options">
+            <i class="fa-solid fa-ellipsis"></i>
+          </button>
+          <div class="lf-action-dropdown">
+            <button
+              type="button"
+              class="lf-action-item"
+              data-url="{% url 'edit_task' task.pk %}"
+              data-title="{{ task.title|escapejs }}"
+              data-subject="{{ task.subject|default:''|escapejs }}"
+              data-description="{{ task.description|default:''|escapejs }}"
+              data-priority="{{ task.priority }}"
+              data-status="{{ task.status }}"
+              data-deadline="{{ task.deadline_iso }}"
+              onclick="openTaskModal(this)"
+            >
+              <i class="fa-solid fa-pen"></i> Edit
+            </button>
+            <form method="post" action="{% url 'delete_task' task.pk %}" onsubmit="return confirm('Delete {{ task.title|escapejs }}?');">
+              {% csrf_token %}
+              <button type="submit" class="lf-action-item danger"><i class="fa-solid fa-trash"></i> Delete</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="kanban-empty">Completed tasks appear here</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Bottom Dynamic Study / Focus Timer Bar -->
+<section class="glass-card focus-timer-bar" id="focusTimerBar">
+  <div class="timer-active-header" id="timerActiveHeader">
+    <div class="timer-active-chips" id="activeTaskChips"></div>
+    <button type="button" class="timer-clear-task-btn" onclick="clearActiveFocusTask()" title="Stop & Clear All">
+      <i class="fa-solid fa-xmark"></i> Clear All
+    </button>
+  </div>
+
+  <div class="timer-controls-row">
+    <div class="timer-left">
+      <button type="button" class="timer-play-circle" id="timerIconBtn" onclick="toggleFocusTimer()" title="Start / Pause">
+        <i class="fa-solid fa-play" id="timerPlayIcon"></i>
+      </button>
+      <div class="timer-clock" id="timerDisplay">00:00:00</div>
+    </div>
+
+    <div class="timer-actions">
+      <button type="button" class="lf-btn-primary timer-start-btn" id="timerMainBtn" onclick="toggleFocusTimer()">Start</button>
+      <button type="button" class="glass-pill-btn" id="timerResetBtn" style="display: none;" onclick="resetFocusTimer()">Reset</button>
+    </div>
+
+    <div class="timer-weekly-stats">
+      <span>This Week : <span id="weeklyFocusLabel">0 hrs 0min</span></span>
+      <div class="signal-bars" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
       </div>
     </div>
-  </body>
-</html>
+  </div>
+</section>
+
+<!-- Add / Edit Task Modal -->
+<div class="lf-modal-backdrop" id="taskModal">
+  <div class="glass-card lf-modal-box">
+    <div class="lf-modal-title" id="taskModalTitle">Add Task</div>
+    <form method="post" id="taskForm" action="{% url 'add_task' %}">
+      {% csrf_token %}
+      <div class="lf-form-group">
+        <label for="taskTitle">Task Title</label>
+        <input type="text" name="title" id="taskTitle" class="lf-input" placeholder="e.g., Revision Final Exam DSA" required />
+      </div>
+
+      <div class="modal-two-col">
+        <div class="lf-form-group">
+          <label for="taskSubject">Subject / Tag</label>
+          <input type="text" name="subject" id="taskSubject" class="lf-input" placeholder="e.g., DSA, FYP, Personal" />
+        </div>
+
+        <div class="lf-form-group">
+          <label for="taskPriority">Priority</label>
+          <select name="priority" id="taskPriority" class="lf-input">
+            <option value="HIGH">High</option>
+            <option value="MEDIUM" selected>Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-two-col">
+        <div class="lf-form-group">
+          <label for="taskStatus">Column Status</label>
+          <select name="status" id="taskStatus" class="lf-input">
+            <option value="TODO" selected>To-Do</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="DONE">Done</option>
+          </select>
+        </div>
+
+        <div class="lf-form-group">
+          <label for="taskDeadline">Due Date</label>
+          <div class="lf-date-wrap" id="taskDeadlineWrap">
+            <input type="text" name="deadline" id="taskDeadline" class="lf-input" value="{{ today_iso }}" placeholder="Select due date..." />
+            <i class="fa-regular fa-calendar"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="lf-form-group">
+        <label for="taskDescription">Description</label>
+        <textarea
+          name="description"
+          id="taskDescription"
+          class="lf-input"
+          rows="3"
+          style="resize: vertical; min-height: 76px;"
+          placeholder="Add notes, sub-steps, or submission links..."
+        ></textarea>
+      </div>
+
+      <div class="lf-modal-actions">
+        <button type="button" class="glass-pill-btn" onclick="closeLfModal('taskModal')">Cancel</button>
+        <button type="submit" class="lf-btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+  const CSRF_TOKEN = "{{ csrf_token }}";
+
+  const taskDatePicker = flatpickr("#taskDeadline", {
+    altInput: true,
+    altFormat: "d M Y",
+    altInputClass: "lf-input",
+    dateFormat: "Y-m-d",
+    defaultDate: "{{ today_iso }}",
+    disableMobile: true,
+    static: true,
+    position: "above",
+    monthSelectorType: "static",
+    appendTo: document.getElementById("taskDeadlineWrap"),
+  });
+
+  function openTaskModal(btn = null) {
+    document.querySelectorAll(".lf-action-dropdown.open").forEach((m) => m.classList.remove("open"));
+    const isEdit = Boolean(btn);
+    document.getElementById("taskModalTitle").textContent = isEdit ? "Edit Task" : "Add Task";
+    document.getElementById("taskForm").action = isEdit ? btn.dataset.url : "{% url 'add_task' %}";
+    document.getElementById("taskTitle").value = isEdit ? btn.dataset.title : "";
+    document.getElementById("taskSubject").value = isEdit ? btn.dataset.subject : "";
+    document.getElementById("taskDescription").value = isEdit ? (btn.dataset.description || "") : "";
+    document.getElementById("taskPriority").value = isEdit ? (btn.dataset.priority || "MEDIUM") : "MEDIUM";
+    document.getElementById("taskStatus").value = isEdit ? (btn.dataset.status || "TODO") : "TODO";
+    taskDatePicker.setDate(isEdit && btn.dataset.deadline && btn.dataset.deadline !== "9999-12-31" ? btn.dataset.deadline : "{{ today_iso }}", true, "Y-m-d");
+    openLfModal("taskModal");
+  }
+
+  /* Live Search & Sort across all 3 Kanban columns */
+  const globalTopSearch = document.querySelector(
+    '.top-search input, #globalSearchInput, input[placeholder*="Search anything"]'
+  );
+
+  if (globalTopSearch) {
+    globalTopSearch.placeholder = "Search tasks ......";
+    globalTopSearch.addEventListener("input", filterAndSortKanban);
+  }
+
+  function filterAndSortKanban() {
+    const query = (globalTopSearch ? globalTopSearch.value : "").trim().toLowerCase();
+    const sortBy = document.getElementById("taskSortSelect").value;
+
+    ["TODO", "IN_PROGRESS", "DONE"].forEach((status) => {
+      const colBody = document.getElementById("col-" + status);
+      const items = Array.from(colBody.querySelectorAll(".kanban-item"));
+
+      items.sort((a, b) => {
+        if (sortBy === "priority") return Number(a.dataset.prio) - Number(b.dataset.prio);
+        if (sortBy === "title") return a.dataset.title.localeCompare(b.dataset.title);
+        return a.dataset.date.localeCompare(b.dataset.date);
+      });
+
+      let visibleCount = 0;
+      items.forEach((item) => {
+        const match = !query || item.dataset.title.includes(query) || item.dataset.subject.includes(query);
+        item.style.display = match ? "flex" : "none";
+        if (match) visibleCount++;
+        colBody.appendChild(item);
+      });
+
+      document.getElementById("count-" + status).textContent = visibleCount;
+      const emptyEl = colBody.querySelector(".kanban-empty");
+      if (emptyEl) emptyEl.style.display = visibleCount === 0 ? "block" : "none";
+    });
+  }
+
+  /* Drag-and-Drop between Kanban Columns */
+  let draggedItem = null;
+
+  function handleItemDragStart(e, el) {
+    draggedItem = el;
+    el.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", el.dataset.id);
+  }
+
+  function handleItemDragEnd(el) {
+    el.classList.remove("dragging");
+    document.querySelectorAll(".kanban-col").forEach((c) => c.classList.remove("drag-over"));
+  }
+
+  function handleColDragOver(e) {
+    e.preventDefault();
+    e.currentTarget.classList.add("drag-over");
+  }
+
+  function handleColDragLeave(e) {
+    e.currentTarget.classList.remove("drag-over");
+  }
+
+  async function handleColDrop(e, targetStatus) {
+    e.preventDefault();
+    const col = e.currentTarget;
+    col.classList.remove("drag-over");
+    if (!draggedItem || draggedItem.dataset.status === targetStatus) return;
+
+    const taskId = draggedItem.dataset.id;
+    const colBody = document.getElementById("col-" + targetStatus);
+    const emptyMsg = colBody.querySelector(".kanban-empty");
+    if (emptyMsg) emptyMsg.remove();
+
+    draggedItem.dataset.status = targetStatus;
+    const circleBtn = draggedItem.querySelector(".kanban-circle-btn");
+    circleBtn.className = "kanban-circle-btn" + (targetStatus === "DONE" ? " done" : targetStatus === "IN_PROGRESS" ? " in-progress" : "");
+    circleBtn.innerHTML = targetStatus === "DONE" ? '<i class="fa-solid fa-check"></i>' : "";
+
+    // Ensure timer readout exists if moved from TODO into IN_PROGRESS or DONE
+    const subEl = draggedItem.querySelector(".kanban-date-sub");
+    if (subEl && !draggedItem.querySelector(".kanban-task-timer")) {
+      const wrap = document.createElement("div");
+      wrap.className = "kanban-sub-row";
+      subEl.parentNode.insertBefore(wrap, subEl);
+      wrap.appendChild(subEl);
+      const timerSpan = document.createElement("span");
+      timerSpan.className = "kanban-task-timer";
+      timerSpan.id = "task-timer-" + taskId;
+      timerSpan.textContent = formatHMS(getTaskTimersMap()[taskId] || 0);
+      wrap.appendChild(timerSpan);
+    }
+
+    // Stop active timer if dropped into DONE
+    if (targetStatus === "DONE" && typeof removeTaskFromTimer === "function") {
+      removeTaskFromTimer(taskId);
+    }
+
+    colBody.appendChild(draggedItem);
+    filterAndSortKanban();
+
+    await fetch(`/dashboard/tasks/${taskId}/move/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-CSRFToken": CSRF_TOKEN,
+      },
+      body: `status=${encodeURIComponent(targetStatus)}`,
+    });
+  }
+  
+  /* Dynamic Task Focus Timer & Weekly Accumulated Time */
+  const WEEK_STORAGE_KEY = "lifeflow_weekly_focus_sec";
+  const TASK_TIMERS_KEY = "lifeflow_task_timers_map";
+  const ACTIVE_TASKS_KEY = "lifeflow_active_focus_tasks";
+
+  let activeTasks = []; // Array of { id, name }
+  let isRunning = false;
+  let timerInterval = null;
+
+  function formatHMS(totalSec) {
+    const hrs = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+    const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+    const secs = String(totalSec % 60).padStart(2, "0");
+    return `${hrs}:${mins}:${secs}`;
+  }
+
+  function getWeeklySeconds() {
+    return parseInt(localStorage.getItem(WEEK_STORAGE_KEY) || "0", 10) || 0;
+  }
+
+  function getTaskTimersMap() {
+    try {
+      return JSON.parse(localStorage.getItem(TASK_TIMERS_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function saveActiveTasks() {
+    localStorage.setItem(ACTIVE_TASKS_KEY, JSON.stringify(activeTasks));
+  }
+
+  function setTaskSeconds(taskId, sec) {
+    const map = getTaskTimersMap();
+    map[taskId] = sec;
+    localStorage.setItem(TASK_TIMERS_KEY, JSON.stringify(map));
+    const cardTimer = document.getElementById("task-timer-" + taskId);
+    if (cardTimer) cardTimer.textContent = formatHMS(sec);
+  }
+
+  function syncAllCardTimers() {
+    const map = getTaskTimersMap();
+    document.querySelectorAll("[id^='task-timer-']").forEach((el) => {
+      const id = el.id.replace("task-timer-", "");
+      const dbSec = parseInt(el.dataset.initSec || "0", 10) || 0;
+      const val = Math.max(map[id] || 0, dbSec);
+      map[id] = val;
+      el.textContent = formatHMS(val);
+    });
+    localStorage.setItem(TASK_TIMERS_KEY, JSON.stringify(map));
+  }
+
+  function renderTimerUI() {
+    const bar = document.getElementById("focusTimerBar");
+    const chipsContainer = document.getElementById("activeTaskChips");
+    const timersMap = getTaskTimersMap();
+    const activeIds = new Set(activeTasks.map((t) => t.id));
+
+    if (activeTasks.length > 0) {
+      bar.classList.add("has-active-task");
+      chipsContainer.innerHTML = activeTasks
+        .map(
+          (t) => `
+          <span class="timer-task-chip">
+            <span>${t.name}</span>
+            <span class="chip-time">${formatHMS(timersMap[t.id] || 0)}</span>
+            <button type="button" onclick="removeTaskFromTimer('${t.id}')" title="Remove from timer">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </span>`
+        )
+        .join("");
+    } else {
+      bar.classList.remove("has-active-task");
+      chipsContainer.innerHTML = "";
+    }
+
+    document.querySelectorAll(".kanban-item").forEach((el) => {
+      el.classList.toggle("is-tracking", activeIds.has(el.dataset.id));
+    });
+
+    // Main clock shows the most recently added active task's timer (or 00:00:00)
+    const primaryTask = activeTasks[activeTasks.length - 1];
+    const mainSec = primaryTask ? timersMap[primaryTask.id] || 0 : 0;
+    document.getElementById("timerDisplay").textContent = formatHMS(mainSec);
+
+    const totalWeek = getWeeklySeconds();
+    const wHrs = Math.floor(totalWeek / 3600);
+    const wMins = Math.floor((totalWeek % 3600) / 60);
+    document.getElementById("weeklyFocusLabel").textContent = `${wHrs} hrs ${wMins}min`;
+  }
+
+  async function moveTaskToInProgress(itemEl) {
+    if (!itemEl || itemEl.dataset.status === "IN_PROGRESS") return;
+    const taskId = itemEl.dataset.id;
+    const colBody = document.getElementById("col-IN_PROGRESS");
+    const emptyMsg = colBody.querySelector(".kanban-empty");
+    if (emptyMsg) emptyMsg.remove();
+
+    itemEl.dataset.status = "IN_PROGRESS";
+    const circleBtn = itemEl.querySelector(".kanban-circle-btn");
+    circleBtn.className = "kanban-circle-btn in-progress";
+    circleBtn.innerHTML = "";
+
+    const subEl = itemEl.querySelector(".kanban-date-sub");
+    if (subEl && !itemEl.querySelector(".kanban-task-timer")) {
+      const wrap = document.createElement("div");
+      wrap.className = "kanban-sub-row";
+      subEl.parentNode.insertBefore(wrap, subEl);
+      wrap.appendChild(subEl);
+      const timerSpan = document.createElement("span");
+      timerSpan.className = "kanban-task-timer";
+      timerSpan.id = "task-timer-" + taskId;
+      timerSpan.textContent = formatHMS(getTaskTimersMap()[taskId] || 0);
+      wrap.appendChild(timerSpan);
+    }
+
+    colBody.appendChild(itemEl);
+    filterAndSortKanban();
+
+    await fetch(`/dashboard/tasks/${taskId}/move/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-CSRFToken": CSRF_TOKEN,
+      },
+      body: `status=IN_PROGRESS`,
+    });
+  }
+
+  function selectTaskForTimer(e, itemEl) {
+    if (e.target.closest("button, form, .lf-action-menu-wrap")) return;
+    if (itemEl.dataset.status === "DONE") return;
+
+    const id = itemEl.dataset.id;
+    const name = itemEl.dataset.rawTitle || itemEl.querySelector(".kanban-task-title").textContent.trim();
+    const existingIdx = activeTasks.findIndex((t) => t.id === id);
+
+    if (existingIdx !== -1) {
+      // Clicking an already-active card toggles it off
+      activeTasks.splice(existingIdx, 1);
+      saveActiveTasks();
+      if (activeTasks.length === 0) {
+        pauseTimerLoop();
+        document.getElementById("timerMainBtn").textContent = "Start";
+        document.getElementById("timerResetBtn").style.display = "none";
+      }
+      renderTimerUI();
+      return;
+    }
+
+    activeTasks.push({ id, name });
+    saveActiveTasks();
+
+    if (itemEl.dataset.status === "TODO") {
+      moveTaskToInProgress(itemEl);
+    }
+
+    if (!isRunning) {
+      startTimerLoop();
+    }
+    renderTimerUI();
+  }
+
+  function removeTaskFromTimer(taskId) {
+    activeTasks = activeTasks.filter((t) => t.id !== taskId);
+    saveActiveTasks();
+    if (activeTasks.length === 0) {
+      pauseTimerLoop();
+      document.getElementById("timerMainBtn").textContent = "Start";
+      document.getElementById("timerResetBtn").style.display = "none";
+    }
+    renderTimerUI();
+  }
+
+  function startTimerLoop() {
+    if (timerInterval) clearInterval(timerInterval);
+    isRunning = true;
+    document.getElementById("timerMainBtn").textContent = "Pause";
+    document.getElementById("timerPlayIcon").className = "fa-solid fa-pause";
+    document.getElementById("timerResetBtn").style.display = "inline-flex";
+
+    timerInterval = setInterval(() => {
+      localStorage.setItem(WEEK_STORAGE_KEY, String(getWeeklySeconds() + 1));
+      const map = getTaskTimersMap();
+      activeTasks.forEach((t) => {
+        const nextSec = (map[t.id] || 0) + 1;
+        setTaskSeconds(t.id, nextSec);
+      });
+      renderTimerUI();
+    }, 1000);
+  }
+
+  function pauseTimerLoop() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    isRunning = false;
+    document.getElementById("timerMainBtn").textContent = activeTasks.length ? "Resume" : "Start";
+    document.getElementById("timerPlayIcon").className = "fa-solid fa-play";
+  }
+
+  function toggleFocusTimer() {
+    if (isRunning) {
+      pauseTimerLoop();
+    } else {
+      if (activeTasks.length === 0) {
+        const candidate =
+          document.querySelector("#col-IN_PROGRESS .kanban-item") ||
+          document.querySelector("#col-TODO .kanban-item");
+        if (candidate) {
+          const id = candidate.dataset.id;
+          const name = candidate.dataset.rawTitle || candidate.querySelector(".kanban-task-title").textContent.trim();
+          activeTasks.push({ id, name });
+          saveActiveTasks();
+          if (candidate.dataset.status === "TODO") {
+            moveTaskToInProgress(candidate);
+          }
+        }
+      }
+      startTimerLoop();
+      renderTimerUI();
+    }
+  }
+
+  function resetFocusTimer() {
+    pauseTimerLoop();
+    activeTasks.forEach((t) => setTaskSeconds(t.id, 0));
+    document.getElementById("timerMainBtn").textContent = "Start";
+    document.getElementById("timerResetBtn").style.display = "none";
+    renderTimerUI();
+  }
+
+  function clearActiveFocusTask() {
+    pauseTimerLoop();
+    activeTasks = [];
+    localStorage.removeItem(ACTIVE_TASKS_KEY);
+    document.getElementById("timerMainBtn").textContent = "Start";
+    document.getElementById("timerResetBtn").style.display = "none";
+    renderTimerUI();
+  }
+
+  (function initSavedFocusState() {
+    syncAllCardTimers();
+    try {
+      const saved = JSON.parse(localStorage.getItem(ACTIVE_TASKS_KEY) || "[]");
+      if (Array.isArray(saved)) {
+        activeTasks = saved.filter((t) => {
+          const el = document.querySelector(`.kanban-item[data-id="${t.id}"]`);
+          return el && el.dataset.status !== "DONE";
+        });
+        saveActiveTasks();
+        if (activeTasks.length > 0) {
+          document.getElementById("timerMainBtn").textContent = "Resume";
+          document.getElementById("timerResetBtn").style.display = "inline-flex";
+        }
+      }
+    } catch {}
+    renderTimerUI();
+  })();
+</script>
+{% endblock %}
