@@ -397,6 +397,38 @@
   checkDueHabitReminders();
   setInterval(checkDueHabitReminders, 10000);
 
+  function checkDueSubscriptionReminders() {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+  const subs = JSON.parse(localStorage.getItem("lifeflow_sub_reminders") || "[]");
+  if (!subs.length) return;
+
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const todayDate = new Date(todayStr + "T00:00:00");
+  let updated = false;
+
+  subs.forEach((sub) => {
+    const billDate = new Date(sub.nextDate + "T00:00:00");
+    const diffDays = Math.round((billDate - todayDate) / (1000 * 60 * 60 * 24));
+
+    if (diffDays >= 0 && diffDays <= 3 && sub.lastNotifiedDate !== todayStr) {
+      const whenText = diffDays === 0 ? "today" : diffDays === 1 ? "tomorrow" : `in ${diffDays} days`;
+      new Notification(`Upcoming Payment: ${sub.name}`, {
+        body: `${sub.cost} is due ${whenText} (${sub.nextDate}).`,
+      });
+      sub.lastNotifiedDate = todayStr;
+      updated = true;
+    }
+  });
+
+  if (updated) {
+    localStorage.setItem("lifeflow_sub_reminders", JSON.stringify(subs));
+  }
+}
+
+document.addEventListener("DOMContentLoaded", checkDueSubscriptionReminders);
+
   function toggleDesktopSidebar() {
     const layout = document.getElementById("appLayout");
     const isCollapsed = layout.classList.toggle("sidebar-collapsed");

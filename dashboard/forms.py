@@ -70,7 +70,7 @@ class HabitForm(forms.ModelForm):
 class SubscriptionForm(forms.ModelForm):
     class Meta:
         model = Subscription
-        fields = ['service_name', 'cost', 'billing_cycle', 'next_billing_date', 'payment_method', 'is_active']
+        fields = ['service_name', 'cost', 'currency', 'billing_cycle', 'next_billing_date']
         widgets = {
             'next_billing_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'service_name': forms.TextInput(attrs={'class': 'form-control'}),
