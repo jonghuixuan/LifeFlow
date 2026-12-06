@@ -2,7 +2,6 @@ import calendar
 import json
 import os
 import re
-from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 
 from allauth.socialaccount.models import SocialAccount
@@ -23,6 +22,7 @@ from PIL import Image, ImageOps
 
 from .forms import TaskForm
 from .models import *
+from datetime import date, datetime, time, timedelta
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 # ==========================================
@@ -261,8 +261,7 @@ def notifications_page(request):
                 user=request.user,
                 deadline__isnull=False,
             )
-            .exclude(status__iexact='Completed')
-            .exclude(status__iexact='Done')
+            .exclude(status='DONE')
             .order_by('deadline')
         )
 
@@ -289,7 +288,7 @@ def notifications_page(request):
                     "badge": f"{task.priority} Priority Task" if task.priority else "Task Deadline",
                     "title": f"{subject_prefix}{task.title}",
                     "message": f"{due_text} ({task_date.strftime('%d %b %Y')}) • Status: {task.status}.",
-                    "action_url": "task_list",
+                    "action_url": "task_page",
                     "action_label": "View Tasks",
                 })
 
@@ -458,7 +457,7 @@ def settings_page(request):
 def export_user_data(request):
     tasks = list(
         Task.objects.filter(user=request.user).values(
-            'title', 'subject', 'priority', 'status', 'deadline', 'estimated_hours'
+            'title', 'subject', 'description', 'priority', 'status', 'deadline', 'total_focus_seconds'
         )
     )
     habits = list(
@@ -899,8 +898,13 @@ def finance_page(request):
             'items': entry['items'],
         })
 
+    default_currency = (getattr(user_settings, 'currency', 'MYR') or 'MYR').upper()
+    currency_symbol = CURRENCY_SYMBOLS.get(default_currency, default_currency)
+
     context = {
         'module_title': 'Module 1: Finance',
+        'currency_code': default_currency,
+        'currency_symbol': currency_symbol,
         'transactions': transactions,
         'monthly_spending': f"{monthly_spending:.2f}",
         'spending_change': spending_change,
@@ -1380,11 +1384,11 @@ def _parse_deadline_dt(deadline_str):
     tz = timezone.get_current_timezone()
     if deadline_str:
         try:
-            d = datetime.date.fromisoformat(deadline_str)
-            return timezone.make_aware(datetime.datetime.combine(d, datetime.time(23, 59)), tz)
+            d = date.fromisoformat(deadline_str)
+            return timezone.make_aware(datetime.combine(d, time(23, 59)), tz)
         except ValueError:
             pass
-    return timezone.make_aware(datetime.datetime.combine(timezone.localdate(), datetime.time(23, 59)), tz)
+    return timezone.make_aware(datetime.combine(timezone.localdate(), time(23, 59)), tz)
 
 @login_required
 @require_POST
@@ -2028,7 +2032,7 @@ SUBSCRIPTION_BRANDS = {
     'twitch':      {'domain': 'twitch.tv',          'bg': '#9146ff', 'color': '#ffffff', 'label': 'TW'},
 
     # Music & Audio
-    'spotify':     {'domain': 'spotify.com',        'bg': '#191414', 'color': '#1ed760', 'label': 'S'},
+    'spotify':     {'domain': 'open.spotify.com',        'bg': '#191414', 'color': '#1ed760', 'label': 'S'},
     'apple music': {'domain': 'music.apple.com',    'bg': '#fa243c', 'color': '#ffffff', 'label': '♪'},
     'joox':        {'domain': 'joox.com',           'bg': '#10b981', 'color': '#ffffff', 'label': 'JOOX'},
     'tidal':       {'domain': 'tidal.com',          'bg': '#09090b', 'color': '#ffffff', 'label': 'TD'},
