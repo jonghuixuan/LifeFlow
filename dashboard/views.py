@@ -1780,10 +1780,6 @@ def habit_page(request):
     }
     return render(request, 'dashboard/habits.html', context)
 
-<<<<<<< HEAD
-
-=======
->>>>>>> fa017ce3f3f130b76da0ab776096262489378457
 # ==========================================
 # MODULE 5: HABIT TRACKER CRUD VIEWS
 # ==========================================
