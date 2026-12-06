@@ -25,6 +25,14 @@ urlpatterns = [
     
     path('tasks/', views.task_page, name='task_page'),
     path('fitness/', views.fitness_page, name='fitness_page'),
+    # Module 2: Health & Fitness Routes
+    path('fitness/', views.fitness_page, name='fitness_page'),
+    path('fitness/add-log/', views.add_fitness_log, name='add_fitness_log'),
+    path('fitness/<int:pk>/edit/', views.edit_fitness_log, name='edit_fitness_log'),
+    path('fitness/<int:pk>/delete/', views.delete_fitness_log, name='delete_fitness_log'),
+    path('fitness/water/add/', views.add_water_intake, name='add_water_intake'),
+    path('fitness/metrics/update/', views.update_health_metrics, name='update_health_metrics'),
+
     path('subscriptions/', views.subscription_page, name='subscription_page'),
     
     # Module 3: Task Management CRUD Routes

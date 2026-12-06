@@ -469,4 +469,130 @@
     }
   });
 </script>
+
+<script>
+  // Global Sliding Pill Indicator (shared by Habits, Finance, etc.)
+  window.moveLfFilterSlider = function (activeBtn, instant = false) {
+    const container = activeBtn?.closest(".lf-filter-pills");
+    if (!container) return;
+
+    let slider = container.querySelector(".lf-filter-slider");
+    if (!slider) {
+      slider = document.createElement("span");
+      slider.className = "lf-filter-slider";
+      container.prepend(slider);
+    }
+
+    const width = activeBtn.getBoundingClientRect().width || activeBtn.offsetWidth;
+    const left = activeBtn.offsetLeft;
+    if (!width) return;
+
+    // Optional semantic tint (for Finance Income / Expense pills)
+    slider.classList.remove("is-income", "is-expense");
+    if (activeBtn.dataset.type === "income") {
+      slider.classList.add("is-income");
+    } else if (activeBtn.dataset.type === "expense") {
+      slider.classList.add("is-expense");
+    }
+
+    if (instant) {
+      slider.style.transition = "none";
+      slider.style.width = `${width}px`;
+      slider.style.transform = `translateX(${left}px)`;
+      void slider.offsetHeight; // Force reflow
+      slider.style.transition = "";
+    } else {
+      container._isSliding = true;
+      slider.style.transition = "";
+      slider.style.width = `${width}px`;
+      slider.style.transform = `translateX(${left}px)`;
+      clearTimeout(slider._slideTimer);
+      slider._slideTimer = setTimeout(() => {
+        container._isSliding = false;
+      }, 360);
+    }
+  };
+
+  window.syncLfFilterSliders = function (instant = true) {
+    document.querySelectorAll(".lf-filter-pills").forEach((container) => {
+      if (container._isSliding && instant) return;
+      const activeBtn =
+        container.querySelector(".lf-filter-pill.active") ||
+        container.querySelector(".lf-filter-pill");
+      if (activeBtn) {
+        activeBtn.classList.add("active");
+        window.moveLfFilterSlider(activeBtn, instant);
+      }
+    });
+  };
+
+  // Global Custom Number Input Stepper
+  window.stepModalNumber = function (inputId, delta) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+
+    const min = input.min !== "" ? parseFloat(input.min) : -Infinity;
+    const max = input.max !== "" ? parseFloat(input.max) : Infinity;
+    const current = parseFloat(input.value) || 0;
+    const decimals = (String(delta).split(".")[1] || "").length;
+
+    const next = Math.min(max, Math.max(min, +(current + delta).toFixed(decimals)));
+    input.value = next;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+
+  // Global Three-Dots Action Menu Toggle (Habits, Fitness, etc.)
+  window.toggleLfActionMenu = function (e, btn) {
+    e.stopPropagation();
+    const wrap = btn.closest(".lf-action-menu-wrap");
+    const dropdown = wrap?.querySelector(".lf-action-dropdown");
+    const row = btn.closest(".habit-row, .workout-item");
+    if (!dropdown) return;
+
+    const isOpen = dropdown.classList.contains("open");
+
+    document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
+      menu.classList.remove("open");
+      menu.closest(".habit-row, .workout-item")?.classList.remove("menu-open");
+    });
+
+    if (!isOpen) {
+      dropdown.classList.add("open");
+      row?.classList.add("menu-open");
+    }
+  };
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".lf-action-menu-wrap")) {
+      document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
+        menu.classList.remove("open");
+        menu.closest(".habit-row, .workout-item")?.classList.remove("menu-open");
+      });
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    // Auto-bind clicks for pill bars that don't use inline onclick=""
+    document.querySelectorAll(".lf-filter-pills").forEach((container) => {
+      container.querySelectorAll(".lf-filter-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          container.querySelectorAll(".lf-filter-pill").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          window.moveLfFilterSlider(btn, false);
+        });
+      });
+
+      if ("ResizeObserver" in window) {
+        new ResizeObserver(() => window.syncLfFilterSliders(true)).observe(container);
+      }
+    });
+
+    window.syncLfFilterSliders(true);
+    requestAnimationFrame(() => window.syncLfFilterSliders(true));
+    document.fonts?.ready.then(() => window.syncLfFilterSliders(true));
+  });
+
+  window.addEventListener("load", () => window.syncLfFilterSliders(true));
+  window.addEventListener("resize", () => window.syncLfFilterSliders(true));
+</script>
 {% block page_js %}{% endblock %} {% endblock %}

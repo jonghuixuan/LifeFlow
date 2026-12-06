@@ -234,10 +234,10 @@
 
       <!-- Clean Centered Form Wrapper (No Card) -->
       <div class="form-wrapper">
-        <!-- Messages -->
+        <!-- Auth Error Messages Only -->
         {% if messages %}
           {% for message in messages %}
-            {% if 'error' in message.tags or 'warning' in message.tags %}
+            {% if 'error' in message.tags %}
             <div
               class="alert alert-danger alert-dismissible fade show text-center py-1 mb-3"
               role="alert"
@@ -531,8 +531,8 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    const alertMsg = document.querySelector(".alert");
-    if (alertMsg) {
+    const alertMsgs = document.querySelectorAll(".alert");
+    alertMsgs.forEach((alertMsg) => {
       const text = alertMsg.innerText.toLowerCase();
 
       if (
@@ -551,7 +551,7 @@
           alertMsg.remove();
         }, 500);
       }, 4000);
-    }
+    });
 
     const themeToggleBtn = document.getElementById("themeToggleBtn");
     const themeIcon = document.getElementById("themeIcon");

@@ -37,44 +37,32 @@
   /* Top 4 KPI Stat Cards */
   .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 20px;
-    margin-bottom: 22px;
+    margin-bottom: 20px;
   }
 
   .kpi-card {
+    min-width: 0;
     padding: 20px 22px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 148px;
-  }
-
-  .kpi-icon-wrap {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    background: var(--ctrl-bg);
-    border: 1px solid var(--ctrl-border);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 12px;
-    padding: 8px;
+    min-height: 158px;
   }
 
   .kpi-icon-slot {
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
 
   .kpi-icon-slot img {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     object-fit: contain;
     display: block;
     border: none !important;
@@ -82,13 +70,8 @@
     box-shadow: none !important;
   }
 
-  /* Per-icon optical size fine-tuning */
   .kpi-icon-slot img.icon-larger {
-    transform: scale(1.22);
-  }
-
-  .kpi-icon-slot img.icon-smaller {
-    transform: scale(0.88);
+    transform: scale(1.2);
   }
 
   .kpi-label {
@@ -113,22 +96,162 @@
   }
 
   .kpi-trend {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 600;
     color: #10b981;
     margin-top: 6px;
+    min-height: 18px;
   }
 
-  /* Middle 2 Analytics / Chart Panels */
+  .kpi-trend.negative {
+    color: #f87171;
+  }
+
+  /* Middle 2 Summary List Panels (Today's Habits & Upcoming Tasks) */
+  .widgets-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .widget-panel {
+    min-width: 0;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 175px;
+  }
+
+  .widget-panel .panel-header,
+  .analytics-panel .panel-header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 14px;
+  }
+
+  .widget-panel .panel-title,
+  .analytics-panel .panel-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin: 0;
+  }
+
+  .widget-panel .panel-view-all {
+    margin-left: auto;
+    flex-shrink: 0;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #38bdf8;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: opacity 0.15s ease;
+  }
+
+  .widget-panel .panel-view-all:hover {
+    opacity: 0.8;
+    text-decoration: underline;
+  }
+
+  .mini-item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .mini-item-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.92rem;
+    color: var(--text-main);
+  }
+
+  .mini-dot {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 50%;
+    background: rgba(148, 163, 184, 0.16);
+    border: 1px solid var(--ctrl-border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+  }
+
+  .mini-dot:hover {
+    border-color: #34d399;
+  }
+
+  .mini-dot.done {
+    background: #34d399;
+    border-color: #34d399;
+  }
+
+  .panel-footer-meta {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: var(--text-sub);
+    font-weight: 500;
+  }
+
+  /* Bottom 2 Analytics / Chart Panels */
   .analytics-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
   }
 
   .analytics-panel {
-    min-height: 240px;
-    padding: 22px;
+    min-width: 0;
+    min-height: 255px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .chart-canvas-wrap {
+    position: relative;
+    height: 165px;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .chart-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 10px;
+    font-size: 0.76rem;
+    color: var(--text-sub);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
   }
 
   @media (max-width: 1100px) {
@@ -138,6 +261,7 @@
   }
 
   @media (max-width: 768px) {
+    .widgets-grid,
     .analytics-grid {
       grid-template-columns: 1fr;
     }
@@ -188,6 +312,7 @@
     <div>
       <div class="kpi-label">Total Balance</div>
       <div class="kpi-value">{% if total_balance != None %}${{ total_balance }}{% else %}--{% endif %}</div>
+      <div class="kpi-trend">{% if balance_trend %}{{ balance_trend }}{% endif %}</div>
     </div>
   </div>
 
@@ -198,6 +323,7 @@
     <div>
       <div class="kpi-label">Tasks</div>
       <div class="kpi-value">{{ task_count|default:"--" }}</div>
+      <div class="kpi-trend">{% if task_trend %}{{ task_trend }}{% endif %}</div>
     </div>
   </div>
 
@@ -207,29 +333,128 @@
     </div>
     <div>
       <div class="kpi-label">Streak</div>
-      <div class="kpi-value">{% if habit_streak != None %}{{ habit_streak }} days{% else %}--{% endif %}</div>
+      <div class="kpi-value">{% if habit_streak != None %}{{ habit_streak }} day{{ habit_streak|pluralize }}{% else %}--{% endif %}</div>
+      <div class="kpi-trend"></div>
     </div>
   </div>
 
   <div class="glass-card glass-card-hover kpi-card">
     <div class="kpi-icon-slot">
-      <img src="{% static 'dashboard/images/mood1.png' %}" alt="Mood" />
+      <img src="{% static 'dashboard/images/mood1.png' %}" alt="Weekly Mood" />
     </div>
     <div>
-      <div class="kpi-label">Mood</div>
+      <div class="kpi-label">Weekly Mood</div>
       <div class="kpi-value">{% if avg_mood != None %}{{ avg_mood }}<span>/5</span>{% else %}--{% endif %}</div>
+      <div class="kpi-trend"></div>
     </div>
   </div>
 </div>
 
-<!-- 2 Middle Summary Panels (Ready for Charts / Upcoming Widgets) -->
+<!-- Middle 2 Summary Panels: Today's Habits & Upcoming Tasks -->
+<div class="widgets-grid">
+  <!-- Left: Today's Habits -->
+  <div class="glass-card widget-panel" id="dashboardHabitsWidget">
+    <div>
+      <div class="panel-header">
+        <h2 class="panel-title">Today's Habits</h2>
+        <a href="{% url 'habit_page' %}" class="panel-view-all">View All &rarr;</a>
+      </div>
+
+      <div class="mini-item-list">
+        {% for habit in todays_habits|slice:":3" %}
+          <div class="mini-item-row">
+            <form method="post" action="{% url 'toggle_habit_checkin' habit.pk %}" class="dash-habit-checkin-form" style="margin: 0; display: inline-flex;">
+              {% csrf_token %}
+              <button type="submit" class="mini-dot {% if habit.is_completed_today %}done{% endif %}" title="Toggle completion">
+                {% if habit.is_completed_today %}
+                  <i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.7rem;"></i>
+                {% endif %}
+              </button>
+            </form>
+            <span>{{ habit.name }}</span>
+          </div>
+        {% empty %}
+          <div class="mini-item-row" style="color: var(--text-sub); font-size: 0.86rem;">
+            No habits scheduled for today.
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="panel-footer-meta" id="dashHabitCounter">
+      {% if today_habit_total %}
+        {{ today_habit_done }} / {{ today_habit_total }} Completed
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right: Upcoming Tasks -->
+  <div class="glass-card widget-panel">
+    <div>
+      <div class="panel-header">
+        <h2 class="panel-title">Upcoming Tasks</h2>
+        <a href="{% url 'task_page' %}" class="panel-view-all">View All &rarr;</a>
+      </div>
+
+      <div class="mini-item-list">
+        {% for task in upcoming_tasks|slice:":3" %}
+          <div class="mini-item-row">
+            <span class="mini-dot"></span>
+            <span>{{ task.title }}</span>
+          </div>
+        {% empty %}
+          <div class="mini-item-row" style="color: var(--text-sub); font-size: 0.86rem;">
+            No upcoming tasks due soon.
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="panel-footer-meta">
+      {% if urgent_task_count %}
+        {{ urgent_task_count }} Urgent
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Bottom 2 Analytics / Chart Panels -->
 <div class="analytics-grid">
-  <div class="glass-card analytics-panel"></div>
-  <div class="glass-card analytics-panel"></div>
+  <!-- Left: This Month Overview (Income vs Expense) -->
+  <div class="glass-card analytics-panel">
+    <div class="panel-header" style="margin-bottom: 8px;">
+      <h2 class="panel-title">This Month Overview</h2>
+    </div>
+    <div class="chart-canvas-wrap">
+      <canvas id="monthOverviewChart"></canvas>
+    </div>
+    <div class="chart-legend">
+      <span class="legend-item"><span class="legend-dot" style="background: #2dd4bf;"></span> Income</span>
+      <span class="legend-item"><span class="legend-dot" style="background: #fb7185;"></span> Expense</span>
+    </div>
+  </div>
+
+  <!-- Right: Mood Trend -->
+  <div class="glass-card analytics-panel">
+    <div class="panel-header" style="margin-bottom: 8px;">
+      <h2 class="panel-title">Mood Trend</h2>
+    </div>
+    <div class="chart-canvas-wrap">
+      <canvas id="moodTrendChart"></canvas>
+    </div>
+    <div class="chart-legend">
+      <span class="legend-item"><span class="legend-dot" style="background: #f87171;"></span> Angry</span>
+      <span class="legend-item"><span class="legend-dot" style="background: #fb923c;"></span> Low</span>
+      <span class="legend-item"><span class="legend-dot" style="background: #facc15;"></span> Neutral</span>
+      <span class="legend-item"><span class="legend-dot" style="background: #a5b4fc;"></span> Good</span>
+      <span class="legend-item"><span class="legend-dot" style="background: #6366f1;"></span> Great</span>
+    </div>
+  </div>
 </div>
 {% endblock %}
 
 {% block page_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
   // Automatically update greeting based on user's local time
   (function () {
@@ -240,5 +465,200 @@
     else if (hour < 18) el.textContent = "Good Afternoon";
     else el.textContent = "Good Evening";
   })();
+
+  // Render Dashboard Charts
+  document.addEventListener("DOMContentLoaded", function () {
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    const tickColor = isLight ? "#64748b" : "#94a3b8";
+    const gridColor = isLight ? "rgba(15, 23, 42, 0.08)" : "rgba(255, 255, 255, 0.08)";
+
+    // 1. This Month Overview (Smooth Dual-Line Area Chart)
+    const overviewCtx = document.getElementById("monthOverviewChart");
+    if (overviewCtx) {
+      const ctx = overviewCtx.getContext("2d");
+      const incomeGrad = ctx.createLinearGradient(0, 0, 0, 160);
+      incomeGrad.addColorStop(0, "rgba(45, 212, 191, 0.28)");
+      incomeGrad.addColorStop(1, "rgba(45, 212, 191, 0.0)");
+
+      const expenseGrad = ctx.createLinearGradient(0, 0, 0, 160);
+      expenseGrad.addColorStop(0, "rgba(251, 113, 133, 0.25)");
+      expenseGrad.addColorStop(1, "rgba(251, 113, 133, 0.0)");
+
+      const incomeSeries = {{ monthly_income_series|default:"[0, 0, 0, 0]"|safe }};
+      const expenseSeries = {{ monthly_expense_series|default:"[0, 0, 0, 0]"|safe }};
+
+      new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: ["W1", "W2", "W3", "W4"],
+          datasets: [
+            {
+              label: "Income",
+              data: incomeSeries,
+              borderColor: "#2dd4bf",
+              backgroundColor: incomeGrad,
+              borderWidth: 2.5,
+              tension: 0.42,
+              fill: true,
+              pointRadius: 2.5,
+              pointBackgroundColor: "#2dd4bf",
+            },
+            {
+              label: "Expense",
+              data: expenseSeries,
+              borderColor: "#fb7185",
+              backgroundColor: expenseGrad,
+              borderWidth: 2.5,
+              tension: 0.42,
+              fill: true,
+              pointRadius: 2.5,
+              pointBackgroundColor: "#fb7185",
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: tickColor, font: { size: 11 } },
+            },
+            y: {
+              beginAtZero: true,
+              suggestedMax: 1100,
+              grid: { color: gridColor },
+              border: { display: false },
+              ticks: {
+                color: tickColor,
+                font: { size: 10 },
+                stepSize: 500,
+                callback: (v) => {
+                  if (v === 0) return "0";
+                  if (v >= 1000) {
+                    const k = v / 1000;
+                    return Number.isInteger(k) ? `${k}k` : `${k.toFixed(1)}k`;
+                  }
+                  return v;
+                },
+              },
+            },
+          },
+        },
+      });
+    }
+
+    // 2. Mood Trend (Mon-Sun Color-Coded Dots)
+    const moodCtx = document.getElementById("moodTrendChart");
+    if (moodCtx) {
+      const moodScores = {{ weekly_mood_series|default:"[null, null, null, null, null, null, null]"|safe }};
+      const moodColors = moodScores.map((v) => {
+        if (v === null || v === undefined) return "transparent";
+        if (v <= 1) return "#f87171"; // Angry
+        if (v <= 2) return "#fb923c"; // Low
+        if (v <= 3) return "#facc15"; // Neutral
+        if (v <= 4) return "#a5b4fc"; // Good
+        return "#6366f1";             // Great
+      });
+
+      new Chart(moodCtx.getContext("2d"), {
+        type: "line",
+        data: {
+          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+          datasets: [
+            {
+              label: "Mood",
+              data: moodScores,
+              borderColor: "rgba(148, 163, 184, 0.35)",
+              borderWidth: 1.5,
+              tension: 0.35,
+              spanGaps: true,
+              pointRadius: 6,
+              pointHoverRadius: 7,
+              pointBackgroundColor: moodColors,
+              pointBorderColor: moodColors,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: tickColor, font: { size: 11 } },
+            },
+            y: {
+              min: 1,
+              max: 5,
+              grid: { color: gridColor },
+              border: { display: false },
+              ticks: {
+                stepSize: 1,
+                autoSkip: false,
+                color: "transparent",
+              },
+            },
+          },
+        },
+      });
+    }
+  });
+
+  // Live AJAX Check-in on Dashboard Today's Habits widget
+  document.addEventListener("submit", async function (e) {
+    const form = e.target.closest(".dash-habit-checkin-form");
+    if (!form) return;
+
+    e.preventDefault();
+    const dot = form.querySelector(".mini-dot");
+    if (dot.dataset.busy === "true") return;
+
+    dot.dataset.busy = "true";
+    const wasDone = dot.classList.contains("done");
+    const nextDone = !wasDone;
+
+    dot.classList.toggle("done", nextDone);
+    dot.innerHTML = nextDone
+      ? '<i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.7rem;"></i>'
+      : "";
+
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        cache: "no-store",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const data = await response.json();
+      dot.classList.toggle("done", data.completed);
+      dot.innerHTML = data.completed
+        ? '<i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.7rem;"></i>'
+        : "";
+
+      const counterEl = document.getElementById("dashHabitCounter");
+      if (counterEl && data.today_total > 0) {
+        counterEl.textContent = `${data.today_done} / ${data.today_total} Completed`;
+      }
+
+      const streakCardVal = document.querySelector('.kpi-card img[alt="Streak"]')
+        ?.closest(".kpi-card")
+        ?.querySelector(".kpi-value");
+      if (streakCardVal && typeof data.full_streak === "number") {
+        streakCardVal.textContent = `${data.full_streak} day${data.full_streak === 1 ? "" : "s"}`;
+      }
+    } catch (err) {
+      dot.classList.toggle("done", wasDone);
+      dot.innerHTML = wasDone
+        ? '<i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.7rem;"></i>'
+        : "";
+    } finally {
+      dot.dataset.busy = "false";
+    }
+  });
 </script>
 {% endblock %}

@@ -6,6 +6,33 @@
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 <style>
+  @keyframes habitRowFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .habit-row.row-animate-in {
+    animation: habitRowFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .lf-check-circle:disabled,
+  .lf-check-circle.locked {
+    opacity: 0.35;
+    cursor: not-allowed;
+    border-style: dashed;
+  }
+
+  .lf-check-circle:disabled:active,
+  .lf-check-circle.locked:active {
+    transform: none;
+  }
+
   .habits-header {
     display: flex;
     align-items: center;
@@ -284,7 +311,7 @@
   }
 
   .cal-day.is-today {
-    box-shadow: 0 0 0 2px #93c5fd;
+    box-shadow: 0 0 0 2px #ffffff;
     font-weight: 700;
   }
 
@@ -307,16 +334,14 @@
     border-color: rgba(239, 68, 68, 0.55);
   }
 
-  html[data-theme="dark"] .cal-day.is-today {
-    box-shadow: 0 0 0 2px #ffffff;
-  }
-
   /* Bottom Card: Your Habits List */
   .habits-list-card {
     padding: 22px;
   }
 
   .list-header {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -326,12 +351,26 @@
   }
 
   .habit-row {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 14px 6px;
     border-bottom: 1px solid var(--ctrl-border);
     transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  /* Dim only the row's contents, NOT the row container itself (avoids trapping dropdown z-index) */
+  .habit-row.unscheduled-today .habit-left > span,
+  .habit-row.unscheduled-today .lf-badge-pill {
+    opacity: 0.62;
+  }
+
+  /* Elevate whichever row currently has its 3-dots menu open */
+  .habit-row:has(.lf-action-dropdown.open),
+  .habit-row.menu-open {
+    z-index: 100 !important;
   }
 
   .habit-row:last-child {
@@ -352,21 +391,6 @@
     gap: 5px;
   }
 
-  .more-icon-btn {
-    background: transparent;
-    border: none;
-    color: var(--text-sub);
-    cursor: pointer;
-    padding: 4px 8px;
-    border-radius: 8px;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-
-  .more-icon-btn:hover {
-    background: var(--ctrl-bg);
-    color: var(--text-main);
-  }
-
   #reminderTimeWrap,
   #editReminderTimeWrap {
     margin-top: 10px;
@@ -378,24 +402,6 @@
       grid-template-columns: 1fr;
     }
   }
-
-  /* Align select dropdown arrow with calendar icon & ensure dark option list */
-  .lf-modal-box select.lf-input {
-    appearance: none;
-    -webkit-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
-    background-repeat: no-repeat !important;
-    background-position: right 14px center !important;
-    background-size: 14px 14px !important;
-    padding-right: 38px !important;
-    cursor: pointer;
-  }
-
-  .lf-modal-box select.lf-input option {
-    background-color: #1e293b;
-    color: #f8fafc;
-  }
-
 </style>
 {% endblock %}
 
@@ -534,20 +540,29 @@
 
   <div id="habitRowsContainer">
     {% for habit in habits %}
-    <div class="habit-row"
+    <div class="habit-row {% if not habit.is_scheduled_today %}unscheduled-today{% endif %}"
          data-today="{{ habit.is_scheduled_today|yesno:'true,false' }}"
          data-completed="{{ habit.is_completed_today|yesno:'true,false' }}">
       <div class="habit-left">
-        <form method="post" action="{% url 'toggle_habit_checkin' habit.pk %}" class="ajax-checkin-form" style="margin: 0;">
-          {% csrf_token %}
-          <button type="submit"
-                  class="lf-check-circle {% if habit.is_completed_today %}checked{% endif %}"
-                  title="Toggle completion">
-            {% if habit.is_completed_today %}
-              <i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.75rem;"></i>
-            {% endif %}
+        {% if habit.is_scheduled_today %}
+          <form method="post" action="{% url 'toggle_habit_checkin' habit.pk %}" class="ajax-checkin-form" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit"
+                    class="lf-check-circle {% if habit.is_completed_today %}checked{% endif %}"
+                    title="Toggle completion">
+              {% if habit.is_completed_today %}
+                <i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.75rem;"></i>
+              {% endif %}
+            </button>
+          </form>
+        {% else %}
+          <button type="button"
+                  class="lf-check-circle locked"
+                  disabled
+                  title="Not scheduled for today ({{ habit.frequency_label }} • Starts {{ habit.start_date|date:'d M Y' }})">
+            <i class="fa-solid fa-lock" style="color: var(--text-sub); font-size: 0.62rem;"></i>
           </button>
-        </form>
+        {% endif %}
         <span>{{ habit.name }}</span>
         {% if habit.reminder_enabled and habit.reminder_time %}
           <span class="reminder-badge" title="Daily Reminder Active">
@@ -560,7 +575,7 @@
         <span class="lf-badge-pill">{{ habit.frequency_label }}</span>
 
         <div class="lf-action-menu-wrap">
-          <button type="button" class="more-icon-btn" title="Habit options" onclick="toggleHabitMenu(event, this)">
+          <button type="button" class="more-icon-btn" title="Habit options" onclick="toggleLfActionMenu(event, this)">
             <i class="fa-solid fa-ellipsis-vertical"></i>
           </button>
 
@@ -957,29 +972,6 @@
     popoverId: "editClockPopover",
   });
 
-  // Three-Dots Action Menu Logic
-  function toggleHabitMenu(e, btn) {
-    e.stopPropagation();
-    const dropdown = btn.nextElementSibling;
-    const isOpen = dropdown.classList.contains("open");
-
-    document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
-      menu.classList.remove("open");
-    });
-
-    if (!isOpen) {
-      dropdown.classList.add("open");
-    }
-  }
-
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".lf-action-menu-wrap")) {
-      document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
-        menu.classList.remove("open");
-      });
-    }
-  });
-
   async function toggleEditReminderInput(enabled) {
     document.getElementById("editReminderTimeWrap").style.display = enabled ? "block" : "none";
     if (enabled && "Notification" in window && Notification.permission === "default") {
@@ -988,7 +980,10 @@
   }
 
   function openEditHabitModal(btn) {
-    document.querySelectorAll(".lf-action-dropdown.open").forEach((m) => m.classList.remove("open"));
+    document.querySelectorAll(".lf-action-dropdown.open").forEach((m) => {
+      m.classList.remove("open");
+      m.closest(".habit-row")?.classList.remove("menu-open");
+    });
 
     const form = document.getElementById("editHabitForm");
     form.action = btn.getAttribute("data-url");
@@ -1015,8 +1010,27 @@
 
   // Filter Pills Logic
   let currentFilterMode = "all";
+  let currentSearchQuery = "";
 
-  function applyCurrentFilter() {
+  const globalSearchInput = document.querySelector(".global-search input");
+  if (globalSearchInput) {
+    globalSearchInput.placeholder = "Search habits by name or schedule...";
+
+    globalSearchInput.addEventListener("input", (e) => {
+      currentSearchQuery = e.target.value.trim().toLowerCase();
+      applyCurrentFilter();
+    });
+
+    globalSearchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && currentSearchQuery) {
+        globalSearchInput.value = "";
+        currentSearchQuery = "";
+        applyCurrentFilter();
+      }
+    });
+  }
+
+  function applyCurrentFilter(animateRows = false) {
     const rows = document.querySelectorAll(".habit-row");
     const emptyMsg = document.getElementById("filterEmptyMsg");
     let visibleCount = 0;
@@ -1024,18 +1038,35 @@
     rows.forEach((row) => {
       const isToday = row.dataset.today === "true";
       const isCompleted = row.dataset.completed === "true";
-      let show = true;
 
-      if (currentFilterMode === "today") show = isToday;
-      else if (currentFilterMode === "completed") show = isCompleted;
+      let matchesPill = true;
+      if (currentFilterMode === "today") matchesPill = isToday;
+      else if (currentFilterMode === "completed") matchesPill = isCompleted;
 
-      row.style.display = show ? "flex" : "none";
-      if (show) visibleCount++;
+      const rowText = row.innerText.toLowerCase();
+      const matchesSearch = !currentSearchQuery || rowText.includes(currentSearchQuery);
+
+      const show = matchesPill && matchesSearch;
+      if (show) {
+        row.style.display = "flex";
+        if (animateRows) {
+          row.classList.remove("row-animate-in");
+          void row.offsetWidth; // restart keyframe animation cleanly
+          row.style.animationDelay = `${Math.min(visibleCount * 25, 150)}ms`;
+          row.classList.add("row-animate-in");
+        }
+        visibleCount++;
+      } else {
+        row.style.display = "none";
+        row.classList.remove("row-animate-in");
+      }
     });
 
     if (emptyMsg) {
       if (rows.length > 0 && visibleCount === 0) {
-        if (currentFilterMode === "completed") {
+        if (currentSearchQuery) {
+          emptyMsg.textContent = `No habits matching "${globalSearchInput.value.trim()}"${currentFilterMode !== "all" ? ` in ${currentFilterMode}` : ""}.`;
+        } else if (currentFilterMode === "completed") {
           emptyMsg.textContent = "No habits completed yet — complete your habits for today!";
         } else if (currentFilterMode === "today") {
           emptyMsg.textContent = "No habits scheduled for today.";
@@ -1051,7 +1082,8 @@
     currentFilterMode = mode;
     document.querySelectorAll(".lf-filter-pill").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
-    applyCurrentFilter();
+    moveFilterSlider(btn);
+    applyCurrentFilter(true);
   }
 
   // Toggle reminder time input & request OS notification permission
@@ -1063,7 +1095,6 @@
       await Notification.requestPermission();
     }
   }
-
 
   // Sync localStorage reminders directly with Django's database state on every page load
   (function syncRemindersFromDjango() {

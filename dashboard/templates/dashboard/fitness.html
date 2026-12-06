@@ -1,38 +1,1637 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LifeFlow — {{ module_title }}</title>
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <style>
-      body {
-        background-color: #252529;
-        color: #ffffff;
-        min-height: 100vh;
-      }
-      .blank-canvas {
-        background-color: #2f3035;
-        border: 1px dashed #3c3e45;
-        border-radius: 12px;
-        padding: 90px 24px;
-        text-align: center;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="container py-5">
-      <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary">
-        <h3 class="fw-bold mb-0">{{ module_title }}</h3>
-        <a href="{% url 'workspace_hub' %}" class="btn btn-outline-info btn-sm">← Back to Quick Startup</a>
+{% extends 'dashboard/app_base.html' %}
+{% load static %}
+
+{% block title %}LifeFlow — Health & Fitness{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+<style>
+  .fitness-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .fitness-header h1 {
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+
+  /* Top 3 KPI Cards Grid */
+  .fitness-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 22px;
+  }
+
+  .fitness-kpi-card {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 196px;
+  }
+
+  .kpi-top-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .kpi-label {
+    font-size: 1.02rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 10px;
+  }
+
+  .kpi-main-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .kpi-value-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .kpi-badge-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  .kpi-badge-circle.weight {
+    background: rgba(56, 189, 248, 0.16);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+
+  .kpi-badge-circle.water {
+    background: rgba(14, 165, 233, 0.16);
+    color: #38bdf8;
+    border: 1px solid rgba(14, 165, 233, 0.35);
+  }
+
+  .kpi-badge-circle.calories {
+    background: rgba(251, 146, 60, 0.18);
+    color: #fb923c;
+    border: 1px solid rgba(251, 146, 60, 0.35);
+  }
+
+  /* Card 1: Weight Delta & Footer */
+  .weight-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    margin-top: 6px;
+  }
+
+  .weight-delta.down { color: #34d399; }
+  .weight-delta.up   { color: #fb923c; }
+  .weight-delta.flat { color: var(--text-sub); }
+
+  .weight-footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .updated-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    color: var(--text-sub);
+    font-size: 0.78rem;
+    font-weight: 500;
+  }
+
+  .inline-edit-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-sub);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .inline-edit-btn:hover {
+    background: var(--ctrl-bg);
+    border-color: var(--ctrl-border);
+    color: #38bdf8;
+  }
+
+  /* Card 2: Water Progress & Stepper Controls */
+  .water-track {
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    overflow: hidden;
+    margin: 14px 0;
+  }
+
+  .water-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 100%);
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .water-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .water-add-btn {
+    padding: 7px 20px;
+    border-radius: 999px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    color: var(--text-main);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .water-add-btn:hover {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.55);
+  }
+
+  .water-stepper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 999px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    min-width: 124px;
+  }
+
+  .water-amount-label {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-main);
+    user-select: none;
+    min-width: 52px;
+    text-align: center;
+  }
+
+  .stepper-step-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: transparent;
+    border: none;
+    color: var(--text-sub);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .stepper-step-btn:hover {
+    background: var(--nav-hover-bg);
+    color: #38bdf8;
+  }
+
+  .water-undo-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    color: var(--text-sub);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+
+  .water-undo-btn:hover:not(:disabled) {
+    background: rgba(248, 113, 113, 0.14);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #f87171;
+  }
+
+  .water-undo-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* Card 3: Calories Burned Subtext */
+  .cal-compare {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-top: 6px;
+  }
+
+  .cal-compare.pos { color: #fbbf24; }
+  .cal-compare.neg { color: var(--text-sub); }
+
+  .cal-activity-note {
+    font-size: 0.84rem;
+    color: var(--text-sub);
+    margin: 14px 0 0;
+  }
+
+  /* Bottom 2-Column Section */
+  .fitness-bottom-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: stretch;
+  }
+
+  .fitness-panel {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 12px;
+    min-height: 36px;
+    margin-bottom: 16px;
+  }
+
+  .panel-title {
+    font-size: 1.05rem !important;
+    font-weight: 600 !important;
+    line-height: 1.3 !important;
+    color: var(--text-main);
+    margin: 0 !important;
+    white-space: nowrap;
+  }
+
+  .view-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-sub);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .view-all-btn:hover {
+    background: var(--ctrl-bg);
+    border-color: var(--ctrl-border);
+    color: #38bdf8;
+  }
+
+  .chart-unit-label {
+    font-size: 0.74rem;
+    color: var(--text-sub);
+    margin-bottom: 4px;
+  }
+
+  .chart-canvas-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 250px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .chart-canvas-wrap canvas {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Recent Workouts List */
+  .workout-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 310px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .workout-item {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 14px;
+    border-radius: 14px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .workout-item:hover {
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+
+  .workout-item.menu-open {
+    z-index: 100 !important;
+  }
+
+  .workout-item-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .workout-cat-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+  }
+
+  .workout-info {
+    min-width: 0;
+  }
+
+  .workout-name {
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .workout-meta {
+    font-size: 0.78rem;
+    color: var(--text-sub);
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .workout-item-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .workout-kcal {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+
+  /* Quick Activity Preset Chips in Modal */
+  .preset-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .preset-chip {
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    color: var(--text-sub);
+    font-size: 0.76rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .preset-chip:hover {
+    border-color: #38bdf8;
+    color: var(--text-main);
+  }
+
+  .lf-form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  /* Live Calculated Calorie Banner */
+  .calc-calorie-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(251, 146, 60, 0.12);
+    border: 1px solid rgba(251, 146, 60, 0.32);
+    margin-bottom: 16px;
+  }
+
+  .calc-calorie-banner .calc-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .calc-calorie-banner .calc-sub {
+    font-size: 0.72rem;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .calc-calorie-banner .calc-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #fb923c;
+    flex-shrink: 0;
+  }
+
+  /* Workout History Modal */
+  .lf-modal-box.history-modal-box {
+    max-width: 640px;
+    width: 94%;
+  }
+
+  .history-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .history-modal-header .lf-modal-title {
+    margin: 0;
+  }
+
+  .history-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .history-search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 190px;
+  }
+
+  .history-search-wrap i {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-sub);
+    font-size: 0.8rem;
+    pointer-events: none;
+  }
+
+  .history-search-wrap .lf-input {
+    padding-left: 34px;
+    height: 36px;
+    font-size: 0.84rem;
+  }
+
+  .history-summary-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .history-stat-chip {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+  }
+
+  .history-stat-chip .stat-lbl {
+    font-size: 0.72rem;
+    color: var(--text-sub);
+  }
+
+  .history-stat-chip .stat-val {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-top: 2px;
+  }
+
+  .history-scroll-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 360px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  #historyRangePills.lf-filter-pills {
+    border-radius: 999px !important;
+    padding: 3px !important;
+  }
+
+  #historyRangePills .lf-filter-pill {
+    padding: 6px 14px;
+    font-size: 0.82rem;
+  }
+
+  #historyRangePills .lf-filter-slider {
+    border-radius: 999px !important;
+    top: 3px !important;
+    bottom: 3px !important;
+  }
+
+  @media (max-width: 1100px) {
+    .fitness-kpi-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .fitness-bottom-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 576px) {
+    .fitness-panel,
+    .fitness-kpi-card {
+      padding: 16px;
+    }
+    .chart-canvas-wrap {
+      min-height: 210px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block app_content %}
+<!-- Header Row -->
+<div class="fitness-header">
+  <h1>Health &amp; Fitness</h1>
+  <button type="button" class="lf-btn-primary" onclick="openLfModal('addLogModal'); recalcAddCalories();">
+    <i class="fa-solid fa-plus"></i>
+    <span>Add Log</span>
+  </button>
+</div>
+
+<!-- Top 3 KPI Cards -->
+<div class="fitness-kpi-grid">
+  <!-- Card 1: Current Weight -->
+  <div class="glass-card fitness-kpi-card">
+    <div class="kpi-top-row">
+      <div>
+        <div class="kpi-label">Current Weight</div>
+        <div class="kpi-value-row">
+          <div class="kpi-main-value">
+            {% if current_weight %}{{ current_weight }} kg{% else %}-- kg{% endif %}
+          </div>
+          <button type="button" class="inline-edit-btn" title="Update weight" onclick="openLfModal('weightModal')">
+            <i class="fa-solid fa-pen"></i>
+          </button>
+        </div>
+        {% if weight_delta is not None %}
+          {% if weight_delta < 0 %}
+            <div class="weight-delta down">
+              <i class="fa-solid fa-arrow-down"></i> {{ weight_delta }} kg
+            </div>
+          {% elif weight_delta > 0 %}
+            <div class="weight-delta up">
+              <i class="fa-solid fa-arrow-up"></i> +{{ weight_delta }} kg
+            </div>
+          {% else %}
+            <div class="weight-delta flat">No change</div>
+          {% endif %}
+        {% else %}
+          <div class="weight-delta flat" style="font-weight: 400; font-size: 0.82rem;">Log weight to track progress</div>
+        {% endif %}
       </div>
 
-      <div class="blank-canvas">
-        <p class="text-secondary mb-0">Blank module page — ready for implementation.</p>
+      <div class="kpi-badge-circle weight">
+        <i class="fa-solid fa-weight-scale"></i>
       </div>
     </div>
-  </body>
-</html>
+
+    <div class="weight-footer-row">
+      <span class="updated-pill">
+        <i class="fa-regular fa-clock"></i> {{ weight_updated_label }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Card 2: Water Today -->
+  <div class="glass-card fitness-kpi-card">
+    <div class="kpi-top-row">
+      <div>
+        <div class="kpi-label">Water Today</div>
+        <div class="kpi-value-row">
+          <div class="kpi-main-value" id="waterValueText">{{ water_liters }} / {{ water_target_liters }} L</div>
+          <button type="button" class="inline-edit-btn" title="Edit water intake & daily goal" onclick="openLfModal('waterModal')">
+            <i class="fa-solid fa-pen"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="kpi-badge-circle water">
+        <i class="fa-solid fa-glass-water"></i>
+      </div>
+    </div>
+
+    <div>
+      <div class="water-track">
+        <div class="water-fill" id="waterProgressBar" style="width: {{ water_pct }}%;"></div>
+      </div>
+
+      <form method="post" action="{% url 'add_water_intake' %}" id="waterQuickForm" class="water-controls">
+        {% csrf_token %}
+        <input type="hidden" name="amount_ml" id="waterAmountInput" value="250" />
+        <button type="submit" class="water-add-btn">Add</button>
+
+        <div class="water-stepper">
+          <button type="button" class="stepper-step-btn" onclick="stepWaterAmount(-1)" title="Decrease amount">
+            <i class="fa-solid fa-minus"></i>
+          </button>
+          <span class="water-amount-label" id="waterAmountLabel">250 ml</span>
+          <button type="button" class="stepper-step-btn" onclick="stepWaterAmount(1)" title="Increase amount">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        </div>
+
+        <button type="button"
+                id="waterUndoBtn"
+                class="water-undo-btn"
+                title="Subtract selected amount"
+                onclick="subtractWaterAmount()"
+                {% if water_ml <= 0 %}disabled{% endif %}>
+          <i class="fa-solid fa-rotate-left"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Card 3: Calories Burned -->
+  <div class="glass-card fitness-kpi-card">
+    <div class="kpi-top-row">
+      <div>
+        <div class="kpi-label">Calories Burned</div>
+        <div class="kpi-main-value">{{ calories_today }} kcal</div>
+        {% if calories_diff_pct is not None %}
+          {% if calories_diff_pct >= 0 %}
+            <div class="cal-compare pos">
+              <i class="fa-solid fa-arrow-up"></i> +{{ calories_diff_pct }}% vs yesterday
+            </div>
+          {% else %}
+            <div class="cal-compare neg">
+              <i class="fa-solid fa-arrow-down"></i> {{ calories_diff_pct }}% vs yesterday
+            </div>
+          {% endif %}
+        {% else %}
+          <div class="cal-compare neg" style="font-weight: 400; font-size: 0.82rem;">No calories logged yesterday</div>
+        {% endif %}
+      </div>
+
+      <div class="kpi-badge-circle calories">
+        <i class="fa-solid fa-fire"></i>
+      </div>
+    </div>
+
+    <p class="cal-activity-note">
+      {% if latest_today_activity %}
+        &bull; {{ latest_today_activity }}
+      {% else %}
+        &bull; No workouts logged today yet
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+<!-- Bottom 2-Column Section -->
+<div class="fitness-bottom-grid">
+  <!-- Left: Activity Trend Chart -->
+  <div class="glass-card fitness-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Activity Trend</h2>
+      <div class="lf-filter-pills" id="trendRangePills">
+        <button type="button" class="lf-filter-pill active" data-range="7D" onclick="switchTrendRange('7D', this)">7D</button>
+        <button type="button" class="lf-filter-pill" data-range="30D" onclick="switchTrendRange('30D', this)">30D</button>
+        <button type="button" class="lf-filter-pill" data-range="90D" onclick="switchTrendRange('90D', this)">90D</button>
+      </div>
+    </div>
+
+    <div class="chart-unit-label">Minutes</div>
+    <div class="chart-canvas-wrap">
+      <canvas id="activityTrendChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Right: Recent Workouts -->
+  <div class="glass-card fitness-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Recent Workouts</h2>
+      <button type="button" class="view-all-btn" title="View all workout history" onclick="openHistoryModal()">
+        <span>All ({{ all_workouts|length }})</span>
+        <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
+
+    <div class="workout-list" id="workoutListContainer">
+      {% for workout in recent_workouts %}
+      <div class="workout-item">
+        <div class="workout-item-left">
+          <div class="workout-cat-icon" style="background: {{ workout.visual.bg }}; color: {{ workout.visual.color }};">
+            <i class="{{ workout.visual.icon }}"></i>
+          </div>
+          <div class="workout-info">
+            <div class="workout-name">{{ workout.activity_name }}</div>
+            <div class="workout-meta">&bull; {{ workout.date|date:"M d" }} &middot; {{ workout.duration_display }}</div>
+          </div>
+        </div>
+
+        <div class="workout-item-right">
+          <span class="workout-kcal">{{ workout.calories_burned }}kcal</span>
+
+          <div class="lf-action-menu-wrap">
+            <button type="button" class="more-icon-btn" title="Workout options" onclick="toggleLfActionMenu(event, this)">
+              <i class="fa-solid fa-ellipsis-vertical"></i>
+            </button>
+
+            <div class="lf-action-dropdown">
+              <button type="button"
+                      class="lf-action-item"
+                      data-url="{% url 'edit_fitness_log' workout.pk %}"
+                      data-name="{{ workout.activity_name|escapejs }}"
+                      data-duration="{{ workout.duration_minutes }}"
+                      data-calories="{{ workout.calories_burned }}"
+                      data-date="{{ workout.date|date:'Y-m-d' }}"
+                      onclick="openEditWorkoutModal(this)">
+                <i class="fa-regular fa-pen-to-square"></i>
+                <span>Edit</span>
+              </button>
+
+              <form method="post" action="{% url 'delete_fitness_log' workout.pk %}" style="margin: 0;"
+                    onsubmit="return confirm('Delete this workout log?');">
+                {% csrf_token %}
+                <button type="submit" class="lf-action-item danger">
+                  <i class="fa-regular fa-trash-can"></i>
+                  <span>Delete</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <p style="text-align: center; color: var(--text-sub); font-size: 0.85rem; padding: 36px 0;">
+        No workouts logged yet. Click <strong>+ Add Log</strong> to record your first session.
+      </p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Modal 1: Add Workout / Health Log -->
+<div id="addLogModal" class="lf-modal-backdrop">
+  <div class="glass-card lf-modal-box">
+    <div class="lf-modal-title">Add Workout Log</div>
+    <form method="post" action="{% url 'add_fitness_log' %}">
+      {% csrf_token %}
+      <div class="lf-form-group">
+        <label>Activity Type</label>
+        <input type="text" name="activity_name" id="logActivityInput" list="activitySuggestions" class="lf-input"
+               placeholder="Select or type any activity (e.g., Badminton, Running)" oninput="recalcAddCalories()" required />
+        <datalist id="activitySuggestions">
+          <option value="Walking">
+          <option value="Brisk Walking">
+          <option value="Running">
+          <option value="Jogging">
+          <option value="Sprinting">
+          <option value="Hiking">
+          <option value="Stair Climbing">
+          <option value="Cycling">
+          <option value="Spinning">
+          <option value="Swimming">
+          <option value="Strength Training">
+          <option value="Weightlifting">
+          <option value="CrossFit">
+          <option value="Calisthenics">
+          <option value="HIIT">
+          <option value="Jump Rope">
+          <option value="Rowing">
+          <option value="Elliptical">
+          <option value="Yoga">
+          <option value="Power Yoga">
+          <option value="Pilates">
+          <option value="Stretching">
+          <option value="Badminton">
+          <option value="Pickleball">
+          <option value="Tennis">
+          <option value="Table Tennis">
+          <option value="Squash">
+          <option value="Basketball">
+          <option value="Football">
+          <option value="Futsal">
+          <option value="Volleyball">
+          <option value="Boxing">
+          <option value="Kickboxing">
+          <option value="Muay Thai">
+          <option value="Zumba">
+          <option value="Dancing">
+          <option value="Rock Climbing">
+          <option value="Golf">
+        </datalist>
+
+        <div class="preset-chips">
+          <button type="button" class="preset-chip" onclick="fillActivityPreset('Running', 45, 'moderate')">Running</button>
+          <button type="button" class="preset-chip" onclick="fillActivityPreset('Walking', 30, 'moderate')">Walking</button>
+          <button type="button" class="preset-chip" onclick="fillActivityPreset('Strength Training', 40, 'moderate')">Strength</button>
+          <button type="button" class="preset-chip" onclick="fillActivityPreset('Badminton', 60, 'moderate')">Badminton</button>
+          <button type="button" class="preset-chip" onclick="fillActivityPreset('Cycling', 45, 'moderate')">Cycling</button>
+          <button type="button" class="preset-chip" onclick="fillActivityPreset('Swimming', 30, 'high')">Swimming</button>
+          <button type="button" class="preset-chip" onclick="fillActivityPreset('Yoga', 30, 'low')">Yoga</button>
+          <button type="button" class="preset-chip" onclick="fillActivityPreset('HIIT', 25, 'high')">HIIT</button>
+        </div>
+      </div>
+
+      <div class="lf-form-row-2">
+        <div class="lf-form-group">
+          <label>Duration (minutes)</label>
+          <div class="lf-num-wrap">
+            <input type="number" name="duration_minutes" id="logDurationInput" class="lf-input"
+                   min="1" value="30" oninput="recalcAddCalories()" required />
+            <div class="lf-num-spinners">
+              <button type="button" class="lf-num-spin-btn" onclick="stepModalNumber('logDurationInput', 5)" title="Increase">
+                <i class="fa-solid fa-chevron-up"></i>
+              </button>
+              <button type="button" class="lf-num-spin-btn" onclick="stepModalNumber('logDurationInput', -5)" title="Decrease">
+                <i class="fa-solid fa-chevron-down"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lf-form-group">
+          <label>Intensity</label>
+          <select name="intensity" id="logIntensitySelect" class="lf-input" onchange="recalcAddCalories()">
+            <option value="low">Low (Light effort)</option>
+            <option value="moderate" selected>Moderate (Steady pace)</option>
+            <option value="high">High (Fast / Intense)</option>
+            <option value="vigorous">Vigorous (Max effort)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="lf-form-row-2">
+        <div class="lf-form-group">
+          <label>Date</label>
+          <div class="lf-date-wrap" id="addLogDateWrap">
+            <input type="text" id="logDatePicker" name="date" value="{{ today_iso }}" class="lf-input" required />
+            <i class="fa-regular fa-calendar"></i>
+          </div>
+        </div>
+
+        <div class="lf-form-group">
+          <label>Weight (kg, optional)</label>
+          <div class="lf-num-wrap">
+            <input type="number" step="0.1" min="20" max="350" name="weight_kg" id="logWeightInput" class="lf-input"
+                   placeholder="{{ effective_weight }} kg" oninput="recalcAddCalories()" />
+            <div class="lf-num-spinners">
+              <button type="button" class="lf-num-spin-btn" onclick="stepModalNumber('logWeightInput', 0.5)" title="Increase">
+                <i class="fa-solid fa-chevron-up"></i>
+              </button>
+              <button type="button" class="lf-num-spin-btn" onclick="stepModalNumber('logWeightInput', -0.5)" title="Decrease">
+                <i class="fa-solid fa-chevron-down"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto-Calculated Calories Preview -->
+      <div class="calc-calorie-banner">
+        <div>
+          <div class="calc-label">
+            <i class="fa-solid fa-fire" style="color: #fb923c;"></i>
+            <span>Estimated Calories Burned</span>
+          </div>
+          <div class="calc-sub" id="calcFormulaNote">Based on {{ effective_weight }} kg &middot; Moderate intensity</div>
+        </div>
+        <div class="calc-value" id="calcCaloriesDisplay">163 kcal</div>
+      </div>
+
+      <div class="lf-modal-actions">
+        <button type="button" class="glass-pill-btn" onclick="closeLfModal('addLogModal')">Cancel</button>
+        <button type="submit" class="lf-btn-primary">Save Log</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal 2A: Log Current Weight (Weight Card Pen) -->
+<div id="weightModal" class="lf-modal-backdrop">
+  <div class="glass-card lf-modal-box">
+    <div class="lf-modal-title">Log Current Weight</div>
+    <form method="post" action="{% url 'update_health_metrics' %}">
+      {% csrf_token %}
+      <div class="lf-form-group">
+        <label>Weight (kg)</label>
+        <div class="lf-num-wrap">
+          <input type="number" step="0.1" min="20" max="350" name="weight_kg" id="modalWeightInput" class="lf-input"
+                 value="{% if current_weight %}{{ current_weight }}{% endif %}" placeholder="e.g., 50.5" required />
+          <div class="lf-num-spinners">
+            <button type="button" class="lf-num-spin-btn" onclick="stepModalNumber('modalWeightInput', 0.1)" title="Increase">
+              <i class="fa-solid fa-chevron-up"></i>
+            </button>
+            <button type="button" class="lf-num-spin-btn" onclick="stepModalNumber('modalWeightInput', -0.1)" title="Decrease">
+              <i class="fa-solid fa-chevron-down"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lf-modal-actions">
+        <button type="button" class="glass-pill-btn" onclick="closeLfModal('weightModal')">Cancel</button>
+        <button type="submit" class="lf-btn-primary">Save Weight</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal 2B: Edit Water Intake & Daily Goal (Water Card Pen) -->
+<div id="waterModal" class="lf-modal-backdrop">
+  <div class="glass-card lf-modal-box">
+    <div class="lf-modal-title">Water Intake &amp; Daily Goal</div>
+    <form method="post" action="{% url 'update_health_metrics' %}">
+      {% csrf_token %}
+      <div class="lf-form-row-2">
+        <div class="lf-form-group">
+          <label>Today's Water (ml)</label>
+          <div class="lf-num-wrap">
+            <input type="number" step="1" min="0" name="water_intake_ml" id="modalWaterIntakeInput" class="lf-input" value="{{ water_ml }}" required />
+            <div class="lf-num-spinners">
+              <button type="button" class="lf-num-spin-btn" onclick="stepModalNumber('modalWaterIntakeInput', 50)" title="Increase">
+                <i class="fa-solid fa-chevron-up"></i>
+              </button>
+              <button type="button" class="lf-num-spin-btn" onclick="stepModalNumber('modalWaterIntakeInput', -50)" title="Decrease">
+                <i class="fa-solid fa-chevron-down"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lf-form-group">
+          <label>Daily Goal (ml)</label>
+          <div class="lf-num-wrap">
+            <input type="number" step="50" min="250" name="target_water_ml" id="modalWaterTargetInput" class="lf-input" value="{{ water_target_ml }}" required />
+            <div class="lf-num-spinners">
+              <button type="button" class="lf-num-spin-btn" onclick="stepModalNumber('modalWaterTargetInput', 100)" title="Increase">
+                <i class="fa-solid fa-chevron-up"></i>
+              </button>
+              <button type="button" class="lf-num-spin-btn" onclick="stepModalNumber('modalWaterTargetInput', -100)" title="Decrease">
+                <i class="fa-solid fa-chevron-down"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="preset-chips" style="margin-bottom: 16px;">
+        <button type="button" class="preset-chip" onclick="document.getElementById('modalWaterTargetInput').value = 1500">Goal: 1.5 L</button>
+        <button type="button" class="preset-chip" onclick="document.getElementById('modalWaterTargetInput').value = 2000">Goal: 2.0 L</button>
+        <button type="button" class="preset-chip" onclick="document.getElementById('modalWaterTargetInput').value = 2500">Goal: 2.5 L</button>
+        <button type="button" class="preset-chip" onclick="document.getElementById('modalWaterTargetInput').value = 3000">Goal: 3.0 L</button>
+        <button type="button" class="preset-chip" style="color: #f87171;" onclick="document.getElementById('modalWaterIntakeInput').value = 0">Reset Today (0 ml)</button>
+      </div>
+
+      <div class="lf-modal-actions">
+        <button type="button" class="glass-pill-btn" onclick="closeLfModal('waterModal')">Cancel</button>
+        <button type="submit" class="lf-btn-primary">Save Water</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal 3: Edit Workout -->
+<div id="editWorkoutModal" class="lf-modal-backdrop">
+  <div class="glass-card lf-modal-box">
+    <div class="lf-modal-title">Edit Workout</div>
+    <form method="post" action="" id="editWorkoutForm">
+      {% csrf_token %}
+      <div class="lf-form-group">
+        <label>Activity Type</label>
+        <input type="text" name="activity_name" id="editWorkoutName" list="activitySuggestions" class="lf-input" oninput="recalcEditCalories()" required />
+      </div>
+
+      <div class="lf-form-row-2">
+        <div class="lf-form-group">
+          <label>Duration (minutes)</label>
+          <div class="lf-num-wrap">
+            <input type="number" name="duration_minutes" id="editWorkoutDuration" class="lf-input"
+                   min="1" oninput="recalcEditCalories()" required />
+            <div class="lf-num-spinners">
+              <button type="button" class="lf-num-spin-btn" onclick="stepModalNumber('editWorkoutDuration', 5)" title="Increase">
+                <i class="fa-solid fa-chevron-up"></i>
+              </button>
+              <button type="button" class="lf-num-spin-btn" onclick="stepModalNumber('editWorkoutDuration', -5)" title="Decrease">
+                <i class="fa-solid fa-chevron-down"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lf-form-group">
+          <label>Intensity</label>
+          <select name="intensity" id="editWorkoutIntensity" class="lf-input" onchange="recalcEditCalories()">
+            <option value="low">Low (Light effort)</option>
+            <option value="moderate" selected>Moderate (Steady pace)</option>
+            <option value="high">High (Fast / Intense)</option>
+            <option value="vigorous">Vigorous (Max effort)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="lf-form-group">
+        <label>Date</label>
+        <div class="lf-date-wrap" id="editWorkoutDateWrap">
+          <input type="text" id="editWorkoutDatePicker" name="date" class="lf-input" required />
+          <i class="fa-regular fa-calendar"></i>
+        </div>
+      </div>
+
+      <div class="calc-calorie-banner">
+        <div>
+          <div class="calc-label">
+            <i class="fa-solid fa-fire" style="color: #fb923c;"></i>
+            <span>Recalculated Burn</span>
+          </div>
+          <div class="calc-sub" id="editCalcNote">Based on {{ effective_weight }} kg &middot; Moderate intensity</div>
+        </div>
+        <div class="calc-value" id="editCalcCaloriesDisplay">0 kcal</div>
+      </div>
+
+      <div class="lf-modal-actions">
+        <button type="button" class="glass-pill-btn" onclick="closeLfModal('editWorkoutModal')">Cancel</button>
+        <button type="submit" class="lf-btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal 4: Full Workout History -->
+<div id="historyModal" class="lf-modal-backdrop">
+  <div class="glass-card lf-modal-box history-modal-box">
+    <div class="history-modal-header">
+      <div class="lf-modal-title">Workout History</div>
+      <button type="button" class="more-icon-btn" title="Close" onclick="closeLfModal('historyModal')">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="history-toolbar">
+      <div class="history-search-wrap">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="historySearchInput" class="lf-input"
+               placeholder="Filter by activity or date..." oninput="filterHistoryList()" />
+      </div>
+
+      <div class="lf-filter-pills" id="historyRangePills">
+        <button type="button" class="lf-filter-pill active" data-days="0" onclick="setHistoryDays(0, this)">All</button>
+        <button type="button" class="lf-filter-pill" data-days="7" onclick="setHistoryDays(7, this)">7D</button>
+        <button type="button" class="lf-filter-pill" data-days="30" onclick="setHistoryDays(30, this)">30D</button>
+        <button type="button" class="lf-filter-pill" data-days="90" onclick="setHistoryDays(90, this)">90D</button>
+      </div>
+    </div>
+
+    <div class="history-summary-strip">
+      <div class="history-stat-chip">
+        <div class="stat-lbl">Sessions</div>
+        <div class="stat-val" id="histStatCount">0</div>
+      </div>
+      <div class="history-stat-chip">
+        <div class="stat-lbl">Active Time</div>
+        <div class="stat-val" id="histStatMins">0 mins</div>
+      </div>
+      <div class="history-stat-chip">
+        <div class="stat-lbl">Total Burned</div>
+        <div class="stat-val" style="color: #fb923c;" id="histStatKcal">0 kcal</div>
+      </div>
+    </div>
+
+    <div class="history-scroll-list" id="historyListContainer">
+      {% for workout in all_workouts %}
+      <div class="workout-item history-row"
+           data-date="{{ workout.date|date:'Y-m-d' }}"
+           data-minutes="{{ workout.duration_minutes }}"
+           data-kcal="{{ workout.calories_burned }}">
+        <div class="workout-item-left">
+          <div class="workout-cat-icon" style="background: {{ workout.visual.bg }}; color: {{ workout.visual.color }};">
+            <i class="{{ workout.visual.icon }}"></i>
+          </div>
+          <div class="workout-info">
+            <div class="workout-name">{{ workout.activity_name }}</div>
+            <div class="workout-meta">&bull; {{ workout.date|date:"M d, Y" }} &middot; {{ workout.duration_display }}</div>
+          </div>
+        </div>
+
+        <div class="workout-item-right">
+          <span class="workout-kcal">{{ workout.calories_burned }}kcal</span>
+
+          <div class="lf-action-menu-wrap">
+            <button type="button" class="more-icon-btn" title="Workout options" onclick="toggleWorkoutMenu(event, this)">
+              <i class="fa-solid fa-ellipsis-vertical"></i>
+            </button>
+
+            <div class="lf-action-dropdown">
+              <button type="button"
+                      class="lf-action-item"
+                      data-url="{% url 'edit_fitness_log' workout.pk %}"
+                      data-name="{{ workout.activity_name|escapejs }}"
+                      data-duration="{{ workout.duration_minutes }}"
+                      data-calories="{{ workout.calories_burned }}"
+                      data-date="{{ workout.date|date:'Y-m-d' }}"
+                      onclick="closeLfModal('historyModal'); openEditWorkoutModal(this);">
+                <i class="fa-regular fa-pen-to-square"></i>
+                <span>Edit</span>
+              </button>
+
+              <form method="post" action="{% url 'delete_fitness_log' workout.pk %}" style="margin: 0;"
+                    onsubmit="return confirm('Delete this workout log?');">
+                {% csrf_token %}
+                <button type="submit" class="lf-action-item danger">
+                  <i class="fa-regular fa-trash-can"></i>
+                  <span>Delete</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <p style="text-align: center; color: var(--text-sub); font-size: 0.85rem; padding: 36px 0;">
+        No workout history yet.
+      </p>
+      {% endfor %}
+    </div>
+
+    <div class="lf-modal-actions" style="margin-top: 16px;">
+      <button type="button" class="glass-pill-btn" onclick="closeLfModal('historyModal')">Close</button>
+      <button type="button" class="lf-btn-primary" onclick="closeLfModal('historyModal'); openLfModal('addLogModal'); recalcAddCalories();">
+        <i class="fa-solid fa-plus"></i>
+        <span>Add Workout</span>
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  // Flatpickr Date Pickers
+  flatpickr("#logDatePicker", {
+    altInput: true,
+    altFormat: "d M Y",
+    altInputClass: "lf-input",
+    dateFormat: "Y-m-d",
+    defaultDate: "{{ today_iso }}",
+    disableMobile: true,
+    static: true,
+    position: "above",
+    appendTo: document.getElementById("addLogDateWrap"),
+  });
+
+  const editWorkoutPicker = flatpickr("#editWorkoutDatePicker", {
+    altInput: true,
+    altFormat: "d M Y",
+    altInputClass: "lf-input",
+    dateFormat: "Y-m-d",
+    disableMobile: true,
+    static: true,
+    position: "above",
+    appendTo: document.getElementById("editWorkoutDateWrap"),
+  });
+
+  // MET Calorie Auto-Calculation Engine
+  const USER_DEFAULT_WEIGHT = parseFloat("{{ effective_weight }}") || 65.0;
+
+  const MET_TABLE = {
+    walking: 3.5,
+    "brisk walking": 4.3,
+    treadmill: 5.0,
+    hiking: 6.0,
+    "stair climbing": 8.0,
+    jogging: 7.5,
+    running: 9.0,
+    sprinting: 11.5,
+    "jump rope": 11.0,
+    skipping: 11.0,
+    elliptical: 5.0,
+    rowing: 7.0,
+    aerobics: 6.5,
+    zumba: 6.5,
+    dancing: 5.0,
+    hiit: 9.5,
+    burpees: 8.0,
+    cycling: 7.5,
+    biking: 7.5,
+    spinning: 8.5,
+    "mountain biking": 8.5,
+    swimming: 7.0,
+    "water aerobics": 4.0,
+    kayaking: 5.0,
+    surfing: 3.0,
+    "strength training": 5.0,
+    weightlifting: 5.0,
+    gym: 5.0,
+    crossfit: 8.0,
+    calisthenics: 4.5,
+    bodyweight: 4.5,
+    "core workout": 4.0,
+    abs: 4.0,
+    yoga: 3.0,
+    "power yoga": 4.0,
+    pilates: 3.5,
+    stretching: 2.5,
+    mobility: 2.5,
+    "tai chi": 3.0,
+    badminton: 5.5,
+    pickleball: 6.0,
+    tennis: 7.3,
+    "table tennis": 4.0,
+    "ping pong": 4.0,
+    squash: 9.0,
+    basketball: 6.5,
+    football: 7.0,
+    soccer: 7.0,
+    futsal: 8.0,
+    volleyball: 4.0,
+    boxing: 7.8,
+    kickboxing: 7.5,
+    "martial arts": 7.5,
+    "muay thai": 8.5,
+    golf: 4.3,
+    skating: 7.0,
+    "rock climbing": 7.5,
+  };
+
+  const INTENSITY_MULT = {
+    low: 0.80,
+    moderate: 1.00,
+    high: 1.22,
+    vigorous: 1.40,
+  };
+
+  function computeKcal(activity, mins, weightKg, intensity) {
+    const clean = (activity || "").trim().toLowerCase();
+    let baseMet = 5.0;
+    const sortedEntries = Object.entries(MET_TABLE).sort((a, b) => b[0].length - a[0].length);
+    for (const [key, val] of sortedEntries) {
+      if (clean.includes(key)) {
+        baseMet = val;
+        break;
+      }
+    }
+    const mult = INTENSITY_MULT[intensity] || 1.0;
+    const hours = Math.max(1, parseInt(mins, 10) || 30) / 60;
+    return Math.max(1, Math.round(baseMet * mult * weightKg * hours));
+  }
+
+  function recalcAddCalories() {
+    const act = document.getElementById("logActivityInput").value;
+    const mins = document.getElementById("logDurationInput").value;
+    const intensity = document.getElementById("logIntensitySelect").value;
+    const customWeight = parseFloat(document.getElementById("logWeightInput").value);
+    const weight = !Number.isNaN(customWeight) && customWeight > 0 ? customWeight : USER_DEFAULT_WEIGHT;
+
+    const kcal = computeKcal(act, mins, weight, intensity);
+    const intensityLabel = intensity.charAt(0).toUpperCase() + intensity.slice(1);
+    document.getElementById("calcCaloriesDisplay").textContent = `${kcal} kcal`;
+    document.getElementById("calcFormulaNote").textContent = `Based on ${weight} kg · ${intensityLabel} intensity`;
+  }
+
+  function recalcEditCalories() {
+    const act = document.getElementById("editWorkoutName").value;
+    const mins = document.getElementById("editWorkoutDuration").value;
+    const intensity = document.getElementById("editWorkoutIntensity").value;
+    const kcal = computeKcal(act, mins, USER_DEFAULT_WEIGHT, intensity);
+    const intensityLabel = intensity.charAt(0).toUpperCase() + intensity.slice(1);
+    document.getElementById("editCalcCaloriesDisplay").textContent = `${kcal} kcal`;
+    document.getElementById("editCalcNote").textContent = `Based on ${USER_DEFAULT_WEIGHT} kg · ${intensityLabel} intensity`;
+  }
+
+  function fillActivityPreset(name, mins, intensity = "moderate") {
+    document.getElementById("logActivityInput").value = name;
+    document.getElementById("logDurationInput").value = mins;
+    document.getElementById("logIntensitySelect").value = intensity;
+    recalcAddCalories();
+  }
+
+  recalcAddCalories();
+
+  // Water Stepper, AJAX Quick Add & Quick Undo
+  const waterIncrements = [100, 250, 500, 750, 1000];
+  let waterStepIdx = 1; // Defaults to 250ml
+
+  function stepWaterAmount(dir) {
+    waterStepIdx = (waterStepIdx + dir + waterIncrements.length) % waterIncrements.length;
+    const ml = waterIncrements[waterStepIdx];
+    document.getElementById("waterAmountInput").value = ml;
+    document.getElementById("waterAmountLabel").textContent = `${ml} ml`;
+  }
+
+  async function postWaterDelta(deltaMl) {
+    const waterForm = document.getElementById("waterQuickForm");
+    if (!waterForm) return;
+
+    const formData = new FormData(waterForm);
+    formData.set("amount_ml", deltaMl);
+
+    const resp = await fetch(waterForm.action, {
+      method: "POST",
+      body: formData,
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+    });
+    if (!resp.ok) return;
+
+    const data = await resp.json();
+    document.getElementById("waterValueText").textContent = `${data.water_liters} / ${data.target_liters} L`;
+    document.getElementById("waterProgressBar").style.width = `${data.water_pct}%`;
+
+    const undoBtn = document.getElementById("waterUndoBtn");
+    if (undoBtn) undoBtn.disabled = data.water_ml <= 0;
+
+    const modalIntake = document.getElementById("modalWaterIntakeInput");
+    if (modalIntake) modalIntake.value = data.water_ml;
+  }
+
+  function subtractWaterAmount() {
+    const ml = parseInt(document.getElementById("waterAmountInput").value, 10) || 250;
+    postWaterDelta(-ml);
+  }
+
+  const waterForm = document.getElementById("waterQuickForm");
+  if (waterForm) {
+    waterForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const ml = parseInt(document.getElementById("waterAmountInput").value, 10) || 250;
+      postWaterDelta(ml);
+    });
+  }
+
+  function openEditWorkoutModal(btn) {
+    document.querySelectorAll(".lf-action-dropdown.open").forEach((m) => {
+      m.classList.remove("open");
+      m.closest(".workout-item")?.classList.remove("menu-open");
+    });
+
+    document.getElementById("editWorkoutForm").action = btn.dataset.url;
+    document.getElementById("editWorkoutName").value = btn.dataset.name || "";
+    document.getElementById("editWorkoutDuration").value = btn.dataset.duration || 30;
+    document.getElementById("editWorkoutIntensity").value = "moderate";
+    if (btn.dataset.date) {
+      editWorkoutPicker.setDate(btn.dataset.date, true, "Y-m-d");
+    }
+    recalcEditCalories();
+    openLfModal("editWorkoutModal");
+  }
+
+  // Workout History Modal Filtering & Live Totals
+  let activeHistoryDays = 0;
+
+  function openHistoryModal() {
+    const searchEl = document.getElementById("historySearchInput");
+    if (searchEl) searchEl.value = "";
+    activeHistoryDays = 0;
+
+    let defaultBtn = null;
+    document.querySelectorAll("#historyRangePills .lf-filter-pill").forEach((btn) => {
+      const isDefault = btn.dataset.days === "0";
+      btn.classList.toggle("active", isDefault);
+      if (isDefault) defaultBtn = btn;
+    });
+
+    filterHistoryList();
+    openLfModal("historyModal");
+
+    if (defaultBtn) {
+      requestAnimationFrame(() => moveLfFilterSlider(defaultBtn, true));
+    }
+  }
+
+  function setHistoryDays(days, btn) {
+    activeHistoryDays = days;
+    document.querySelectorAll("#historyRangePills .lf-filter-pill").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    moveLfFilterSlider(btn, false);
+    filterHistoryList();
+  }
+
+  function filterHistoryList() {
+    const query = (document.getElementById("historySearchInput")?.value || "").trim().toLowerCase();
+    const rows = document.querySelectorAll("#historyListContainer .history-row");
+
+    let cutoffDate = null;
+    if (activeHistoryDays > 0) {
+      cutoffDate = new Date();
+      cutoffDate.setHours(0, 0, 0, 0);
+      cutoffDate.setDate(cutoffDate.getDate() - (activeHistoryDays - 1));
+    }
+
+    let count = 0;
+    let totalMins = 0;
+    let totalKcal = 0;
+
+    rows.forEach((row) => {
+      const textMatch = !query || row.innerText.toLowerCase().includes(query);
+      let dateMatch = true;
+
+      if (cutoffDate && row.dataset.date) {
+        const [y, m, d] = row.dataset.date.split("-").map(Number);
+        const rowDate = new Date(y, m - 1, d);
+        dateMatch = rowDate >= cutoffDate;
+      }
+
+      const visible = textMatch && dateMatch;
+      row.style.display = visible ? "flex" : "none";
+
+      if (visible) {
+        count += 1;
+        totalMins += parseInt(row.dataset.minutes, 10) || 0;
+        totalKcal += parseInt(row.dataset.kcal, 10) || 0;
+      }
+    });
+
+    document.getElementById("histStatCount").textContent = count;
+    document.getElementById("histStatMins").textContent = `${totalMins.toLocaleString()} mins`;
+    document.getElementById("histStatKcal").textContent = `${totalKcal.toLocaleString()} kcal`;
+  }
+
+  // Activity Trend Area Line Chart (Chart.js)
+  const TREND_DATA = {{ trend_data_json|safe }};
+  const ctx = document.getElementById("activityTrendChart").getContext("2d");
+
+  function createAreaGradient(chartCtx) {
+    const grad = chartCtx.createLinearGradient(0, 0, 0, 260);
+    grad.addColorStop(0, "rgba(56, 189, 248, 0.35)");
+    grad.addColorStop(1, "rgba(56, 189, 248, 0.0)");
+    return grad;
+  }
+
+  const isDarkTheme = () => document.documentElement.getAttribute("data-theme") === "dark";
+
+  const activityChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: TREND_DATA["7D"].labels,
+      datasets: [{
+        label: "Minutes",
+        data: TREND_DATA["7D"].values,
+        borderColor: "#38bdf8",
+        borderWidth: 2.5,
+        backgroundColor: createAreaGradient(ctx),
+        fill: true,
+        tension: 0.25,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        pointBackgroundColor: "#38bdf8",
+        pointBorderColor: "#0f172a",
+        pointBorderWidth: 1.5,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "rgba(15, 23, 42, 0.92)",
+          titleColor: "#f8fafc",
+          bodyColor: "#38bdf8",
+          padding: 10,
+          cornerRadius: 10,
+          displayColors: false,
+          callbacks: {
+            label: (context) => `${context.parsed.y} mins`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: {
+            color: () => (isDarkTheme() ? "#94a3b8" : "#475569"),
+            maxTicksLimit: 7,
+            font: { size: 11 },
+          },
+        },
+        y: {
+          beginAtZero: true,
+          suggestedMax: 70,
+          grid: {
+            color: () => (isDarkTheme() ? "rgba(255, 255, 255, 0.08)" : "rgba(15, 23, 42, 0.08)"),
+          },
+          ticks: {
+            color: () => (isDarkTheme() ? "#94a3b8" : "#475569"),
+            font: { size: 11 },
+          },
+        },
+      },
+    },
+  });
+  
+  const chartWrapEl = document.querySelector(".chart-canvas-wrap");
+  if (chartWrapEl && "ResizeObserver" in window) {
+    new ResizeObserver(() => {
+      activityChart.resize();
+    }).observe(chartWrapEl);
+  }
+
+  function switchTrendRange(rangeKey, btn) {
+    document.querySelectorAll("#trendRangePills .lf-filter-pill").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    moveLfFilterSlider(btn, false);
+
+    const series = TREND_DATA[rangeKey] || TREND_DATA["7D"];
+    activityChart.data.labels = series.labels;
+    activityChart.data.datasets[0].data = series.values;
+    activityChart.data.datasets[0].pointRadius = rangeKey === "7D" ? 4 : rangeKey === "30D" ? 2.5 : 1.5;
+    activityChart.update();
+  }
+
+  // Global Top Search Bar filters Recent Workouts live
+  const globalSearchInput = document.querySelector(".global-search input");
+  if (globalSearchInput) {
+    globalSearchInput.placeholder = "Search workouts by activity or date...";
+    globalSearchInput.addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll("#workoutListContainer .workout-item").forEach((item) => {
+        item.style.display = !q || item.innerText.toLowerCase().includes(q) ? "flex" : "none";
+      });
+    });
+  }
+</script>
+{% endblock %}

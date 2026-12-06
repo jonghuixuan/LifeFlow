@@ -65,6 +65,7 @@ LOGOUT_REDIRECT_URL = 'login_view'
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*', 'password2*']
 ACCOUNT_LOGIN_METHODS = {'email'}
+ACCOUNT_LOGOUT_ON_GET = True
 
 # Automatically connect Google accounts to existing matching email accounts
 SOCIALACCOUNT_AUTO_SIGNUP = True
@@ -149,12 +150,6 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
-
-
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 INTERNAL_IPS = [
     '127.0.0.1'
