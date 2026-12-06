@@ -1272,7 +1272,7 @@
       </span>
     </div>
     <div>
-      <div class="kpi-amount">RM {{ monthly_spending|default:"0.00" }}</div>
+      <div class="kpi-amount">{{ currency_symbol }} {{ monthly_spending|default:"0.00" }}</div>
       {% if spending_change is not None %}
       <div class="kpi-trend {% if spending_change < 0 %}down{% else %}up{% endif %}">
         <i class="fa-solid {% if spending_change < 0 %}fa-arrow-down{% else %}fa-arrow-up{% endif %}"></i>
@@ -1294,7 +1294,7 @@
     <div>
       <div class="kpi-amount">{{ budget_percent|default:"0" }}%</div>
       <div class="budget-meta">
-        RM {{ budget_spent|default:"0" }} / RM {{ budget_limit|default:"0" }}
+        {{ currency_symbol }} {{ budget_spent|default:"0" }} / {{ currency_symbol }} {{ budget_limit|default:"0" }}
       </div>
       <div class="budget-track">
         <div class="budget-fill" id="budgetFill" data-progress="{{ budget_percent|default:0 }}"></div>
@@ -1428,7 +1428,7 @@
             <div class="tx-category">{{ tx.category }}</div>
           </div>
           <div class="tx-amount {{ tx.transaction_type }}">
-            {% if tx.transaction_type == 'income' %}+ RM {{ tx.amount }}{% else %}-RM {{ tx.amount }}{% endif %}
+            {% if tx.transaction_type == 'income' %}+ {{ currency_symbol }} {{ tx.amount }}{% else %}-{{ currency_symbol }} {{ tx.amount }}{% endif %}
           </div>
           <div class="tx-date">{{ tx.date|date:"M j" }}</div>
         </div>
@@ -1683,7 +1683,7 @@
 
       <div class="lf-modal-body-pad">
         <div class="lf-form-group mb-2">
-          <label>Monthly Budget Limit (RM)</label>
+          <label>Monthly Budget Limit ({{ currency_symbol }})</label>
           <input type="text" inputmode="decimal" name="budget_limit" class="lf-input" placeholder="e.g., 1000.00"
             value="{% if budget_limit_raw > 0 %}{{ budget_limit }}{% endif %}" pattern="^\d+(\.\d{1,2})?$"
             oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/^(\d*\.\d{2}).*$/, '$1');"
@@ -1782,14 +1782,14 @@
             <span class="mh-stat-label">
               <i class="fa-solid fa-arrow-trend-up mh-inc"></i> Total Income
             </span>
-            <span class="mh-stat-val mh-inc">+RM {{ m.income }}</span>
+            <span class="mh-stat-val mh-inc">+{{ currency_symbol }} {{ m.income }}</span>
           </div>
 
           <div class="mh-stat-card">
             <span class="mh-stat-label">
               <i class="fa-solid fa-arrow-trend-down mh-exp"></i> Total Expense
             </span>
-            <span class="mh-stat-val mh-exp">-RM {{ m.expense }}</span>
+            <span class="mh-stat-val mh-exp">-{{ currency_symbol }} {{ m.expense }}</span>
           </div>
 
           <div class="mh-stat-card">
@@ -1797,7 +1797,7 @@
               <i class="fa-solid fa-scale-balanced mh-net-pos"></i> Net Balance
             </span>
             <span class="mh-stat-val {% if m.net_positive %}mh-net-pos{% else %}mh-exp{% endif %}">
-              {% if m.net_positive %}+{% else %}-{% endif %}RM {{ m.net }}
+              {% if m.net_positive %}+{% else %}-{% endif %}{{ currency_symbol }} {{ m.net }}
             </span>
           </div>
         </div>
@@ -1813,7 +1813,7 @@
               <div class="mh-tx-meta">{{ item.category }} &bull; {{ item.date_str }}</div>
             </div>
             <div class="mh-tx-amt {% if item.type == 'income' %}mh-inc{% else %}mh-exp{% endif %}">
-              {% if item.type == 'income' %}+RM {{ item.amount }}{% else %}-RM {{ item.amount }}{% endif %}
+              {% if item.type == 'income' %}+{{ currency_symbol }} {{ item.amount }}{% else %}-{{ currency_symbol }} {{ item.amount }}{% endif %}
             </div>
           </div>
           {% endfor %}
