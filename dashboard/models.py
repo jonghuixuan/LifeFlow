@@ -151,14 +151,14 @@ class MoodEntry(models.Model):
     mood_rating = models.IntegerField(choices=MOOD_CHOICES, default=3)
     stress_level = models.IntegerField(default=5)  # 1 to 10 scale
     journal_text = models.TextField(blank=True, null=True)
-    sentiment_score = models.FloatField(default=0.0)  # Calculated via NLP (TextBlob)
+    sentiment_polarity = models.FloatField(default=0.0)  # Calculated via VADER NLP
+    sentiment_label = models.CharField(max_length=15, default='Neutral')
 
     class Meta:
         ordering = ['-date']
 
     def __str__(self):
         return f"{self.user.username} - Mood {self.mood_rating}/5 ({self.date})"
-
 
 # ==========================================
 # MODULE 5: Habit Building & Streak Tracker
