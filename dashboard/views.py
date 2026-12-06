@@ -2,7 +2,6 @@ import calendar
 import json
 import os
 import re
-from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 
 from allauth.socialaccount.models import SocialAccount
@@ -24,6 +23,7 @@ from PIL import Image, ImageOps
 
 from .forms import TaskForm
 from .models import *
+from datetime import date, datetime, time, timedelta
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 # ==========================================
@@ -262,8 +262,7 @@ def notifications_page(request):
                 user=request.user,
                 deadline__isnull=False,
             )
-            .exclude(status__iexact='Completed')
-            .exclude(status__iexact='Done')
+            .exclude(status='DONE')
             .order_by('deadline')
         )
 
@@ -290,7 +289,7 @@ def notifications_page(request):
                     "badge": f"{task.priority} Priority Task" if task.priority else "Task Deadline",
                     "title": f"{subject_prefix}{task.title}",
                     "message": f"{due_text} ({task_date.strftime('%d %b %Y')}) • Status: {task.status}.",
-                    "action_url": "task_list",
+                    "action_url": "task_page",
                     "action_label": "View Tasks",
                 })
 
@@ -459,7 +458,7 @@ def settings_page(request):
 def export_user_data(request):
     tasks = list(
         Task.objects.filter(user=request.user).values(
-            'title', 'subject', 'priority', 'status', 'deadline', 'estimated_hours'
+            'title', 'subject', 'description', 'priority', 'status', 'deadline', 'total_focus_seconds'
         )
     )
     habits = list(
@@ -900,8 +899,13 @@ def finance_page(request):
             'items': entry['items'],
         })
 
+    default_currency = (getattr(user_settings, 'currency', 'MYR') or 'MYR').upper()
+    currency_symbol = CURRENCY_SYMBOLS.get(default_currency, default_currency)
+
     context = {
         'module_title': 'Module 1: Finance',
+        'currency_code': default_currency,
+        'currency_symbol': currency_symbol,
         'transactions': transactions,
         'monthly_spending': f"{monthly_spending:.2f}",
         'spending_change': spending_change,
@@ -1337,9 +1341,135 @@ def update_health_metrics(request):
 # ==========================================
 # MODULE 3, 4, 5, 6 PAGES
 # ==========================================
+# ==========================================
+# MODULE 3: TASK KANBAN VIEWS
+# ==========================================
+@never_cache
+@login_required
+@never_cache
 @login_required
 def task_page(request):
-    return render(request, 'dashboard/tasks.html', {'module_title': 'Module 3: Tasks'})
+    today = timezone.localdate()
+    tasks = list(Task.objects.filter(user=request.user).order_by('deadline', '-pk'))
+
+    todo_tasks = []
+    in_progress_tasks = []
+    done_tasks = []
+
+    prio_ranks = {'HIGH': 1, 'MEDIUM': 2, 'LOW': 3}
+
+    for t in tasks:
+        prio_code = (t.priority or 'MEDIUM').upper()
+        t.prio_rank = prio_ranks.get(prio_code, 2)
+        t.dot_class = 'dot-high' if prio_code == 'HIGH' else ('dot-low' if prio_code == 'LOW' else 'dot-medium')
+
+        dl_date = timezone.localtime(t.deadline).date() if t.deadline else None
+        t.deadline_iso = dl_date.isoformat() if dl_date else '9999-12-31'
+
+        if t.status == 'DONE':
+            done_tasks.append(t)
+        elif t.status == 'IN_PROGRESS':
+            in_progress_tasks.append(t)
+        else:
+            todo_tasks.append(t)
+
+    return render(request, 'dashboard/tasks.html', {
+        'module_title': 'Module 3: Tasks',
+        'today_iso': today.isoformat(),
+        'todo_tasks': todo_tasks,
+        'in_progress_tasks': in_progress_tasks,
+        'done_tasks': done_tasks,
+    })
+
+def _parse_deadline_dt(deadline_str):
+    tz = timezone.get_current_timezone()
+    if deadline_str:
+        try:
+            d = date.fromisoformat(deadline_str)
+            return timezone.make_aware(datetime.combine(d, time(23, 59)), tz)
+        except ValueError:
+            pass
+    return timezone.make_aware(datetime.combine(timezone.localdate(), time(23, 59)), tz)
+
+@login_required
+@require_POST
+def add_task(request):
+    title = request.POST.get('title', '').strip()
+    subject = request.POST.get('subject', '').strip()
+    description = request.POST.get('description', '').strip()
+    priority = request.POST.get('priority', 'MEDIUM').upper()
+    status = request.POST.get('status', 'TODO').upper()
+    deadline_dt = _parse_deadline_dt(request.POST.get('deadline', '').strip())
+
+    if title:
+        Task.objects.create(
+            user=request.user,
+            title=title,
+            subject=subject,
+            description=description,
+            priority=priority if priority in ('LOW', 'MEDIUM', 'HIGH') else 'MEDIUM',
+            status=status if status in ('TODO', 'IN_PROGRESS', 'DONE') else 'TODO',
+            deadline=deadline_dt,
+        )
+        messages.success(request, f'Added "{title}".')
+    return redirect('task_page')
+
+
+@login_required
+@require_POST
+def edit_task(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    title = request.POST.get('title', '').strip()
+    if title:
+        task.title = title
+    task.subject = request.POST.get('subject', '').strip()
+    task.description = request.POST.get('description', '').strip()
+
+    priority = request.POST.get('priority', task.priority).upper()
+    if priority in ('LOW', 'MEDIUM', 'HIGH'):
+        task.priority = priority
+
+    status = request.POST.get('status', task.status).upper()
+    if status in ('TODO', 'IN_PROGRESS', 'DONE'):
+        task.status = status
+
+    deadline_str = request.POST.get('deadline', '').strip()
+    if deadline_str:
+        task.deadline = _parse_deadline_dt(deadline_str)
+
+    task.save()
+    messages.success(request, f'Updated "{task.title}".')
+    return redirect('task_page')
+
+
+@login_required
+@require_POST
+def toggle_task_status(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    task.status = 'TODO' if task.status == 'DONE' else 'DONE'
+    task.save(update_fields=['status'])
+    return redirect('task_page')
+
+
+@login_required
+@require_POST
+def move_task_status(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    new_status = request.POST.get('status', '').strip().upper()
+    if new_status in ('TODO', 'IN_PROGRESS', 'DONE'):
+        task.status = new_status
+        task.save(update_fields=['status'])
+        return JsonResponse({'ok': True, 'status': task.status})
+    return JsonResponse({'ok': False}, status=400)
+
+
+@login_required
+@require_POST
+def delete_task(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    task.delete()
+    messages.success(request, 'Task deleted.')
+    return redirect('task_page')
 
 
 # ==========================================
@@ -1650,7 +1780,10 @@ def habit_page(request):
     }
     return render(request, 'dashboard/habits.html', context)
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> fa017ce3f3f130b76da0ab776096262489378457
 # ==========================================
 # MODULE 5: HABIT TRACKER CRUD VIEWS
 # ==========================================
@@ -1894,96 +2027,143 @@ def task_delete(request, pk):
 # ==========================================
 # MODULE 6: SUBSCRIPTION MANAGER VIEWS
 # ==========================================
+CURRENCY_SYMBOLS = {
+    'MYR': 'RM',
+    'SGD': 'SGD',
+    'USD': 'USD',
+    'EUR': 'EUR',
+    'GBP': 'GBP',
+}
+
+# Approximate rates relative to 1 MYR (used only to normalize mixed-currency KPI totals)
+RATES_FROM_MYR = {
+    'MYR': Decimal('1.0000'),
+    'SGD': Decimal('0.3030'),
+    'USD': Decimal('0.2270'),
+    'EUR': Decimal('0.2100'),
+    'GBP': Decimal('0.1790'),
+}
+
+
+def convert_currency(amount, from_curr, to_curr):
+    amt = Decimal(str(amount))
+    from_code = (from_curr or 'MYR').upper()
+    to_code = (to_curr or 'MYR').upper()
+    if from_code == to_code:
+        return amt
+    in_myr = amt / RATES_FROM_MYR.get(from_code, Decimal('1.0000'))
+    return in_myr * RATES_FROM_MYR.get(to_code, Decimal('1.0000'))
+
+
 SUBSCRIPTION_BRANDS = {
     # AI & Developer Tools
-    'claude':     {'key': 'claude',     'bg': '#ffffff', 'color': '#d97757', 'label': 'C'},
-    'anthropic':  {'key': 'claude',     'bg': '#ffffff', 'color': '#d97757', 'label': 'C'},
-    'chatgpt':    {'key': 'chatgpt',    'bg': '#ffffff', 'color': '#0f172a', 'label': 'G'},
-    'openai':     {'key': 'chatgpt',    'bg': '#ffffff', 'color': '#0f172a', 'label': 'G'},
-    'gemini':     {'key': 'gemini',     'bg': '#ffffff', 'color': '#4285f4', 'label': '✦'},
-    'copilot':    {'key': 'copilot',    'bg': '#1e1b4b', 'color': '#38bdf8', 'label': 'CP'},
-    'cursor':     {'key': 'cursor',     'bg': '#09090b', 'color': '#ffffff', 'label': 'CR'},
-    'midjourney': {'key': 'midjourney', 'bg': '#0f172a', 'color': '#f8fafc', 'label': 'MJ'},
-    'perplexity': {'key': 'perplexity', 'bg': '#111827', 'color': '#22d3ee', 'label': 'PX'},
-    'github':     {'key': 'github',     'bg': '#18181b', 'color': '#ffffff', 'label': 'GH'},
+    'claude':      {'domain': 'claude.ai',          'bg': '#ffffff', 'color': '#d97757', 'label': 'C'},
+    'anthropic':   {'domain': 'claude.ai',          'bg': '#ffffff', 'color': '#d97757', 'label': 'C'},
+    'chatgpt':     {'domain': 'chatgpt.com',        'bg': '#ffffff', 'color': '#0f172a', 'label': 'G'},
+    'openai':      {'domain': 'chatgpt.com',        'bg': '#ffffff', 'color': '#0f172a', 'label': 'G'},
+    'gemini':      {'domain': 'gemini.google.com',  'bg': '#ffffff', 'color': '#4285f4', 'label': '✦'},
+    'copilot':     {'domain': 'github.com',         'bg': '#ffffff', 'color': '#18181b', 'label': 'CP'},
+    'cursor':      {'domain': 'cursor.com',         'bg': '#09090b', 'color': '#ffffff', 'label': 'CR'},
+    'midjourney':  {'domain': 'midjourney.com',     'bg': '#ffffff', 'color': '#0f172a', 'label': 'MJ'},
+    'perplexity':  {'domain': 'perplexity.ai',      'bg': '#111827', 'color': '#22d3ee', 'label': 'PX'},
+    'github':      {'domain': 'github.com',         'bg': '#ffffff', 'color': '#18181b', 'label': 'GH'},
 
     # Video Streaming (Global & Malaysia)
-    'netflix':    {'key': 'netflix',    'bg': '#0b0b0d', 'color': '#e50914', 'label': 'N'},
-    'youtube':    {'key': 'youtube',    'bg': '#ff0000', 'color': '#ffffff', 'label': 'Y'},
-    'disney':     {'key': 'disney',     'bg': '#0c1f6b', 'color': '#ffffff', 'label': 'D+'},
-    'hotstar':    {'key': 'disney',     'bg': '#0c1f6b', 'color': '#ffffff', 'label': 'D+'},
-    'prime':      {'key': 'prime',      'bg': '#00a8e1', 'color': '#ffffff', 'label': 'PV'},
-    'amazon':     {'key': 'amazon',     'bg': '#232f3e', 'color': '#ff9900', 'label': 'a'},
-    'hbo':        {'key': 'hbo',        'bg': '#090d16', 'color': '#ffffff', 'label': 'MAX'},
-    'max':        {'key': 'hbo',        'bg': '#090d16', 'color': '#ffffff', 'label': 'MAX'},
-    'viu':        {'key': 'viu',        'bg': '#ffb800', 'color': '#111827', 'label': 'viu'},
-    'iqiyi':      {'key': 'iqiyi',      'bg': '#00be06', 'color': '#ffffff', 'label': 'iQIYI'},
-    'astro':      {'key': 'astro',      'bg': '#e11d48', 'color': '#ffffff', 'label': 'astro'},
-    'sooka':      {'key': 'sooka',      'bg': '#ec4899', 'color': '#ffffff', 'label': 'sooka'},
-    'unifi':      {'key': 'unifi',      'bg': '#f97316', 'color': '#ffffff', 'label': 'unifi'},
-    'crunchyroll':{'key': 'crunchyroll','bg': '#f47521', 'color': '#ffffff', 'label': 'CR'},
-    'bilibili':   {'key': 'bilibili',   'bg': '#fb7299', 'color': '#ffffff', 'label': 'B'},
-    'twitch':     {'key': 'twitch',     'bg': '#9146ff', 'color': '#ffffff', 'label': 'TW'},
+    'netflix':     {'domain': 'netflix.com',        'bg': '#0b0b0d', 'color': '#e50914', 'label': 'N'},
+    'youtube':     {'domain': 'youtube.com',        'bg': '#ffffff', 'color': '#ff0000', 'label': 'Y'},
+    'disney':      {'domain': 'disneyplus.com',     'bg': '#0c1f6b', 'color': '#ffffff', 'label': 'D+'},
+    'hotstar':     {'domain': 'hotstar.com',        'bg': '#0c1f6b', 'color': '#ffffff', 'label': 'D+'},
+    'prime':       {'domain': 'primevideo.com',     'bg': '#00a8e1', 'color': '#ffffff', 'label': 'PV'},
+    'amazon':      {'domain': 'amazon.com',         'bg': '#ffffff', 'color': '#ff9900', 'label': 'a'},
+    'hbo':         {'domain': 'max.com',            'bg': '#090d16', 'color': '#ffffff', 'label': 'MAX'},
+    'max':         {'domain': 'max.com',            'bg': '#090d16', 'color': '#ffffff', 'label': 'MAX'},
+    'viu':         {'domain': 'viu.com',            'bg': '#ffb800', 'color': '#111827', 'label': 'viu'},
+    'iqiyi':       {'domain': 'iq.com',             'bg': '#00be06', 'color': '#ffffff', 'label': 'iQIYI'},
+    'astro':       {'domain': 'astro.com.my',       'bg': '#ffffff', 'color': '#e11d48', 'label': 'astro'},
+    'sooka':       {'domain': 'sooka.my',           'bg': '#111827', 'color': '#ec4899', 'label': 'sooka'},
+    'unifi':       {'domain': 'unifi.com.my',       'bg': '#ffffff', 'color': '#f97316', 'label': 'unifi'},
+    'crunchyroll': {'domain': 'crunchyroll.com',    'bg': '#ffffff', 'color': '#f47521', 'label': 'CR'},
+    'bilibili':    {'domain': 'bilibili.tv',        'bg': '#ffffff', 'color': '#fb7299', 'label': 'B'},
+    'twitch':      {'domain': 'twitch.tv',          'bg': '#9146ff', 'color': '#ffffff', 'label': 'TW'},
 
     # Music & Audio
-    'spotify':    {'key': 'spotify',    'bg': '#1ed760', 'color': '#0b0f17', 'label': 'S'},
-    'apple music':{'key': 'apple_music','bg': '#fa243c', 'color': '#ffffff', 'label': '♪'},
-    'joox':       {'key': 'joox',       'bg': '#10b981', 'color': '#ffffff', 'label': 'JOOX'},
-    'tidal':      {'key': 'tidal',      'bg': '#09090b', 'color': '#ffffff', 'label': 'TD'},
-    'audible':    {'key': 'audible',    'bg': '#f59e0b', 'color': '#0f172a', 'label': 'AU'},
+    'spotify':     {'domain': 'open.spotify.com',        'bg': '#191414', 'color': '#1ed760', 'label': 'S'},
+    'apple music': {'domain': 'music.apple.com',    'bg': '#fa243c', 'color': '#ffffff', 'label': '♪'},
+    'joox':        {'domain': 'joox.com',           'bg': '#10b981', 'color': '#ffffff', 'label': 'JOOX'},
+    'tidal':       {'domain': 'tidal.com',          'bg': '#09090b', 'color': '#ffffff', 'label': 'TD'},
+    'audible':     {'domain': 'audible.com',        'bg': '#ffffff', 'color': '#f59e0b', 'label': 'AU'},
 
     # Design, Productivity & Cloud
-    'figma':      {'key': 'figma',      'bg': '#ffffff', 'color': '#a259ff', 'label': 'F'},
-    'canva':      {'key': 'canva',      'bg': '#00c4cc', 'color': '#ffffff', 'label': 'C'},
-    'adobe':      {'key': 'adobe',      'bg': '#fa0f00', 'color': '#ffffff', 'label': 'Ai'},
-    'notion':     {'key': 'notion',     'bg': '#ffffff', 'color': '#0f172a', 'label': 'N'},
-    'microsoft':  {'key': 'microsoft',  'bg': '#ffffff', 'color': '#f25022', 'label': 'M365'},
-    'office':     {'key': 'microsoft',  'bg': '#ffffff', 'color': '#f25022', 'label': 'M365'},
-    'google':     {'key': 'google',     'bg': '#ffffff', 'color': '#4285f4', 'label': 'G'},
-    'icloud':     {'key': 'icloud',     'bg': '#0ea5e9', 'color': '#ffffff', 'label': 'iC'},
-    'apple':      {'key': 'apple',      'bg': '#18181b', 'color': '#ffffff', 'label': 'A'},
-    'dropbox':    {'key': 'dropbox',    'bg': '#0061ff', 'color': '#ffffff', 'label': 'DB'},
-    'grammarly':  {'key': 'grammarly',  'bg': '#15c39a', 'color': '#ffffff', 'label': 'G'},
-    'duolingo':   {'key': 'duolingo',   'bg': '#58cc02', 'color': '#ffffff', 'label': 'DUO'},
-    'linkedin':   {'key': 'linkedin',   'bg': '#0a66c2', 'color': '#ffffff', 'label': 'in'},
-    'zoom':       {'key': 'zoom',       'bg': '#2d8cff', 'color': '#ffffff', 'label': 'ZM'},
+    'figma':       {'domain': 'figma.com',          'bg': '#1e1e1e', 'color': '#a259ff', 'label': 'F'},
+    'canva':       {'domain': 'canva.com',          'bg': '#ffffff', 'color': '#00c4cc', 'label': 'C'},
+    'adobe':       {'domain': 'adobe.com',          'bg': '#fa0f00', 'color': '#ffffff', 'label': 'Ai'},
+    'notion':      {'domain': 'notion.so',          'bg': '#ffffff', 'color': '#0f172a', 'label': 'N'},
+    'microsoft':   {'domain': 'microsoft.com',      'bg': '#ffffff', 'color': '#f25022', 'label': 'M365'},
+    'office':      {'domain': 'office.com',         'bg': '#ffffff', 'color': '#f25022', 'label': 'M365'},
+    'google':      {'domain': 'one.google.com',     'bg': '#ffffff', 'color': '#4285f4', 'label': 'G'},
+    'icloud':      {'domain': 'icloud.com',         'bg': '#ffffff', 'color': '#0ea5e9', 'label': 'iC'},
+    'apple':       {'domain': 'apple.com',          'bg': '#ffffff', 'color': '#18181b', 'label': 'A'},
+    'dropbox':     {'domain': 'dropbox.com',        'bg': '#ffffff', 'color': '#0061ff', 'label': 'DB'},
+    'grammarly':   {'domain': 'grammarly.com',      'bg': '#15c39a', 'color': '#ffffff', 'label': 'G'},
+    'duolingo':    {'domain': 'duolingo.com',       'bg': '#58cc02', 'color': '#ffffff', 'label': 'DUO'},
+    'linkedin':    {'domain': 'linkedin.com',       'bg': '#0a66c2', 'color': '#ffffff', 'label': 'in'},
+    'zoom':        {'domain': 'zoom.us',            'bg': '#2d8cff', 'color': '#ffffff', 'label': 'ZM'},
 
     # Malaysia Everyday & Lifestyle
-    'grab':       {'key': 'grab',       'bg': '#00b14f', 'color': '#ffffff', 'label': 'Grab'},
-    'shopee':     {'key': 'shopee',     'bg': '#ee4d2d', 'color': '#ffffff', 'label': 'S'},
-    'foodpanda':  {'key': 'foodpanda',  'bg': '#d70f64', 'color': '#ffffff', 'label': 'fp'},
-    'tng':        {'key': 'tng',        'bg': '#015abf', 'color': '#ffffff', 'label': 'TNG'},
-    'touch':      {'key': 'tng',        'bg': '#015abf', 'color': '#ffffff', 'label': 'TNG'},
+    'grab':        {'domain': 'grab.com',           'bg': '#ffffff', 'color': '#00b14f', 'label': 'Grab'},
+    'shopee':      {'domain': 'shopee.com.my',      'bg': '#ee4d2d', 'color': '#ffffff', 'label': 'S'},
+    'foodpanda':   {'domain': 'foodpanda.my',       'bg': '#d70f64', 'color': '#ffffff', 'label': 'fp'},
+    'tng':         {'domain': 'touchngo.com.my',    'bg': '#015abf', 'color': '#ffffff', 'label': 'TNG'},
+    'touch':       {'domain': 'touchngo.com.my',    'bg': '#015abf', 'color': '#ffffff', 'label': 'TNG'},
 
     # Gaming & VPN
-    'playstation':{'key': 'playstation','bg': '#003791', 'color': '#ffffff', 'label': 'PS'},
-    'ps plus':    {'key': 'playstation','bg': '#003791', 'color': '#ffffff', 'label': 'PS'},
-    'xbox':       {'key': 'xbox',       'bg': '#107c10', 'color': '#ffffff', 'label': 'XB'},
-    'nintendo':   {'key': 'nintendo',   'bg': '#e60012', 'color': '#ffffff', 'label': 'NS'},
-    'discord':    {'key': 'discord',    'bg': '#5865f2', 'color': '#ffffff', 'label': 'DC'},
-    'nordvpn':    {'key': 'nordvpn',    'bg': '#4687ff', 'color': '#ffffff', 'label': 'VPN'},
-    'expressvpn': {'key': 'expressvpn', 'bg': '#da3940', 'color': '#ffffff', 'label': 'VPN'},
+    'playstation': {'domain': 'playstation.com',    'bg': '#003791', 'color': '#ffffff', 'label': 'PS'},
+    'ps plus':     {'domain': 'playstation.com',    'bg': '#003791', 'color': '#ffffff', 'label': 'PS'},
+    'xbox':        {'domain': 'xbox.com',           'bg': '#107c10', 'color': '#ffffff', 'label': 'XB'},
+    'nintendo':    {'domain': 'nintendo.com',       'bg': '#e60012', 'color': '#ffffff', 'label': 'NS'},
+    'discord':     {'domain': 'discord.com',        'bg': '#5865f2', 'color': '#ffffff', 'label': 'DC'},
+    'nordvpn':     {'domain': 'nordvpn.com',        'bg': '#ffffff', 'color': '#4687ff', 'label': 'VPN'},
+    'expressvpn':  {'domain': 'expressvpn.com',     'bg': '#da3940', 'color': '#ffffff', 'label': 'VPN'},
 
     # Fitness
-    'anytime':    {'key': 'gym',        'bg': '#7c3aed', 'color': '#ffffff', 'label': 'AF'},
-    'fitness':    {'key': 'gym',        'bg': '#ef4444', 'color': '#ffffff', 'label': 'FF'},
-    'gym':        {'key': 'gym',        'bg': '#f97316', 'color': '#ffffff', 'label': 'GYM'},
-    'strava':     {'key': 'strava',     'bg': '#fc4c02', 'color': '#ffffff', 'label': 'ST'},
+    'anytime':     {'domain': 'anytimefitness.my',  'bg': '#ffffff', 'color': '#7c3aed', 'label': 'AF'},
+    'fitness':     {'domain': 'fitnessfirst.com.my','bg': '#ffffff', 'color': '#ef4444', 'label': 'FF'},
+    'gym':         {'domain': 'anytimefitness.my',  'bg': '#f97316', 'color': '#ffffff', 'label': 'GYM'},
+    'strava':      {'domain': 'strava.com',         'bg': '#fc4c02', 'color': '#ffffff', 'label': 'ST'},
 }
+
+SUBSCRIPTION_OPTIONS = [
+    'Netflix', 'Spotify', 'YouTube Premium', 'ChatGPT Plus', 'Claude Pro',
+    'Gemini Advanced', 'Google One', 'iCloud+', 'Apple Music', 'Apple One',
+    'Disney+ Hotstar', 'Amazon Prime', 'HBO Max', 'Viu', 'iQIYI', 'Astro',
+    'sooka', 'Unifi TV', 'Crunchyroll', 'Bilibili', 'Twitch', 'Figma',
+    'Canva Pro', 'Adobe Creative Cloud', 'Notion', 'Microsoft 365',
+    'GitHub Copilot', 'Cursor Pro', 'Midjourney', 'Perplexity Pro',
+    'Dropbox', 'Grammarly', 'Duolingo Super', 'LinkedIn Premium', 'Zoom Pro',
+    'GrabUnlimited', 'ShopeeVIP', 'pandapro', 'PlayStation Plus',
+    'Xbox Game Pass', 'Nintendo Switch Online', 'Discord Nitro',
+    'NordVPN', 'ExpressVPN', 'Anytime Fitness', 'Fitness First', 'Strava',
+]
 
 
 def get_subscription_brand(service_name):
     clean = (service_name or '').strip().lower()
-    # Match longest keyword first so 'apple music' wins over 'apple'
     for key in sorted(SUBSCRIPTION_BRANDS.keys(), key=len, reverse=True):
         if key in clean:
-            return SUBSCRIPTION_BRANDS[key]
-    initial = (service_name or 'S').strip()[:1].upper()
+            brand = SUBSCRIPTION_BRANDS[key].copy()
+            brand['logo_url'] = f"https://www.google.com/s2/favicons?domain={brand['domain']}&sz=128"
+            return brand
+
+    # Automatic fallback: if user types "slack" or "trello", try "<word>.com"
+    first_word = re.sub(r'[^a-z0-9]', '', clean.split()[0]) if clean else ''
+    logo_url = f"https://www.google.com/s2/favicons?domain={first_word}.com&sz=128" if len(first_word) >= 3 else ''
+
     return {
-        'key': 'default',
+        'domain': '',
+        'logo_url': logo_url,
         'bg': 'rgba(56, 189, 248, 0.18)',
         'color': '#38bdf8',
-        'label': initial,
+        'label': (service_name or 'S').strip()[:1].upper(),
     }
 
 
@@ -1993,8 +2173,8 @@ def subscription_page(request):
     today = timezone.localdate()
     user_settings, _ = UserSettings.objects.get_or_create(user=request.user)
     reminder_window = getattr(user_settings, 'sub_reminder_days', 3) or 3
-    currency = getattr(user_settings, 'currency', 'MYR') or 'MYR'
-    currency_symbol = 'RM' if currency == 'MYR' else currency
+    default_currency = (getattr(user_settings, 'currency', 'MYR') or 'MYR').upper()
+    currency_symbol = CURRENCY_SYMBOLS.get(default_currency, default_currency)
 
     subs = list(
         Subscription.objects.filter(user=request.user, is_active=True).order_by('next_billing_date', 'pk')
@@ -2006,31 +2186,28 @@ def subscription_page(request):
     yearly_count = 0
 
     for sub in subs:
-        amt = Decimal(str(sub.cost))
+        sub_curr = (getattr(sub, 'currency', '') or default_currency).upper()
+        sub.currency_code = sub_curr
+        sub.display_symbol = CURRENCY_SYMBOLS.get(sub_curr, sub_curr)
+
+        converted_cost = convert_currency(sub.cost, sub_curr, default_currency)
+        converted_annual = convert_currency(sub.annual_cost, sub_curr, default_currency)
+
         if sub.billing_cycle == 'YEARLY':
             yearly_count += 1
-            monthly_total += amt / Decimal('12')
+            monthly_total += converted_cost / Decimal('12')
             sub.cycle_label = 'year'
         else:
             monthly_count += 1
-            monthly_total += amt
+            monthly_total += converted_cost
             sub.cycle_label = 'month'
 
-        yearly_estimate += Decimal(str(sub.annual_cost))
-
+        yearly_estimate += converted_annual
         days_until = (sub.next_billing_date - today).days
         sub.days_until = days_until
         sub.brand = get_subscription_brand(sub.service_name)
+        sub.filter_bucket = 'today' if days_until == 0 else ('upcoming' if 0 < days_until <= 7 else 'later')
 
-        # Filter bucket for All / Today / Upcoming tabs
-        if days_until == 0:
-            sub.filter_bucket = 'today'
-        elif 0 < days_until <= 7:
-            sub.filter_bucket = 'upcoming'
-        else:
-            sub.filter_bucket = 'later'
-
-        # Warning badge (e.g., "3 days")
         if days_until < 0:
             sub.warning_label = f"Overdue ({abs(days_until)}d)"
         elif days_until == 0:
@@ -2043,10 +2220,13 @@ def subscription_page(request):
     active_count = len(subs)
     avg_per_service = (monthly_total / active_count) if active_count > 0 else Decimal('0.00')
 
-    context = {
+    return render(request, 'dashboard/subscriptions.html', {
         'module_title': 'Module 6: Subscriptions',
         'today_iso': today.isoformat(),
+        'reminder_window': reminder_window,
+        'default_currency': default_currency,
         'currency_symbol': currency_symbol,
+        'currency_choices': list(CURRENCY_SYMBOLS.keys()),
         'subscriptions': subs,
         'active_count': active_count,
         'monthly_total': f"{monthly_total:.2f}",
@@ -2054,20 +2234,25 @@ def subscription_page(request):
         'avg_per_service': f"{avg_per_service:.2f}",
         'monthly_count': monthly_count,
         'yearly_count': yearly_count,
-    }
-    return render(request, 'dashboard/subscriptions.html', context)
+        'service_options': SUBSCRIPTION_OPTIONS,
+    })
 
 
 @login_required
 @require_POST
 def add_subscription(request):
     today = timezone.localdate()
+    user_settings, _ = UserSettings.objects.get_or_create(user=request.user)
+    default_currency = (getattr(user_settings, 'currency', 'MYR') or 'MYR').upper()
+
     service_name = request.POST.get('service_name', '').strip()
     raw_cost = request.POST.get('cost', '0').strip()
+    currency = request.POST.get('currency', default_currency).strip().upper()
     billing_cycle = request.POST.get('billing_cycle', 'MONTHLY').strip().upper()
     date_str = request.POST.get('next_billing_date', '').strip()
-    payment_method = request.POST.get('payment_method', '').strip() or None
 
+    if currency not in CURRENCY_SYMBOLS:
+        currency = default_currency
     if billing_cycle not in ('MONTHLY', 'YEARLY'):
         billing_cycle = 'MONTHLY'
 
@@ -2086,9 +2271,9 @@ def add_subscription(request):
             user=request.user,
             service_name=service_name,
             cost=cost_val,
+            currency=currency,
             billing_cycle=billing_cycle,
             next_billing_date=next_date,
-            payment_method=payment_method,
         )
         messages.success(request, f'Added {service_name} subscription.')
     return redirect('subscription_page')
@@ -2100,9 +2285,9 @@ def edit_subscription(request, pk):
     sub = get_object_or_404(Subscription, pk=pk, user=request.user)
     service_name = request.POST.get('service_name', '').strip()
     raw_cost = request.POST.get('cost', '').strip()
+    currency = request.POST.get('currency', '').strip().upper()
     billing_cycle = request.POST.get('billing_cycle', '').strip().upper()
     date_str = request.POST.get('next_billing_date', '').strip()
-    payment_method = request.POST.get('payment_method', '').strip()
 
     if service_name:
         sub.service_name = service_name
@@ -2113,6 +2298,8 @@ def edit_subscription(request, pk):
                 sub.cost = amt
         except (InvalidOperation, ValueError):
             pass
+    if currency in CURRENCY_SYMBOLS:
+        sub.currency = currency
     if billing_cycle in ('MONTHLY', 'YEARLY'):
         sub.billing_cycle = billing_cycle
     if date_str:
@@ -2120,7 +2307,6 @@ def edit_subscription(request, pk):
             sub.next_billing_date = date.fromisoformat(date_str)
         except ValueError:
             pass
-    sub.payment_method = payment_method or None
 
     sub.save()
     messages.success(request, f'Updated {sub.service_name}.')

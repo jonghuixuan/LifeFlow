@@ -32,7 +32,7 @@ class HealthMetricForm(forms.ModelForm):
 class TaskForm(forms.ModelForm):
     class Meta:
         model = Task
-        fields = ['title', 'subject', 'deadline', 'status', 'priority', 'estimated_hours']
+        fields = ['title', 'subject', 'description', 'deadline', 'status', 'priority']
         widgets = {
             'deadline': forms.DateTimeInput(attrs={'type': 'datetime-local', 'class': 'form-control'}),
             'title': forms.TextInput(attrs={'class': 'form-control'}),
@@ -70,7 +70,7 @@ class HabitForm(forms.ModelForm):
 class SubscriptionForm(forms.ModelForm):
     class Meta:
         model = Subscription
-        fields = ['service_name', 'cost', 'billing_cycle', 'next_billing_date', 'payment_method', 'is_active']
+        fields = ['service_name', 'cost', 'currency', 'billing_cycle', 'next_billing_date']
         widgets = {
             'next_billing_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'service_name': forms.TextInput(attrs={'class': 'form-control'}),
