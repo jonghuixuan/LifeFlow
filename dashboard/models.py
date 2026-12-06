@@ -119,12 +119,12 @@ class Task(models.Model):
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='tasks')
     title = models.CharField(max_length=200)
-    subject = models.CharField(max_length=100, blank=True, null=True)  # e.g., Math, CS
+    subject = models.CharField(max_length=100, blank=True, null=True)
+    description = models.TextField(blank=True, default='')
     deadline = models.DateTimeField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='TODO')
     priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default='MEDIUM')
-    estimated_hours = models.DecimalField(max_digits=4, decimal_places=1, default=1.0)
-    total_focus_seconds = models.PositiveIntegerField(default=0)  # Recorded by Focus Timer
+    total_focus_seconds = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

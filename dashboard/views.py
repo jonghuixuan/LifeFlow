@@ -1336,9 +1336,135 @@ def update_health_metrics(request):
 # ==========================================
 # MODULE 3, 4, 5, 6 PAGES
 # ==========================================
+# ==========================================
+# MODULE 3: TASK KANBAN VIEWS
+# ==========================================
+@never_cache
+@login_required
+@never_cache
 @login_required
 def task_page(request):
-    return render(request, 'dashboard/tasks.html', {'module_title': 'Module 3: Tasks'})
+    today = timezone.localdate()
+    tasks = list(Task.objects.filter(user=request.user).order_by('deadline', '-pk'))
+
+    todo_tasks = []
+    in_progress_tasks = []
+    done_tasks = []
+
+    prio_ranks = {'HIGH': 1, 'MEDIUM': 2, 'LOW': 3}
+
+    for t in tasks:
+        prio_code = (t.priority or 'MEDIUM').upper()
+        t.prio_rank = prio_ranks.get(prio_code, 2)
+        t.dot_class = 'dot-high' if prio_code == 'HIGH' else ('dot-low' if prio_code == 'LOW' else 'dot-medium')
+
+        dl_date = timezone.localtime(t.deadline).date() if t.deadline else None
+        t.deadline_iso = dl_date.isoformat() if dl_date else '9999-12-31'
+
+        if t.status == 'DONE':
+            done_tasks.append(t)
+        elif t.status == 'IN_PROGRESS':
+            in_progress_tasks.append(t)
+        else:
+            todo_tasks.append(t)
+
+    return render(request, 'dashboard/tasks.html', {
+        'module_title': 'Module 3: Tasks',
+        'today_iso': today.isoformat(),
+        'todo_tasks': todo_tasks,
+        'in_progress_tasks': in_progress_tasks,
+        'done_tasks': done_tasks,
+    })
+
+def _parse_deadline_dt(deadline_str):
+    tz = timezone.get_current_timezone()
+    if deadline_str:
+        try:
+            d = datetime.date.fromisoformat(deadline_str)
+            return timezone.make_aware(datetime.datetime.combine(d, datetime.time(23, 59)), tz)
+        except ValueError:
+            pass
+    return timezone.make_aware(datetime.datetime.combine(timezone.localdate(), datetime.time(23, 59)), tz)
+
+@login_required
+@require_POST
+def add_task(request):
+    title = request.POST.get('title', '').strip()
+    subject = request.POST.get('subject', '').strip()
+    description = request.POST.get('description', '').strip()
+    priority = request.POST.get('priority', 'MEDIUM').upper()
+    status = request.POST.get('status', 'TODO').upper()
+    deadline_dt = _parse_deadline_dt(request.POST.get('deadline', '').strip())
+
+    if title:
+        Task.objects.create(
+            user=request.user,
+            title=title,
+            subject=subject,
+            description=description,
+            priority=priority if priority in ('LOW', 'MEDIUM', 'HIGH') else 'MEDIUM',
+            status=status if status in ('TODO', 'IN_PROGRESS', 'DONE') else 'TODO',
+            deadline=deadline_dt,
+        )
+        messages.success(request, f'Added "{title}".')
+    return redirect('task_page')
+
+
+@login_required
+@require_POST
+def edit_task(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    title = request.POST.get('title', '').strip()
+    if title:
+        task.title = title
+    task.subject = request.POST.get('subject', '').strip()
+    task.description = request.POST.get('description', '').strip()
+
+    priority = request.POST.get('priority', task.priority).upper()
+    if priority in ('LOW', 'MEDIUM', 'HIGH'):
+        task.priority = priority
+
+    status = request.POST.get('status', task.status).upper()
+    if status in ('TODO', 'IN_PROGRESS', 'DONE'):
+        task.status = status
+
+    deadline_str = request.POST.get('deadline', '').strip()
+    if deadline_str:
+        task.deadline = _parse_deadline_dt(deadline_str)
+
+    task.save()
+    messages.success(request, f'Updated "{task.title}".')
+    return redirect('task_page')
+
+
+@login_required
+@require_POST
+def toggle_task_status(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    task.status = 'TODO' if task.status == 'DONE' else 'DONE'
+    task.save(update_fields=['status'])
+    return redirect('task_page')
+
+
+@login_required
+@require_POST
+def move_task_status(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    new_status = request.POST.get('status', '').strip().upper()
+    if new_status in ('TODO', 'IN_PROGRESS', 'DONE'):
+        task.status = new_status
+        task.save(update_fields=['status'])
+        return JsonResponse({'ok': True, 'status': task.status})
+    return JsonResponse({'ok': False}, status=400)
+
+
+@login_required
+@require_POST
+def delete_task(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    task.delete()
+    messages.success(request, 'Task deleted.')
+    return redirect('task_page')
 
 # ==========================================
 # MODULE 4: MOOD & SENTIMENT NLP VIEWS
