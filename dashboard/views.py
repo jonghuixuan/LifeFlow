@@ -1,7 +1,10 @@
 import calendar
 import json
+import os
+import re
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
+
 from allauth.socialaccount.models import SocialAccount
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
@@ -14,6 +17,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
+from google import genai
+from google.genai import types
+from PIL import Image, ImageOps
+
 from .forms import TaskForm
 from .models import FitnessLog, Habit, HabitCheckin, HealthMetric, Task, Transaction, UserProfile, UserSettings
 
@@ -479,6 +486,170 @@ def export_user_data(request):
 # ==========================================
 # MODULE 1: FINANCE
 # ==========================================
+FINANCE_EXPENSE_CATEGORIES = [
+    'Daily Uses',
+    'Food & Beverage',
+    'Entertainment',
+    'Bills & Utilities',
+    'Subscription',
+    'Health',
+    'Vehicle Expense',
+    'Others',
+]
+
+_EASYOCR_READER = None
+
+
+def get_easyocr_reader():
+    global _EASYOCR_READER
+    if _EASYOCR_READER is None:
+        import easyocr
+        _EASYOCR_READER = easyocr.Reader(['en'], gpu=False, verbose=False)
+    return _EASYOCR_READER
+
+
+def _prepare_receipt_image(uploaded_file, max_dim=1024):
+    img = ImageOps.exif_transpose(Image.open(uploaded_file)).convert('RGB')
+    if max(img.size) > max_dim:
+        img.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+    return img
+
+
+def parse_receipt_with_gemini(uploaded_file, fallback_date):
+    api_key = os.environ.get('GEMINI_API_KEY')
+    if not api_key:
+        return None
+
+    client = genai.Client(api_key=api_key)
+    img = _prepare_receipt_image(uploaded_file, max_dim=1024)
+
+    prompt = f"""
+    Read the text and logo at the top of this receipt image to identify the merchant/store name, total amount, category, and date.
+    Do NOT use any filename—extract strictly from the receipt image itself.
+    Return ONLY valid JSON with these exact keys:
+    - "title": Merchant, restaurant, or store name shown on the receipt (string, e.g., "McDonald's", "Lotus's", "99 Speedmart", or "" if unreadable)
+    - "amount": Final total paid as a number (e.g., 24.50)
+    - "category": Closest match from {json.dumps(FINANCE_EXPENSE_CATEGORIES)}
+    - "date": Receipt date in YYYY-MM-DD format (use "{fallback_date.isoformat()}" if unreadable)
+    """
+
+    response = client.models.generate_content(
+        model='gemini-2.5-flash',
+        contents=[img, prompt],
+        config=types.GenerateContentConfig(
+            response_mime_type='application/json',
+            temperature=0.1,
+            thinking_config=types.ThinkingConfig(thinking_budget=0),
+        ),
+    )
+    return json.loads(response.text)
+
+
+def _extract_merchant_from_ocr(ocr_results):
+    """
+    Sorts EasyOCR (bbox, text, conf) detections top-to-bottom and picks
+    the merchant/store header while ignoring receipt metadata and addresses.
+    """
+    if not ocr_results:
+        return ''
+
+    sorted_boxes = sorted(ocr_results, key=lambda item: min(pt[1] for pt in item[0]))
+
+    for _, text, _ in sorted_boxes:
+        m = re.search(r'(?:store\s*name|merchant|outlet)\s*[:\-]\s*(.+)', text, re.IGNORECASE)
+        if m and len(m.group(1).strip()) >= 2:
+            return m.group(1).strip()
+
+    skip_pattern = re.compile(
+        r'^(tax\s*invoice|official\s*receipt|receipt|invoice|cash\s*bill|welcome|thank\s*you|'
+        r'gst|sst|reg\s*no|co\s*no|company\s*no|tel|fax|date|time|cashier|table|order|no\.?|'
+        r'lot\s*\d+|jalan|jln|lorong|taman|bandar|persiaran|lebuh|level|floor|blok|block|'
+        r'kuala\s*lumpur|selangor|penang|johor|malaysia|\d{5})\b',
+        re.IGNORECASE,
+    )
+
+    for _, text, conf in sorted_boxes[:10]:
+        clean = re.sub(r'\s+', ' ', text).strip(" :;-_*#")
+        if len(clean) < 2 or conf < 0.25:
+            continue
+        if re.fullmatch(r'[\d\s\-/+.:RMrm$]+', clean):
+            continue
+        if skip_pattern.search(clean):
+            continue
+        clean = re.sub(r'\s*\(?\d{5,}-[A-Za-z0-9]+\)?$', '', clean).strip()
+        if len(clean) >= 2:
+            return clean
+
+    return ''
+
+
+def parse_receipt_locally(uploaded_file, fallback_date):
+    """Fallback local OCR parser when GEMINI_API_KEY is not configured."""
+    try:
+        import numpy as np
+
+        img = _prepare_receipt_image(uploaded_file, max_dim=1024)
+        reader = get_easyocr_reader()
+        ocr_results = reader.readtext(np.array(img), detail=1, paragraph=False)
+        lines = [item[1] for item in ocr_results]
+        full_text = '\n'.join(lines)
+    except Exception:
+        return {}
+
+    # 1. Merchant Name scanned strictly from receipt text
+    title = _extract_merchant_from_ocr(ocr_results)
+
+    # 2. Total Amount (prioritize lines near TOTAL, fallback to largest RM/MYR figure)
+    amount = ''
+    total_line_match = re.search(
+        r'(?:grand\s*total|net\s*total|total\s*payable|total\s*incl|total)\s*[:\-]?\s*(?:RM|MYR)?\s*(\d+\.\d{2})',
+        full_text,
+        re.IGNORECASE,
+    )
+    if total_line_match and Decimal(total_line_match.group(1)) > 0:
+        amount = f"{Decimal(total_line_match.group(1)):.2f}"
+    else:
+        amounts = [
+            Decimal(m)
+            for m in re.findall(r'(?:RM|MYR)\s*(\d+\.\d{2})', full_text, re.IGNORECASE)
+            if Decimal(m) > 0
+        ]
+        if amounts:
+            amount = f"{max(amounts):.2f}"
+
+    # 3. Date (YYYY-MM-DD, YYYY/MM/DD, or DD/MM/YYYY)
+    tx_date = fallback_date.isoformat()
+    date_match = re.search(r'(20\d{2})[-/:](\d{2})[-/:](\d{2})', full_text)
+    if date_match:
+        tx_date = f"{date_match.group(1)}-{date_match.group(2)}-{date_match.group(3)}"
+    else:
+        dmy_match = re.search(r'(\d{2})[/-](\d{2})[/-](20\d{2})', full_text)
+        if dmy_match:
+            tx_date = f"{dmy_match.group(3)}-{dmy_match.group(2)}-{dmy_match.group(1)}"
+
+    # 4. Category guess
+    lower_txt = full_text.lower()
+    if any(k in lower_txt for k in ['mcdonald', 'kfc', 'starbucks', 'cafe', 'restaurant', 'food', 'coffee', 'tea', 'kopitiam', 'mamak', 'bakery', 'sushi']):
+        category = 'Food & Beverage'
+    elif any(k in lower_txt for k in ['pharmacy', 'clinic', 'hospital', 'watson', 'guardian', 'dental']):
+        category = 'Health'
+    elif any(k in lower_txt for k in ['petronas', 'shell', 'petron', 'caltex', 'parking', 'tng', 'touch n go']):
+        category = 'Vehicle Expense'
+    elif any(k in lower_txt for k in ['cinema', 'gsc', 'tgv', 'plush', 'toy', 'game', 'karaoke']):
+        category = 'Entertainment'
+    elif any(k in lower_txt for k in ['tnb', 'tenaga', 'syabas', 'air selangor', 'unifi', 'maxis', 'celcom', 'digi']):
+        category = 'Bills & Utilities'
+    else:
+        category = 'Daily Uses'
+
+    return {
+        'title': title[:150],
+        'amount': amount,
+        'category': category,
+        'date': tx_date,
+    }
+
+
 @login_required
 def finance_page(request):
     today = timezone.localdate()
@@ -515,7 +686,7 @@ def finance_page(request):
 
             tx_date = today
             if date_str:
-                for fmt in ('%Y-%m-%d', '%d %b %Y', '%d %B %Y'):
+                for fmt in ('%Y-%m-%d', '%d/%m/%Y', '%d %b %Y', '%d %B %Y'):
                     try:
                         tx_date = datetime.strptime(date_str, fmt).date()
                         break
@@ -533,19 +704,79 @@ def finance_page(request):
                 )
             return redirect('finance_page')
 
+        elif action == 'edit_record':
+            tx_id = request.POST.get('tx_id', '').strip()
+            tx = get_object_or_404(Transaction, pk=tx_id, user=request.user)
+
+            tx_type = request.POST.get('type', tx.transaction_type).strip()
+            if tx_type not in ('expense', 'income'):
+                tx_type = 'expense'
+
+            raw_amount = request.POST.get('amount', '').strip()
+            title = request.POST.get('title', '').strip()
+            category = request.POST.get('category', tx.category).strip() or 'Daily Uses'
+            date_str = request.POST.get('date', '').strip()
+
+            try:
+                amount_val = Decimal(raw_amount)
+            except (InvalidOperation, ValueError):
+                amount_val = Decimal('0.00')
+
+            tx_date = tx.date.date() if hasattr(tx.date, 'date') else tx.date
+            if date_str:
+                for fmt in ('%Y-%m-%d', '%d/%m/%Y', '%d %b %Y', '%d %B %Y'):
+                    try:
+                        tx_date = datetime.strptime(date_str, fmt).date()
+                        break
+                    except ValueError:
+                        continue
+
+            if title and amount_val > 0:
+                tx.transaction_type = tx_type
+                tx.amount = amount_val
+                tx.title = title
+                tx.category = category
+                tx.date = tx_date
+                tx.save()
+            return redirect('finance_page')
+
+        elif action == 'delete_record':
+            tx_id = request.POST.get('tx_id', '').strip()
+            tx = get_object_or_404(Transaction, pk=tx_id, user=request.user)
+            tx.delete()
+            return redirect('finance_page')
+
         elif action == 'upload_receipt':
             receipt_file = request.FILES.get('receipt')
-            if receipt_file:
-                Transaction.objects.create(
-                    user=request.user,
-                    transaction_type='expense',
-                    amount=Decimal('0.00'),
-                    title=receipt_file.name.rsplit('.', 1)[0][:150],
-                    category='Others',
-                    date=today,
-                    receipt_image=receipt_file,
-                )
-            return redirect('finance_page')
+            if not receipt_file:
+                return JsonResponse({'ok': False, 'error': 'No receipt file uploaded.'}, status=400)
+
+            result = {
+                'title': '',
+                'amount': '',
+                'category': 'Daily Uses',
+                'date': today.isoformat(),
+            }
+
+            try:
+                parsed = parse_receipt_with_gemini(receipt_file, today)
+                if not parsed:
+                    receipt_file.seek(0)
+                    parsed = parse_receipt_locally(receipt_file, today)
+
+                if parsed:
+                    if parsed.get('title'):
+                        result['title'] = str(parsed['title']).strip()[:150]
+                    if parsed.get('amount') not in (None, '', 0, '0', '0.00'):
+                        result['amount'] = f"{Decimal(str(parsed['amount'])):.2f}"
+                    if parsed.get('category') in FINANCE_EXPENSE_CATEGORIES:
+                        result['category'] = parsed['category']
+                    if parsed.get('date'):
+                        result['date'] = str(parsed['date'])[:10]
+            except Exception as exc:
+                print(f"[Receipt Scan Error] {exc}")
+
+            return JsonResponse({'ok': True, 'data': result})
 
     # Query saved records for the bottom-left list, KPIs, donut chart, and monthly popup
     transactions = list(Transaction.objects.filter(user=request.user).order_by('-date', '-pk'))
@@ -801,10 +1032,12 @@ def get_activity_visual(activity_name):
     _, category = lookup_activity(activity_name)
     return CATEGORY_STYLES[category]
 
+
 def format_liters(ml):
     val = round((ml or 0) / 1000, 2)
     s = f"{val:.2f}"
     return s[:-1] if s.endswith("0") else s
+
 
 def compute_water_delta_liters(user, today_water_ml, yesterday):
     yesterday_metric = HealthMetric.objects.filter(user=user, date=yesterday).first()
