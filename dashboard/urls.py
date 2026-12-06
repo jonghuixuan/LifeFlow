@@ -15,7 +15,10 @@ urlpatterns = [
 
     # Module Pages Routes
     path('finance/', views.finance_page, name='finance_page'),
+   
     path('mood/', views.mood_page, name='mood_page'),
+    path('mood/<int:pk>/edit/', views.edit_mood_entry, name='edit_mood_entry'),
+    path('mood/<int:pk>/delete/', views.delete_mood_entry, name='delete_mood_entry'),
     
     path('habits/', views.habit_page, name='habit_page'),
     path('habits/add/', views.add_habit, name='add_habit'),

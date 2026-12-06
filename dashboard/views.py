@@ -15,8 +15,8 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from .forms import TaskForm
-from .models import FitnessLog, Habit, HabitCheckin, HealthMetric, Task, Transaction, UserProfile, UserSettings
-
+from .models import *
+from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 # ==========================================
 # HABIT HELPER FUNCTIONS
@@ -1107,11 +1107,135 @@ def update_health_metrics(request):
 def task_page(request):
     return render(request, 'dashboard/tasks.html', {'module_title': 'Module 3: Tasks'})
 
+# ==========================================
+# MODULE 4: MOOD & SENTIMENT NLP VIEWS
+# ==========================================
+_vader_analyzer = SentimentIntensityAnalyzer()
 
+def analyze_mood_sentiment(journal_text):
+    """
+    Computes VADER compound sentiment polarity (-1.0 to 1.0)
+    and categorical label ('Positive', 'Neutral', 'Negative').
+    """
+    cleaned = (journal_text or '').strip()
+    if not cleaned:
+        return 0.0, 'Neutral'
+
+    polarity = round(_vader_analyzer.polarity_scores(cleaned)['compound'], 3)
+    if polarity >= 0.05:
+        label = 'Positive'
+    elif polarity <= -0.05:
+        label = 'Negative'
+    else:
+        label = 'Neutral'
+    return polarity, label
+
+
+@never_cache
 @login_required
 def mood_page(request):
-    return render(request, 'dashboard/mood.html', {'module_title': 'Module 4: Mood'})
+    today = timezone.localdate()
 
+    if request.method == 'POST':
+        try:
+            mood_rating = max(1, min(5, int(request.POST.get('mood_rating', 3))))
+        except (TypeError, ValueError):
+            mood_rating = 3
+
+        try:
+            stress_level = max(1, min(10, int(request.POST.get('stress_level', 5))))
+        except (TypeError, ValueError):
+            stress_level = 5
+
+        journal_text = request.POST.get('journal_text', '').strip()
+        date_str = request.POST.get('date', '').strip()
+
+        try:
+            entry_date = date.fromisoformat(date_str) if date_str else today
+        except ValueError:
+            entry_date = today
+
+        polarity, label = analyze_mood_sentiment(journal_text)
+
+        MoodEntry.objects.create(
+            user=request.user,
+            date=entry_date,
+            mood_rating=mood_rating,
+            stress_level=stress_level,
+            journal_text=journal_text,
+            sentiment_polarity=polarity,
+            sentiment_label=label,
+        )
+        messages.success(request, f'Mood entry logged ({label}, polarity {polarity:+.2f}).')
+        return redirect('mood_page')
+
+    entries = list(MoodEntry.objects.filter(user=request.user).order_by('-date', '-pk'))
+
+    # 7-day summary stats for KPI / insight cards
+    week_ago = today - timedelta(days=6)
+    recent_entries = [e for e in entries if e.date >= week_ago]
+    if recent_entries:
+        avg_mood = round(sum(e.mood_rating for e in recent_entries) / len(recent_entries), 1)
+        avg_stress = round(sum(e.stress_level for e in recent_entries) / len(recent_entries), 1)
+        avg_polarity = round(sum(e.sentiment_polarity for e in recent_entries) / len(recent_entries), 2)
+    else:
+        avg_mood = 0.0
+        avg_stress = 0.0
+        avg_polarity = 0.0
+
+    context = {
+        'module_title': 'Module 4: Mood',
+        'today_iso': today.isoformat(),
+        'entries': entries,
+        'latest_entry': entries[0] if entries else None,
+        'avg_mood': avg_mood,
+        'avg_stress': avg_stress,
+        'avg_polarity': avg_polarity,
+        'positive_count': sum(1 for e in entries if e.sentiment_label == 'Positive'),
+        'neutral_count': sum(1 for e in entries if e.sentiment_label == 'Neutral'),
+        'negative_count': sum(1 for e in entries if e.sentiment_label == 'Negative'),
+    }
+    return render(request, 'dashboard/mood.html', context)
+
+
+@login_required
+@require_POST
+def edit_mood_entry(request, pk):
+    entry = get_object_or_404(MoodEntry, pk=pk, user=request.user)
+
+    try:
+        entry.mood_rating = max(1, min(5, int(request.POST.get('mood_rating', entry.mood_rating))))
+    except (TypeError, ValueError):
+        pass
+
+    try:
+        entry.stress_level = max(1, min(10, int(request.POST.get('stress_level', entry.stress_level))))
+    except (TypeError, ValueError):
+        pass
+
+    date_str = request.POST.get('date', '').strip()
+    if date_str:
+        try:
+            entry.date = date.fromisoformat(date_str)
+        except ValueError:
+            pass
+
+    journal_text = request.POST.get('journal_text', '').strip()
+    entry.journal_text = journal_text
+    entry.sentiment_polarity, entry.sentiment_label = analyze_mood_sentiment(journal_text)
+    entry.save()
+
+    messages.success(request, 'Mood entry updated.')
+    return redirect('mood_page')
+
+
+@login_required
+@require_POST
+def delete_mood_entry(request, pk):
+    entry = get_object_or_404(MoodEntry, pk=pk, user=request.user)
+    entry.delete()
+    messages.success(request, 'Mood entry deleted.')
+    return redirect('mood_page')
 
 @never_cache
 @login_required
