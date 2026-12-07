@@ -189,6 +189,49 @@ def workspace_hub(request):
 @login_required
 def dashboard_home(request):
     today = timezone.localdate()
+    user_settings, _ = UserSettings.objects.get_or_create(user=request.user)
+    default_currency = (getattr(user_settings, 'currency', 'MYR') or 'MYR').upper()
+    currency_symbol = CURRENCY_SYMBOLS.get(default_currency, default_currency)
+
+    # 1. Finance: Total Balance & Current Month Weekly Series
+    transactions = list(Transaction.objects.filter(user=request.user))
+    total_income = Decimal('0.00')
+    total_expense = Decimal('0.00')
+
+    month_start = today.replace(day=1)
+    monthly_income_series = [0.0, 0.0, 0.0, 0.0]
+    monthly_expense_series = [0.0, 0.0, 0.0, 0.0]
+    month_net = Decimal('0.00')
+
+    for tx in transactions:
+        amt = Decimal(str(tx.amount))
+        tx_date = tx.date.date() if hasattr(tx.date, 'date') else tx.date
+        week_idx = min(3, (tx_date.day - 1) // 7)
+
+        if tx.transaction_type == 'income':
+            total_income += amt
+            if tx_date >= month_start:
+                month_net += amt
+                monthly_income_series[week_idx] += float(amt)
+        else:
+            total_expense += amt
+            if tx_date >= month_start:
+                month_net -= amt
+                monthly_expense_series[week_idx] += float(amt)
+
+    net_balance = total_income - total_expense
+    total_balance_str = (
+        f"-{currency_symbol} {abs(net_balance):,.2f}"
+        if net_balance < 0
+        else f"{currency_symbol} {net_balance:,.2f}"
+    )
+    balance_trend = (
+        f"{'+' if month_net >= 0 else '-'}{currency_symbol} {abs(month_net):,.2f} this month"
+        if transactions
+        else None
+    )
+
+    # 2. Habits: Today's Active Habits & Full-Completion Streak
     user_habits = list(Habit.objects.filter(user=request.user).order_by('created_at', 'id'))
     done_today_ids = set(
         HabitCheckin.objects.filter(
@@ -207,7 +250,6 @@ def dashboard_home(request):
     today_habit_total = len(todays_habits)
     today_habit_done = sum(1 for h in todays_habits if h.is_completed_today)
 
-    # Compute current full-completion streak (same logic as habit_page)
     all_checkins = HabitCheckin.objects.filter(
         habit__user=request.user,
         completed=True,
@@ -236,7 +278,35 @@ def dashboard_home(request):
             else:
                 break
 
+    # 3. Tasks: KPI Counts & Upcoming Tasks Widget
+    all_tasks = list(Task.objects.filter(user=request.user).order_by('deadline', '-pk'))
+    open_tasks = [t for t in all_tasks if t.status != 'DONE']
+    done_tasks_count = len(all_tasks) - len(open_tasks)
+
+    # Sort open tasks by earliest deadline (tasks without deadlines go last)
+    open_tasks.sort(
+        key=lambda t: (
+            t.deadline is None,
+            timezone.localtime(t.deadline).date() if t.deadline else date.max,
+            -t.pk,
+        )
+    )
+    upcoming_tasks = open_tasks[:3]
+    urgent_task_count = sum(1 for t in open_tasks if (t.priority or '').upper() == 'HIGH')
+
+    task_count = f"{len(open_tasks)} Active" if all_tasks else None
+    task_trend = f"{done_tasks_count} completed" if all_tasks else None
+
     context = {
+        'total_balance': total_balance_str if transactions else None,
+        'balance_trend': balance_trend,
+        'balance_negative': net_balance < 0,
+        'monthly_income_series': json.dumps([round(v, 2) for v in monthly_income_series]),
+        'monthly_expense_series': json.dumps([round(v, 2) for v in monthly_expense_series]),
+        'task_count': task_count,
+        'task_trend': task_trend,
+        'upcoming_tasks': upcoming_tasks,
+        'urgent_task_count': urgent_task_count,
         'todays_habits': todays_habits,
         'today_habit_done': today_habit_done,
         'today_habit_total': today_habit_total,
@@ -658,16 +728,17 @@ def finance_page(request):
         action = request.POST.get('action')
 
         if action == 'set_budget':
-            raw_limit = request.POST.get('budget_limit', '0').strip()
-            try:
-                limit_val = Decimal(raw_limit)
-                if limit_val >= 0:
-                    user_settings.monthly_budget_limit = limit_val
-                    user_settings.save(update_fields=['monthly_budget_limit'])
-            except (InvalidOperation, ValueError):
-                pass
-            return redirect('finance_page')
-
+          raw_limit = request.POST.get('budget_limit', '0').strip()
+          try:
+              limit_val = Decimal(raw_limit)
+              if limit_val >= 0:
+                  user_settings.monthly_budget_limit = limit_val
+                  user_settings.save(update_fields=['monthly_budget_limit'])
+                  messages.success(request, 'Monthly budget limit updated.')
+          except (InvalidOperation, ValueError):
+              messages.error(request, 'Invalid budget limit amount.')
+          return redirect('finance_page')
+        
         elif action == 'add_record':
             tx_type = request.POST.get('type', 'expense').strip()
             if tx_type not in ('expense', 'income'):
@@ -701,6 +772,7 @@ def finance_page(request):
                     category=category,
                     date=tx_date,
                 )
+                messages.success(request, f'Added {tx_type} "{title}" ({amount_val:.2f}).')
             return redirect('finance_page')
 
         elif action == 'edit_record':
@@ -737,12 +809,14 @@ def finance_page(request):
                 tx.category = category
                 tx.date = tx_date
                 tx.save()
+                messages.success(request, f'Updated "{tx.title}".')
             return redirect('finance_page')
 
         elif action == 'delete_record':
             tx_id = request.POST.get('tx_id', '').strip()
             tx = get_object_or_404(Transaction, pk=tx_id, user=request.user)
             tx.delete()
+            messages.success(request, 'Transaction record deleted.')
             return redirect('finance_page')
 
         elif action == 'upload_receipt':
@@ -1205,6 +1279,9 @@ def add_fitness_log(request):
 
     try:
         log_date = date.fromisoformat(date_str) if date_str else today
+        if log_date > today:
+            messages.error(request, 'Log date cannot be in the future.')
+            return redirect('fitness_page')
     except ValueError:
         log_date = today
 
@@ -1237,9 +1314,9 @@ def add_fitness_log(request):
             calories_burned=calories_burned,
             date=log_date,
         )
+        messages.success(request, f'Workout "{activity_name}" ({calories_burned} kcal) logged successfully!')
 
     return redirect('fitness_page')
-
 
 @login_required
 @require_POST
@@ -1269,6 +1346,7 @@ def edit_fitness_log(request, pk):
     )
 
     log.save()
+    messages.success(request, f'Workout "{log.activity_name}" updated successfully!')
     return redirect('fitness_page')
 
 
@@ -1276,9 +1354,10 @@ def edit_fitness_log(request, pk):
 @require_POST
 def delete_fitness_log(request, pk):
     log = get_object_or_404(FitnessLog, pk=pk, user=request.user)
+    name = log.activity_name
     log.delete()
+    messages.success(request, f'Workout "{name}" deleted successfully.')
     return redirect('fitness_page')
-
 
 @login_required
 @require_POST
@@ -1862,6 +1941,14 @@ def add_habit(request):
         reminder_enabled = request.POST.get('reminder_enabled') == 'on'
         reminder_time_str = request.POST.get('reminder_time')
 
+        if not name:
+            messages.error(request, 'Habit name cannot be empty.')
+            return redirect('habit_page')
+
+        if Habit.objects.filter(user=request.user, name__iexact=name).exists():
+            messages.error(request, 'You already have an active habit with this name.')
+            return redirect('habit_page')
+
         start_date = (
             datetime.strptime(start_date_str, '%Y-%m-%d').date()
             if start_date_str else timezone.localdate()
@@ -1871,15 +1958,15 @@ def add_habit(request):
             if (reminder_enabled and reminder_time_str) else None
         )
 
-        if name:
-            Habit.objects.create(
-                user=request.user,
-                name=name,
-                frequency=frequency,
-                start_date=start_date,
-                reminder_enabled=reminder_enabled,
-                reminder_time=reminder_time,
-            )
+        Habit.objects.create(
+            user=request.user,
+            name=name,
+            frequency=frequency,
+            start_date=start_date,
+            reminder_enabled=reminder_enabled,
+            reminder_time=reminder_time,
+        )
+        messages.success(request, f'Habit "{name}" created successfully!')
     return redirect('habit_page')
 
 
@@ -1893,8 +1980,15 @@ def edit_habit(request, pk):
     reminder_enabled = request.POST.get('reminder_enabled') == 'on'
     reminder_time_str = request.POST.get('reminder_time', '').strip()
 
-    if name:
-        habit.name = name
+    if not name:
+        messages.error(request, 'Habit name cannot be empty.')
+        return redirect('habit_page')
+
+    if Habit.objects.filter(user=request.user, name__iexact=name).exclude(pk=habit.pk).exists():
+        messages.error(request, 'You already have an active habit with this name.')
+        return redirect('habit_page')
+
+    habit.name = name
     if frequency:
         habit.frequency = frequency
     if start_date_str:
@@ -1914,14 +2008,15 @@ def edit_habit(request, pk):
         habit.reminder_time = None
 
     habit.save()
+    messages.success(request, f'Habit "{habit.name}" updated successfully.')
     return redirect('habit_page')
-
 
 @login_required
 def delete_habit(request, pk):
     if request.method == 'POST':
         habit = get_object_or_404(Habit, pk=pk, user=request.user)
         habit.delete()
+        messages.success(request, 'Habit deleted.')
     return redirect('habit_page')
 
 
