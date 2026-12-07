@@ -119,12 +119,12 @@ class Task(models.Model):
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='tasks')
     title = models.CharField(max_length=200)
-    subject = models.CharField(max_length=100, blank=True, null=True)  # e.g., Math, CS
+    subject = models.CharField(max_length=100, blank=True, null=True)
+    description = models.TextField(blank=True, default='')
     deadline = models.DateTimeField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='TODO')
     priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default='MEDIUM')
-    estimated_hours = models.DecimalField(max_digits=4, decimal_places=1, default=1.0)
-    total_focus_seconds = models.PositiveIntegerField(default=0)  # Recorded by Focus Timer
+    total_focus_seconds = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -149,16 +149,18 @@ class MoodEntry(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='mood_entries')
     date = models.DateField(default=timezone.now)
     mood_rating = models.IntegerField(choices=MOOD_CHOICES, default=3)
-    stress_level = models.IntegerField(default=5)  # 1 to 10 scale
+    stress_level = models.IntegerField(default=0)   # 1 to 5 scale
+    anxiety_level = models.IntegerField(default=0)  # 1 to 5 scale
     journal_text = models.TextField(blank=True, null=True)
-    sentiment_score = models.FloatField(default=0.0)  # Calculated via NLP (TextBlob)
+    sentiment_polarity = models.FloatField(default=0.0)  # Calculated via VADER NLP
+    sentiment_label = models.CharField(max_length=15, default='Neutral')
 
     class Meta:
         ordering = ['-date']
+        unique_together = ('user', 'date')
 
     def __str__(self):
         return f"{self.user.username} - Mood {self.mood_rating}/5 ({self.date})"
-
 
 # ==========================================
 # MODULE 5: Habit Building & Streak Tracker
@@ -211,25 +213,7 @@ class HabitCheckin(models.Model):
 # --- Django Signal for Automated Streak Calculation ---
 @receiver(post_save, sender=HabitCheckin)
 def update_habit_streak(sender, instance, created, **kwargs):
-    if created and instance.completed:
-        habit = instance.habit
-        today = timezone.now().date()
-        logs = habit.logs.filter(completed=True).values_list('date', flat=True).order_by('-date')
-
-        # Recalculate consecutive streak
-        streak = 0
-        check_date = today
-        for log_date in logs:
-            if log_date == check_date:
-                streak += 1
-                check_date -= datetime.timedelta(days=1)
-            elif log_date < check_date:
-                break
-
-        habit.current_streak = streak
-        if streak > habit.longest_streak:
-            habit.longest_streak = streak
-        habit.save()
+    pass
 
 
 # ==========================================
@@ -240,13 +224,20 @@ class Subscription(models.Model):
         ('MONTHLY', 'Monthly'),
         ('YEARLY', 'Yearly'),
     ]
+    CURRENCY_CHOICES = [
+        ('MYR', 'MYR (RM)'),
+        ('SGD', 'SGD'),
+        ('USD', 'USD'),
+        ('EUR', 'EUR'),
+        ('GBP', 'GBP'),
+    ]
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='subscriptions')
-    service_name = models.CharField(max_length=100)  # e.g., Netflix, Spotify
-    cost = models.DecimalField(max_digits=8, decimal_places=2)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    service_name = models.CharField(max_length=150)
+    cost = models.DecimalField(max_digits=10, decimal_places=2)
+    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default='MYR')
     billing_cycle = models.CharField(max_length=10, choices=BILLING_CYCLES, default='MONTHLY')
     next_billing_date = models.DateField()
-    payment_method = models.CharField(max_length=50, blank=True, null=True)  # e.g., Visa **** 1234
     is_active = models.BooleanField(default=True)
 
     class Meta:

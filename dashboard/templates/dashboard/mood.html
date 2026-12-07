@@ -1,38 +1,1262 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LifeFlow — {{ module_title }}</title>
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <style>
-      body {
-        background-color: #252529;
-        color: #ffffff;
-        min-height: 100vh;
-      }
-      .blank-canvas {
-        background-color: #2f3035;
-        border: 1px dashed #3c3e45;
-        border-radius: 12px;
-        padding: 90px 24px;
-        text-align: center;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="container py-5">
-      <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary">
-        <h3 class="fw-bold mb-0">{{ module_title }}</h3>
-        <a href="{% url 'workspace_hub' %}" class="btn btn-outline-info btn-sm">← Back to Quick Startup</a>
+{% extends 'dashboard/app_base.html' %}
+{% load static %}
+
+{% block title %}LifeFlow — Mood{% endblock %}
+
+{% block extra_css %}
+<style>
+  .mood-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .mood-header h1 {
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+    margin: 0;
+  }
+
+  .mood-grid {
+    display: grid;
+    grid-template-columns: minmax(290px, 340px) minmax(0, 1fr);
+    gap: 22px;
+    align-items: stretch;
+  }
+
+  .mood-left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  /* Calendar Card */
+  .mood-cal-card {
+    padding: 20px 22px;
+  }
+
+  .mood-cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .mood-cal-month {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-main);
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .mood-cal-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mood-cal-nav-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-main);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+
+  .mood-cal-nav-btn:hover {
+    background: var(--nav-hover-bg);
+    color: #38bdf8;
+  }
+
+  .mood-cal-weekdays,
+  .mood-cal-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    text-align: center;
+  }
+
+  .mood-cal-weekdays {
+    margin-bottom: 10px;
+  }
+
+  .mood-cal-weekdays span {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text-sub);
+  }
+
+  .mood-cal-days {
+    row-gap: 6px;
+  }
+
+  .mood-day-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+  }
+
+  .mood-day-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1.5px solid transparent;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.18s ease;
+  }
+
+  .mood-day-btn:hover {
+    background: var(--nav-hover-bg);
+  }
+
+  .mood-day-btn.other-month {
+    color: var(--text-sub);
+    opacity: 0.42;
+  }
+
+  .mood-day-btn.mood-1 {
+    background: rgba(239, 68, 68, 0.22);
+    color: #fca5a5;
+  }
+
+  .mood-day-btn.mood-2 {
+    background: rgba(249, 115, 22, 0.22);
+    color: #fdba74;
+  }
+
+  .mood-day-btn.mood-3 {
+    background: rgba(234, 179, 8, 0.22);
+    color: #fde047;
+  }
+
+  .mood-day-btn.mood-4 {
+    background: rgba(163, 230, 53, 0.2);
+    color: #bef264;
+  }
+
+  .mood-day-btn.mood-5 {
+    background: rgba(34, 197, 94, 0.22);
+    color: #86efac;
+  }
+
+  .mood-day-btn.selected {
+    border-color: #eab308;
+    box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.22);
+    font-weight: 700;
+  }
+
+  /* Future dates (not over yet) cannot be selected */
+  .mood-day-btn.future-day {
+    color: var(--text-sub);
+    opacity: 0.28;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .mood-cal-nav-btn:disabled {
+    opacity: 0.28;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /* Mood Insight Card */
+  .mood-insight-card {
+    padding: 22px 24px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    text-align: center;
+  }
+
+  .mood-insight-title {
+    width: 100%;
+    text-align: left;
+    font-size: 1.08rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin: 0 0 10px;
+  }
+
+  .mood-gauge-wrap {
+    position: relative;
+    width: 164px;
+    height: 164px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 4px 0;
+  }
+
+  .mood-gauge-svg {
+    width: 164px;
+    height: 164px;
+    transform: rotate(-90deg);
+  }
+
+  .mood-gauge-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mood-gauge-score {
+    font-size: 2.3rem;
+    font-weight: 700;
+    line-height: 1.05;
+    color: var(--text-main);
+    letter-spacing: -0.02em;
+  }
+
+  .mood-gauge-max {
+    font-size: 0.96rem;
+    font-weight: 500;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .mood-insight-caption {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-top: 8px;
+  }
+
+  /* VADER NLP Sentiment Pill */
+  .nlp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.2;
+    background: rgba(56, 189, 248, 0.14);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+  }
+
+  .nlp-badge.Positive {
+    background: rgba(52, 211, 153, 0.15);
+    color: #34d399;
+    border-color: rgba(52, 211, 153, 0.28);
+  }
+
+  .nlp-badge.Negative {
+    background: rgba(248, 113, 113, 0.15);
+    color: #f87171;
+    border-color: rgba(248, 113, 113, 0.28);
+  }
+
+  .nlp-badge.Neutral {
+    background: rgba(250, 204, 21, 0.14);
+    color: #facc15;
+    border-color: rgba(250, 204, 21, 0.25);
+  }
+
+  /* Right Panel: Mood Entry Form */
+  .mood-entry-card {
+    padding: 26px 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .mood-form-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 30px;
+    margin-bottom: 22px;
+  }
+
+  .mood-form-top-row .nlp-badge {
+    margin-top: 0;
+  }
+
+  .mood-section-heading {
+    font-size: 1.12rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--text-main);
+    margin: 0;
+  }
+
+  /* 5 Mood Face Buttons */
+  .mood-faces-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 560px;
+    gap: 14px;
+    margin-bottom: 30px;
+  }
+
+  .mood-face-btn {
+    width: 60px;
+    height: 60px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mood-face-btn:hover {
+    transform: translateY(-3px) scale(1.07);
+  }
+
+  .mood-face-btn.active {
+    transform: scale(1.1);
+  }
+
+  .mood-face-btn img {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mood-face-btn .face-coloured {
+    display: none;
+  }
+
+  .mood-face-btn.active .face-default {
+    display: none;
+  }
+
+  .mood-face-btn.active .face-coloured {
+    display: block;
+  }
+
+  /* Stress & Anxiety Sliders */
+  .mood-sliders-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    margin-bottom: 30px;
+  }
+
+  .mood-slider-label {
+    display: block;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 14px;
+  }
+
+  .mood-slider-control {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .mood-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    outline: none;
+    cursor: pointer;
+  }
+
+  html:not([data-theme="dark"]) .mood-range {
+    background: rgba(15, 23, 42, 0.12);
+  }
+
+  .mood-range.stress-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #3b82f6;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.45);
+    transition: transform 0.15s ease;
+  }
+
+  .mood-range.stress-range::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: none;
+    border-radius: 50%;
+    background: #3b82f6;
+    cursor: pointer;
+  }
+
+  .mood-range.anxiety-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #f3c66f;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(243, 198, 111, 0.45);
+    transition: transform 0.15s ease;
+  }
+
+  .mood-range.anxiety-range::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: none;
+    border-radius: 50%;
+    background: #f3c66f;
+    cursor: pointer;
+  }
+
+  .mood-range::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+  }
+
+  .mood-slider-val {
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--text-sub);
+    white-space: nowrap;
+    min-width: 34px;
+  }
+
+  /* Journal Textarea */
+  .mood-journal-label {
+    display: block;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 14px;
+  }
+
+  .mood-textarea {
+    width: 100%;
+    min-height: 165px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    color: var(--text-main);
+    font-size: 0.96rem;
+    font-family: inherit;
+    line-height: 1.55;
+    resize: vertical;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .mood-textarea::placeholder {
+    color: var(--text-sub);
+    opacity: 0.75;
+  }
+
+  .mood-textarea:focus {
+    outline: none;
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  }
+
+  .mood-submit-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  .mood-left-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .mood-selected-date-hint {
+    font-size: 0.84rem;
+    color: var(--text-sub);
+  }
+
+  .mood-right-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-left: auto;
+  }
+
+  .mood-submit-btn {
+    padding: 11px 28px;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .mood-back-btn {
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  .mood-delete-btn {
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    background: rgba(248, 113, 113, 0.12);
+    color: #f87171;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: background 0.18s ease, border-color 0.18s ease;
+  }
+
+  .mood-delete-btn:hover {
+    background: rgba(248, 113, 113, 0.22);
+    border-color: rgba(248, 113, 113, 0.55);
+  }
+
+  /* Custom Delete Confirmation Modal */
+  .mood-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    background: rgba(7, 11, 20, 0.68);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .mood-modal-backdrop.open {
+    display: flex;
+  }
+
+  .mood-modal-card {
+    width: 100%;
+    max-width: 400px;
+    padding: 26px 28px;
+    text-align: center;
+    animation: moodModalPop 0.18s ease-out;
+  }
+
+  @keyframes moodModalPop {
+    from {
+      opacity: 0;
+      transform: scale(0.95) translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  .mood-modal-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(248, 113, 113, 0.16);
+    color: #f87171;
+    font-size: 1.2rem;
+    border: 1px solid rgba(248, 113, 113, 0.3);
+  }
+
+  .mood-modal-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin: 0 0 8px;
+  }
+
+  .mood-modal-desc {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--text-sub);
+    margin: 0 0 22px;
+  }
+
+  .mood-modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .mood-modal-cancel {
+    flex: 1;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-weight: 600;
+    justify-content: center;
+  }
+
+  .mood-modal-confirm {
+    flex: 1;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: none;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.18s ease, transform 0.15s ease;
+  }
+
+  .mood-modal-confirm:hover {
+    background: #dc2626;
+  }
+
+  @media (max-width: 900px) {
+    .mood-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .mood-sliders-grid {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .mood-face-btn {
+      width: 48px;
+      height: 48px;
+    }
+
+    .mood-face-btn img {
+      width: 46px;
+      height: 46px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block app_content %}
+<div class="mood-header">
+  <h1>Mental Well-being</h1>
+</div>
+
+<div class="mood-grid">
+  <!-- Left Column: Interactive Calendar + Mood Insight Ring -->
+  <div class="mood-left-col">
+    <div class="glass-card mood-cal-card">
+      <div class="mood-cal-header">
+        <button type="button" class="mood-cal-month" id="moodCalMonthLabel" title="Jump to Today">
+          <span id="moodMonthText">December 2026</span>
+          <i class="fa-solid fa-chevron-right" style="font-size: 0.72rem; opacity: 0.8;"></i>
+        </button>
+
+        <div class="mood-cal-nav">
+          <button type="button" class="mood-cal-nav-btn" id="moodPrevMonth" aria-label="Previous Month">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button type="button" class="mood-cal-nav-btn" id="moodNextMonth" aria-label="Next Month">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
       </div>
 
-      <div class="blank-canvas">
-        <p class="text-secondary mb-0">Blank module page — ready for implementation.</p>
+      <div class="mood-cal-weekdays">
+        <span>SUN</span>
+        <span>MON</span>
+        <span>TUE</span>
+        <span>WED</span>
+        <span>THU</span>
+        <span>FRI</span>
+        <span>SAT</span>
+      </div>
+
+      <div class="mood-cal-days" id="moodCalDays"></div>
+    </div>
+
+    <div class="glass-card mood-insight-card">
+      <h3 class="mood-insight-title">Mood Insight</h3>
+
+      <div class="mood-gauge-wrap">
+        <svg class="mood-gauge-svg" viewBox="0 0 160 160">
+          <defs>
+            <linearGradient id="moodRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#34d399" />
+              <stop offset="100%" stop-color="#2dd4bf" />
+            </linearGradient>
+          </defs>
+          <circle cx="80" cy="80" r="66" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14" />
+          <circle
+            id="moodInsightArc"
+            cx="80"
+            cy="80"
+            r="66"
+            fill="none"
+            stroke="url(#moodRingGrad)"
+            stroke-width="14"
+            stroke-linecap="round"
+            stroke-dasharray="414.69"
+            stroke-dashoffset="414.69"
+            data-score="{{ avg_mood|default:'0.0' }}"
+          />
+        </svg>
+
+        <div class="mood-gauge-center">
+          <span class="mood-gauge-score" id="moodScoreText">{{ avg_mood|default:"0.0" }}</span>
+          <span class="mood-gauge-max">/ 5</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="mood-insight-caption" id="moodInsightCaption">
+          {% if avg_mood >= 4.0 %}
+            You're doing great!
+          {% elif avg_mood >= 3.0 %}
+            Steady &amp; balanced
+          {% elif avg_mood > 0 %}
+            Take it easy today
+          {% else %}
+            Log your first mood!
+          {% endif %}
+        </div>
+
+        {% if entries %}
+        <div class="nlp-badge {% if avg_polarity >= 0.05 %}Positive{% elif avg_polarity <= -0.05 %}Negative{% else %}Neutral{% endif %}"
+          title="VADER NLP Journal Sentiment Score">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>
+            Journal Tone:
+            {% if avg_polarity >= 0.05 %}Positive{% elif avg_polarity <= -0.05 %}Negative{% else %}Neutral{% endif %}
+            ({{ avg_polarity }})
+          </span>
+        </div>
+        {% endif %}
       </div>
     </div>
-  </body>
-</html>
+  </div>
+
+  <!-- Right Column: Mood Entry Form (Today & Past Dates Editable/Deletable) -->
+  <form method="post" class="glass-card mood-entry-card" id="moodEntryForm">
+    {% csrf_token %}
+    <input type="hidden" name="date" id="moodDateInput" value="{{ selected_date|default:today_iso }}" />
+    <input type="hidden" name="mood_rating" id="moodRatingInput" value="{{ selected_entry.mood_rating|default:3 }}" />
+
+    <div>
+      <div class="mood-form-top-row">
+        <h2 class="mood-section-heading" id="moodFormHeading">Today's Mood</h2>
+        <span id="entryNlpBadge" class="nlp-badge {{ selected_entry.sentiment_label|default:'' }}"
+          style="{% if not selected_entry or not selected_entry.journal_text %}display: none;{% endif %}">
+          <i class="fa-solid fa-brain"></i>
+          <span id="entryNlpText">
+            {% if selected_entry %}
+              NLP: {{ selected_entry.sentiment_label }} ({{ selected_entry.sentiment_polarity }})
+            {% endif %}
+          </span>
+        </span>
+      </div>
+
+      <div class="mood-faces-row" role="radiogroup" aria-label="Select your mood">
+        <button type="button" class="mood-face-btn" data-score="1" title="Very Unsatisfied">
+          <img src="{% static 'dashboard/images/mood_very_unsatisfied.png' %}" alt="Very Unsatisfied" class="face-default" />
+          <img src="{% static 'dashboard/images/mood_coloured_very_unsatisfied.png' %}" alt="Very Unsatisfied Selected" class="face-coloured" />
+        </button>
+
+        <button type="button" class="mood-face-btn" data-score="2" title="Unsatisfied">
+          <img src="{% static 'dashboard/images/mood_unsatisfied.png' %}" alt="Unsatisfied" class="face-default" />
+          <img src="{% static 'dashboard/images/mood_coloured_unsatisfied.png' %}" alt="Unsatisfied Selected" class="face-coloured" />
+        </button>
+
+        <button type="button" class="mood-face-btn active" data-score="3" title="Neutral">
+          <img src="{% static 'dashboard/images/mood_neutral.png' %}" alt="Neutral" class="face-default" />
+          <img src="{% static 'dashboard/images/mood_coloured_neutral.png' %}" alt="Neutral Selected" class="face-coloured" />
+        </button>
+
+        <button type="button" class="mood-face-btn" data-score="4" title="Satisfied">
+          <img src="{% static 'dashboard/images/mood_satisfied.png' %}" alt="Satisfied" class="face-default" />
+          <img src="{% static 'dashboard/images/mood_coloured_satisfied.png' %}" alt="Satisfied Selected" class="face-coloured" />
+        </button>
+
+        <button type="button" class="mood-face-btn" data-score="5" title="Very Satisfied">
+          <img src="{% static 'dashboard/images/mood_very_satisfied.png' %}" alt="Very Satisfied" class="face-default" />
+          <img src="{% static 'dashboard/images/mood_coloured_very_satisfied.png' %}" alt="Very Satisfied Selected" class="face-coloured" />
+        </button>
+      </div>
+
+      <div class="mood-sliders-grid">
+        <div>
+          <label for="stressSlider" class="mood-slider-label">Stress Level</label>
+          <div class="mood-slider-control">
+            <input
+              type="range"
+              id="stressSlider"
+              name="stress_level"
+              class="mood-range stress-range"
+              min="0"
+              max="5"
+              step="1"
+              value="{{ selected_entry.stress_level|default:0 }}"
+            />
+            <span class="mood-slider-val" id="stressValText">{{ selected_entry.stress_level|default:0 }} / 5</span>
+          </div>
+        </div>
+
+        <div>
+          <label for="anxietySlider" class="mood-slider-label">Anxiety Level</label>
+          <div class="mood-slider-control">
+            <input
+              type="range"
+              id="anxietySlider"
+              name="anxiety_level"
+              class="mood-range anxiety-range"
+              min="0"
+              max="5"
+              step="1"
+              value="{{ selected_entry.anxiety_level|default:0 }}"
+            />
+            <span class="mood-slider-val" id="anxietyValText">{{ selected_entry.anxiety_level|default:0 }} / 5</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label for="moodJournalInput" class="mood-journal-label" id="moodJournalLabel">How are you feeling today?</label>
+        <textarea
+          id="moodJournalInput"
+          name="journal_text"
+          class="mood-textarea"
+          placeholder="Write something..."
+        >{{ selected_entry.journal_text|default:"" }}</textarea>
+      </div>
+    </div>
+
+    <div class="mood-submit-row">
+      <div class="mood-left-actions">
+        <span class="mood-selected-date-hint" id="moodSelectedDateLabel"></span>
+        <button type="button" class="lf-btn-ghost mood-back-btn" id="moodBackTodayBtn" style="display: none;">
+          Back to Today
+        </button>
+      </div>
+
+      <div class="mood-right-actions">
+        <button type="button" class="mood-delete-btn" id="moodDeleteBtn" style="display: none;">
+          <i class="fa-solid fa-trash-can"></i>
+          <span>Delete</span>
+        </button>
+
+        <button type="submit" class="lf-btn-primary mood-submit-btn" id="moodSubmitBtn">
+          <i class="fa-solid fa-plus" id="moodSubmitIcon"></i>
+          <span id="moodSubmitLabel">New Entry</span>
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Custom Glassmorphic Delete Confirmation Modal -->
+<div class="mood-modal-backdrop" id="moodDeleteModal" role="dialog" aria-modal="true" aria-labelledby="moodDeleteModalTitle">
+  <div class="glass-card mood-modal-card">
+    <div class="mood-modal-icon">
+      <i class="fa-solid fa-trash-can"></i>
+    </div>
+    <h3 class="mood-modal-title" id="moodDeleteModalTitle">Delete Mood Entry?</h3>
+    <p class="mood-modal-desc" id="moodDeleteModalDesc">
+      Are you sure you want to delete this mood entry? This action cannot be undone.
+    </p>
+    <div class="mood-modal-actions">
+      <button type="button" class="lf-btn-ghost mood-modal-cancel" id="moodDeleteCancelBtn">
+        Cancel
+      </button>
+      <button type="button" class="mood-modal-confirm" id="moodDeleteConfirmBtn">
+        <i class="fa-solid fa-trash-can"></i>
+        <span>Delete</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden POST form for deleting the selected day's entry -->
+<form method="post" id="moodDeleteForm" style="display: none;">
+  {% csrf_token %}
+</form>
+
+{{ mood_entries_json|json_script:"moodEntriesData" }}
+{% endblock %}
+
+{% block page_js %}
+<script>
+  (function () {
+    const entriesMap = JSON.parse(document.getElementById("moodEntriesData")?.textContent || "{}");
+
+    // 1. Mood Insight Ring Progress
+    const arc = document.getElementById("moodInsightArc");
+    if (arc) {
+      const score = Math.max(0, Math.min(5, parseFloat(arc.dataset.score) || 0));
+      const circumference = 414.69;
+      const offset = circumference * (1 - score / 5);
+      requestAnimationFrame(() => {
+        arc.style.transition = "stroke-dashoffset 0.65s ease";
+        arc.style.strokeDashoffset = offset.toFixed(2);
+      });
+    }
+
+    const todayIso = "{{ today_iso }}";
+    const [todayYear, todayMonthNum] = todayIso.split("-").map(Number);
+    const todayMonthIdx = todayMonthNum - 1;
+
+    const entryForm = document.getElementById("moodEntryForm");
+    const faceBtns = document.querySelectorAll(".mood-face-btn");
+    const moodRatingInput = document.getElementById("moodRatingInput");
+    const stressSlider = document.getElementById("stressSlider");
+    const stressValText = document.getElementById("stressValText");
+    const anxietySlider = document.getElementById("anxietySlider");
+    const anxietyValText = document.getElementById("anxietyValText");
+    const journalInput = document.getElementById("moodJournalInput");
+    const journalLabel = document.getElementById("moodJournalLabel");
+
+    const calDaysEl = document.getElementById("moodCalDays");
+    const monthTextEl = document.getElementById("moodMonthText");
+    const nextMonthBtn = document.getElementById("moodNextMonth");
+    const dateInput = document.getElementById("moodDateInput");
+    const selectedDateLabel = document.getElementById("moodSelectedDateLabel");
+    const formHeading = document.getElementById("moodFormHeading");
+    const submitLabel = document.getElementById("moodSubmitLabel");
+    const submitIcon = document.getElementById("moodSubmitIcon");
+    const backTodayBtn = document.getElementById("moodBackTodayBtn");
+    const entryNlpBadge = document.getElementById("entryNlpBadge");
+    const entryNlpText = document.getElementById("entryNlpText");
+
+    const deleteBtn = document.getElementById("moodDeleteBtn");
+    const deleteForm = document.getElementById("moodDeleteForm");
+    const deleteModal = document.getElementById("moodDeleteModal");
+    const deleteModalDesc = document.getElementById("moodDeleteModalDesc");
+    const deleteCancelBtn = document.getElementById("moodDeleteCancelBtn");
+    const deleteConfirmBtn = document.getElementById("moodDeleteConfirmBtn");
+    const deleteUrlTemplate = "{% url 'delete_mood_entry' 0 %}";
+
+    let selectedIso = dateInput.value && dateInput.value <= todayIso ? dateInput.value : todayIso;
+    let viewYear = Number(selectedIso.split("-")[0]);
+    let viewMonth = Number(selectedIso.split("-")[1]) - 1;
+
+    function formatDisplayDate(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    }
+
+    // 2. Mood Face Selector (Default: Neutral = 3)
+    function setSelectedMood(rating) {
+      const target = String(rating || 3);
+      moodRatingInput.value = target;
+      faceBtns.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.score === target);
+      });
+    }
+
+    faceBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (selectedIso > todayIso) return;
+        setSelectedMood(btn.dataset.score);
+      });
+    });
+
+    // 3. Stress & Anxiety Sliders
+    function updateSliderFill(slider, fillColor) {
+      if (!slider) return;
+      const min = slider.min !== "" ? Number(slider.min) : 0;
+      const max = slider.max !== "" ? Number(slider.max) : 5;
+      const val = slider.value !== "" ? Number(slider.value) : 0;
+      const pct = ((val - min) / (max - min)) * 100;
+      const trackBg =
+        document.documentElement.dataset.theme === "dark"
+          ? "rgba(255, 255, 255, 0.12)"
+          : "rgba(15, 23, 42, 0.12)";
+      slider.style.background = `linear-gradient(90deg, ${fillColor} 0%, ${fillColor} ${pct}%, ${trackBg} ${pct}%, ${trackBg} 100%)`;
+    }
+
+    function syncSliders() {
+      if (stressSlider) {
+        stressValText.textContent = `${stressSlider.value} / 5`;
+        updateSliderFill(stressSlider, "#3b82f6");
+      }
+      if (anxietySlider) {
+        anxietyValText.textContent = `${anxietySlider.value} / 5`;
+        updateSliderFill(anxietySlider, "#f3c66f");
+      }
+    }
+
+    stressSlider?.addEventListener("input", syncSliders);
+    anxietySlider?.addEventListener("input", syncSliders);
+
+    // 4. Load Selected Date (Today & Past Dates are Editable & Deletable)
+    function loadDateIntoForm(iso) {
+      if (iso > todayIso) return;
+      selectedIso = iso;
+      dateInput.value = iso;
+
+      // Keep URL clean so browser reload always opens Today
+      if (window.location.search) {
+        window.history.replaceState({}, "", window.location.pathname);
+      }
+
+      const isToday = iso === todayIso;
+      const displayDate = formatDisplayDate(iso);
+      const existing = entriesMap[iso];
+
+      if (isToday) {
+        formHeading.textContent = "Today's Mood";
+        if (journalLabel) journalLabel.textContent = "How are you feeling today?";
+        selectedDateLabel.textContent = `Today (${displayDate})`;
+        backTodayBtn.style.display = "none";
+      } else {
+        formHeading.textContent = `Mood Entry — ${displayDate}`;
+        if (journalLabel) journalLabel.textContent = `How were you feeling on ${displayDate}?`;
+        selectedDateLabel.textContent = existing
+          ? `Editing entry for ${displayDate}`
+          : `Adding entry for ${displayDate}`;
+        backTodayBtn.style.display = "inline-flex";
+      }
+
+      if (existing && existing.id) {
+        submitLabel.textContent = "Update Entry";
+        submitIcon.className = "fa-solid fa-check";
+        if (deleteBtn && deleteForm) {
+          deleteForm.action = deleteUrlTemplate.replace("/0/", `/${existing.id}/`);
+          deleteBtn.style.display = "inline-flex";
+        }
+      } else {
+        submitLabel.textContent = "New Entry";
+        submitIcon.className = "fa-solid fa-plus";
+        if (deleteBtn) deleteBtn.style.display = "none";
+      }
+
+      if (existing) {
+        setSelectedMood(existing.mood_rating ?? 3);
+        if (stressSlider) stressSlider.value = existing.stress_level ?? 0;
+        if (anxietySlider) anxietySlider.value = existing.anxiety_level ?? 0;
+        if (journalInput) journalInput.value = existing.journal_text || "";
+
+        if (entryNlpBadge && entryNlpText && existing.journal_text) {
+          const sign = existing.sentiment_polarity > 0 ? "+" : "";
+          entryNlpBadge.className = `nlp-badge ${existing.sentiment_label}`;
+          entryNlpText.textContent = `NLP: ${existing.sentiment_label} (${sign}${existing.sentiment_polarity})`;
+          entryNlpBadge.style.display = "inline-flex";
+        } else if (entryNlpBadge) {
+          entryNlpBadge.style.display = "none";
+        }
+      } else {
+        setSelectedMood(3);
+        if (stressSlider) stressSlider.value = 0;
+        if (anxietySlider) anxietySlider.value = 0;
+        if (journalInput) journalInput.value = "";
+        if (entryNlpBadge) entryNlpBadge.style.display = "none";
+      }
+      syncSliders();
+    }
+
+    // 5. Render Calendar (Block Future Dates)
+    const MONTH_NAMES = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December",
+    ];
+
+    function toIsoDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function renderCalendar() {
+      monthTextEl.textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+      calDaysEl.innerHTML = "";
+
+      if (nextMonthBtn) {
+        const isCurrentOrFutureMonth =
+          viewYear > todayYear || (viewYear === todayYear && viewMonth >= todayMonthIdx);
+        nextMonthBtn.disabled = isCurrentOrFutureMonth;
+      }
+
+      const firstDayOfWeek = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+
+      for (let i = firstDayOfWeek - 1; i >= 0; i--) {
+        const dayNum = prevMonthDays - i;
+        const dObj = new Date(viewYear, viewMonth - 1, dayNum);
+        appendDayCell(dayNum, toIsoDate(dObj), true);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dObj = new Date(viewYear, viewMonth, day);
+        appendDayCell(day, toIsoDate(dObj), false);
+      }
+
+      const totalCells = firstDayOfWeek + daysInMonth;
+      const trailingCount = (7 - (totalCells % 7)) % 7;
+      for (let day = 1; day <= trailingCount; day++) {
+        const dObj = new Date(viewYear, viewMonth + 1, day);
+        appendDayCell(day, toIsoDate(dObj), true);
+      }
+    }
+
+    function appendDayCell(dayNum, iso, isOtherMonth) {
+      const cell = document.createElement("div");
+      cell.className = "mood-day-cell";
+
+      const isFuture = iso > todayIso;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mood-day-btn";
+      btn.textContent = dayNum;
+
+      if (isOtherMonth) btn.classList.add("other-month");
+      if (isFuture) {
+        btn.classList.add("future-day");
+        btn.disabled = true;
+      } else {
+        if (iso === selectedIso) btn.classList.add("selected");
+
+        const entry = entriesMap[iso];
+        if (entry && entry.mood_rating) {
+          btn.classList.add(`mood-${entry.mood_rating}`);
+        }
+
+        btn.addEventListener("click", () => {
+          if (isOtherMonth) {
+            const [y, m] = iso.split("-").map(Number);
+            viewYear = y;
+            viewMonth = m - 1;
+          }
+          loadDateIntoForm(iso);
+          renderCalendar();
+        });
+      }
+
+      cell.appendChild(btn);
+      calDaysEl.appendChild(cell);
+    }
+
+    function jumpToToday() {
+      viewYear = todayYear;
+      viewMonth = todayMonthIdx;
+      loadDateIntoForm(todayIso);
+      renderCalendar();
+    }
+
+    document.getElementById("moodPrevMonth")?.addEventListener("click", () => {
+      viewMonth--;
+      if (viewMonth < 0) {
+        viewMonth = 11;
+        viewYear--;
+      }
+      renderCalendar();
+    });
+
+    nextMonthBtn?.addEventListener("click", () => {
+      if (viewYear > todayYear || (viewYear === todayYear && viewMonth >= todayMonthIdx)) return;
+      viewMonth++;
+      if (viewMonth > 11) {
+        viewMonth = 0;
+        viewYear++;
+      }
+      renderCalendar();
+    });
+
+    document.getElementById("moodCalMonthLabel")?.addEventListener("click", jumpToToday);
+    backTodayBtn?.addEventListener("click", jumpToToday);
+
+    // 6. Custom Delete Modal Controls
+    function openDeleteModal() {
+      const existing = entriesMap[selectedIso];
+      if (selectedIso > todayIso || !existing || !deleteModal) return;
+      const targetText =
+        selectedIso === todayIso
+          ? "today's mood entry"
+          : `your mood entry for ${formatDisplayDate(selectedIso)}`;
+      if (deleteModalDesc) {
+        deleteModalDesc.textContent = `Are you sure you want to delete ${targetText}? This action cannot be undone.`;
+      }
+      deleteModal.classList.add("open");
+    }
+
+    function closeDeleteModal() {
+      deleteModal?.classList.remove("open");
+    }
+
+    deleteBtn?.addEventListener("click", openDeleteModal);
+    deleteCancelBtn?.addEventListener("click", closeDeleteModal);
+    deleteConfirmBtn?.addEventListener("click", () => {
+      deleteForm?.submit();
+    });
+
+    deleteModal?.addEventListener("click", (e) => {
+      if (e.target === deleteModal) closeDeleteModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && deleteModal?.classList.contains("open")) {
+        closeDeleteModal();
+      }
+    });
+
+    entryForm?.addEventListener("submit", (e) => {
+      if (selectedIso > todayIso) {
+        e.preventDefault();
+      }
+    });
+
+    loadDateIntoForm(selectedIso);
+    renderCalendar();
+  })();
+</script>
+{% endblock %}

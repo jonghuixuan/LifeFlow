@@ -311,8 +311,8 @@
     </div>
     <div>
       <div class="kpi-label">Total Balance</div>
-      <div class="kpi-value">{% if total_balance != None %}${{ total_balance }}{% else %}--{% endif %}</div>
-      <div class="kpi-trend">{% if balance_trend %}{{ balance_trend }}{% endif %}</div>
+      <div class="kpi-value">{% if total_balance != None %}{{ total_balance }}{% else %}--{% endif %}</div>
+      <div class="kpi-trend {% if balance_negative %}negative{% endif %}">{% if balance_trend %}{{ balance_trend }}{% endif %}</div>
     </div>
   </div>
 
@@ -399,8 +399,18 @@
       <div class="mini-item-list">
         {% for task in upcoming_tasks|slice:":3" %}
           <div class="mini-item-row">
-            <span class="mini-dot"></span>
-            <span>{{ task.title }}</span>
+            <form method="post" action="{% url 'toggle_task_status' task.pk %}" style="margin: 0; display: inline-flex;">
+              {% csrf_token %}
+              <button type="submit" class="mini-dot" title="Mark task completed"></button>
+            </form>
+            <span>
+              {{ task.title }}
+              {% if task.deadline %}
+                <span style="font-size: 0.82rem; color: var(--text-sub); margin-left: 6px;">
+                  &bull; {{ task.deadline|date:"j M" }}
+                </span>
+              {% endif %}
+            </span>
           </div>
         {% empty %}
           <div class="mini-item-row" style="color: var(--text-sub); font-size: 0.86rem;">

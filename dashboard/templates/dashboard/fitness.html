@@ -53,17 +53,19 @@
   }
 
   .kpi-main-value {
-    font-size: 2rem;
+    font-size: clamp(1.5rem, 1.85vw, 1.9rem);
     font-weight: 700;
     color: var(--text-main);
     line-height: 1.15;
     letter-spacing: -0.02em;
+    white-space: nowrap;
   }
 
   .kpi-value-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
   .kpi-badge-circle {
@@ -273,6 +275,9 @@
   .cal-compare.neg { color: var(--text-sub); }
 
   .cal-activity-note {
+    display: flex;
+    align-items: center;
+    min-height: 34px;
     font-size: 0.84rem;
     color: var(--text-sub);
     margin: 14px 0 0;
@@ -694,6 +699,22 @@
             <i class="fa-solid fa-pen"></i>
           </button>
         </div>
+
+        <div id="waterDeltaRow"
+             class="weight-delta {% if water_delta_liters is not None %}{% if water_delta_liters > 0 %}down{% elif water_delta_liters < 0 %}up{% else %}flat{% endif %}{% else %}flat{% endif %}"
+             {% if water_delta_liters is None %}style="font-weight: 400; font-size: 0.82rem;"{% endif %}>
+          {% if water_delta_liters is not None %}
+              {% if water_delta_liters > 0 %}
+                <i class="fa-solid fa-arrow-up"></i> +{{ water_delta_str }} L vs yesterday
+              {% elif water_delta_liters < 0 %}
+                <i class="fa-solid fa-arrow-down"></i> -{{ water_delta_str }} L vs yesterday
+              {% else %}
+                Same as yesterday
+              {% endif %}
+            {% else %}
+              No water logged yesterday
+            {% endif %}
+        </div>
       </div>
 
       <div class="kpi-badge-circle water">
@@ -738,7 +759,9 @@
     <div class="kpi-top-row">
       <div>
         <div class="kpi-label">Calories Burned</div>
-        <div class="kpi-main-value">{{ calories_today }} kcal</div>
+        <div class="kpi-value-row" style="min-height: 34px;">
+          <div class="kpi-main-value">{{ calories_today }} kcal</div>
+        </div>
         {% if calories_diff_pct is not None %}
           {% if calories_diff_pct >= 0 %}
             <div class="cal-compare pos">
@@ -798,7 +821,7 @@
       </button>
     </div>
 
-    <div class="workout-list" id="workoutListContainer">
+    <div class="workout-list lf-scroll-thin" id="workoutListContainer">
       {% for workout in recent_workouts %}
       <div class="workout-item">
         <div class="workout-item-left">
@@ -857,51 +880,22 @@
 <div id="addLogModal" class="lf-modal-backdrop">
   <div class="glass-card lf-modal-box">
     <div class="lf-modal-title">Add Workout Log</div>
-    <form method="post" action="{% url 'add_fitness_log' %}">
+
+    <div id="addLogErrorBox" style="display: none; padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 0.84rem; font-weight: 500; background: rgba(248, 113, 113, 0.16); border: 1px solid rgba(248, 113, 113, 0.45); color: #fca5a5;">
+      <i class="fa-solid fa-circle-exclamation" style="margin-right: 6px;"></i>
+      <span id="addLogErrorText"></span>
+    </div>
+
+    <form method="post" action="{% url 'add_fitness_log' %}" id="addLogForm">
       {% csrf_token %}
       <div class="lf-form-group">
         <label>Activity Type</label>
         <input type="text" name="activity_name" id="logActivityInput" list="activitySuggestions" class="lf-input"
                placeholder="Select or type any activity (e.g., Badminton, Running)" oninput="recalcAddCalories()" required />
         <datalist id="activitySuggestions">
-          <option value="Walking">
-          <option value="Brisk Walking">
-          <option value="Running">
-          <option value="Jogging">
-          <option value="Sprinting">
-          <option value="Hiking">
-          <option value="Stair Climbing">
-          <option value="Cycling">
-          <option value="Spinning">
-          <option value="Swimming">
-          <option value="Strength Training">
-          <option value="Weightlifting">
-          <option value="CrossFit">
-          <option value="Calisthenics">
-          <option value="HIIT">
-          <option value="Jump Rope">
-          <option value="Rowing">
-          <option value="Elliptical">
-          <option value="Yoga">
-          <option value="Power Yoga">
-          <option value="Pilates">
-          <option value="Stretching">
-          <option value="Badminton">
-          <option value="Pickleball">
-          <option value="Tennis">
-          <option value="Table Tennis">
-          <option value="Squash">
-          <option value="Basketball">
-          <option value="Football">
-          <option value="Futsal">
-          <option value="Volleyball">
-          <option value="Boxing">
-          <option value="Kickboxing">
-          <option value="Muay Thai">
-          <option value="Zumba">
-          <option value="Dancing">
-          <option value="Rock Climbing">
-          <option value="Golf">
+          {% for act in activity_options %}
+            <option value="{{ act }}">
+          {% endfor %}
         </datalist>
 
         <div class="preset-chips">
@@ -1180,7 +1174,7 @@
       </div>
     </div>
 
-    <div class="history-scroll-list" id="historyListContainer">
+    <div class="history-scroll-list lf-scroll-thin" id="historyListContainer">
       {% for workout in all_workouts %}
       <div class="workout-item history-row"
            data-date="{{ workout.date|date:'Y-m-d' }}"
@@ -1238,7 +1232,7 @@
 
     <div class="lf-modal-actions" style="margin-top: 16px;">
       <button type="button" class="glass-pill-btn" onclick="closeLfModal('historyModal')">Close</button>
-      <button type="button" class="lf-btn-primary" onclick="closeLfModal('historyModal'); openLfModal('addLogModal'); recalcAddCalories();">
+      <button type="button" class="lf-btn-primary" onclick="document.getElementById('addLogErrorBox').style.display='none'; openLfModal('addLogModal'); recalcAddCalories();">
         <i class="fa-solid fa-plus"></i>
         <span>Add Workout</span>
       </button>
@@ -1264,6 +1258,23 @@
     appendTo: document.getElementById("addLogDateWrap"),
   });
 
+  const addLogForm = document.getElementById("addLogForm");
+  const addLogErrorBox = document.getElementById("addLogErrorBox");
+  const addLogErrorText = document.getElementById("addLogErrorText");
+
+  if (addLogForm) {
+    addLogForm.addEventListener("submit", (e) => {
+      const pickedDate = document.getElementById("logDatePicker").value;
+      if (pickedDate && pickedDate > "{{ today_iso }}") {
+        e.preventDefault();
+        addLogErrorText.textContent = "Log date cannot be in the future.";
+        addLogErrorBox.style.display = "block";
+      } else {
+        addLogErrorBox.style.display = "none";
+      }
+    });
+  }
+
   const editWorkoutPicker = flatpickr("#editWorkoutDatePicker", {
     altInput: true,
     altFormat: "d M Y",
@@ -1278,65 +1289,7 @@
   // MET Calorie Auto-Calculation Engine
   const USER_DEFAULT_WEIGHT = parseFloat("{{ effective_weight }}") || 65.0;
 
-  const MET_TABLE = {
-    walking: 3.5,
-    "brisk walking": 4.3,
-    treadmill: 5.0,
-    hiking: 6.0,
-    "stair climbing": 8.0,
-    jogging: 7.5,
-    running: 9.0,
-    sprinting: 11.5,
-    "jump rope": 11.0,
-    skipping: 11.0,
-    elliptical: 5.0,
-    rowing: 7.0,
-    aerobics: 6.5,
-    zumba: 6.5,
-    dancing: 5.0,
-    hiit: 9.5,
-    burpees: 8.0,
-    cycling: 7.5,
-    biking: 7.5,
-    spinning: 8.5,
-    "mountain biking": 8.5,
-    swimming: 7.0,
-    "water aerobics": 4.0,
-    kayaking: 5.0,
-    surfing: 3.0,
-    "strength training": 5.0,
-    weightlifting: 5.0,
-    gym: 5.0,
-    crossfit: 8.0,
-    calisthenics: 4.5,
-    bodyweight: 4.5,
-    "core workout": 4.0,
-    abs: 4.0,
-    yoga: 3.0,
-    "power yoga": 4.0,
-    pilates: 3.5,
-    stretching: 2.5,
-    mobility: 2.5,
-    "tai chi": 3.0,
-    badminton: 5.5,
-    pickleball: 6.0,
-    tennis: 7.3,
-    "table tennis": 4.0,
-    "ping pong": 4.0,
-    squash: 9.0,
-    basketball: 6.5,
-    football: 7.0,
-    soccer: 7.0,
-    futsal: 8.0,
-    volleyball: 4.0,
-    boxing: 7.8,
-    kickboxing: 7.5,
-    "martial arts": 7.5,
-    "muay thai": 8.5,
-    golf: 4.3,
-    skating: 7.0,
-    "rock climbing": 7.5,
-  };
+  const MET_TABLE = {{ activity_mets_json|safe }};
 
   const INTENSITY_MULT = {
     low: 0.80,
@@ -1403,6 +1356,11 @@
     document.getElementById("waterAmountLabel").textContent = `${ml} ml`;
   }
 
+  function formatLiters(val) {
+    const s = Math.abs(val).toFixed(2);
+    return s.endsWith("0") ? s.slice(0, -1) : s;
+  }
+
   async function postWaterDelta(deltaMl) {
     const waterForm = document.getElementById("waterQuickForm");
     if (!waterForm) return;
@@ -1420,6 +1378,29 @@
     const data = await resp.json();
     document.getElementById("waterValueText").textContent = `${data.water_liters} / ${data.target_liters} L`;
     document.getElementById("waterProgressBar").style.width = `${data.water_pct}%`;
+
+    const deltaRow = document.getElementById("waterDeltaRow");
+    if (deltaRow) {
+      if (data.water_delta_liters === null || data.water_delta_liters === undefined) {
+        deltaRow.className = "weight-delta flat";
+        deltaRow.style.fontWeight = "400";
+        deltaRow.style.fontSize = "0.82rem";
+        deltaRow.textContent = "No water logged yesterday";
+      } else {
+        deltaRow.style.fontWeight = "";
+        deltaRow.style.fontSize = "";
+        if (data.water_delta_liters > 0) {
+          deltaRow.className = "weight-delta down";
+          deltaRow.innerHTML = `<i class="fa-solid fa-arrow-up"></i> +${formatLiters(data.water_delta_liters)} L vs yesterday`;
+        } else if (data.water_delta_liters < 0) {
+          deltaRow.className = "weight-delta up";
+          deltaRow.innerHTML = `<i class="fa-solid fa-arrow-down"></i> -${formatLiters(data.water_delta_liters)} L vs yesterday`;
+        } else {
+          deltaRow.className = "weight-delta flat";
+          deltaRow.textContent = "Same as yesterday";
+        }
+      }
+    }
 
     const undoBtn = document.getElementById("waterUndoBtn");
     if (undoBtn) undoBtn.disabled = data.water_ml <= 0;

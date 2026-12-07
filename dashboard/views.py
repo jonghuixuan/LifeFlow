@@ -1,7 +1,9 @@
 import calendar
 import json
-from datetime import date, datetime, time, timedelta
+import os
+import re
 from decimal import Decimal, InvalidOperation
+
 from allauth.socialaccount.models import SocialAccount
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
@@ -11,13 +13,18 @@ from django.contrib.auth.models import User
 from django.db.models import Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
-from .forms import TaskForm
-from .models import FitnessLog, Habit, HabitCheckin, HealthMetric, Task, Transaction, UserProfile, UserSettings
-from decimal import Decimal, InvalidOperation
+from google import genai
+from google.genai import types
+from PIL import Image, ImageOps
 
+from .forms import TaskForm
+from .models import *
+from datetime import date, datetime, time, timedelta
+from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 # ==========================================
 # HABIT HELPER FUNCTIONS
@@ -167,6 +174,7 @@ def login_view(request):
 
 
 def logout_view(request):
+    list(messages.get_messages(request))
     logout(request)
     return redirect('login_view')
 
@@ -182,6 +190,49 @@ def workspace_hub(request):
 @login_required
 def dashboard_home(request):
     today = timezone.localdate()
+    user_settings, _ = UserSettings.objects.get_or_create(user=request.user)
+    default_currency = (getattr(user_settings, 'currency', 'MYR') or 'MYR').upper()
+    currency_symbol = CURRENCY_SYMBOLS.get(default_currency, default_currency)
+
+    # 1. Finance: Total Balance & Current Month Weekly Series
+    transactions = list(Transaction.objects.filter(user=request.user))
+    total_income = Decimal('0.00')
+    total_expense = Decimal('0.00')
+
+    month_start = today.replace(day=1)
+    monthly_income_series = [0.0, 0.0, 0.0, 0.0]
+    monthly_expense_series = [0.0, 0.0, 0.0, 0.0]
+    month_net = Decimal('0.00')
+
+    for tx in transactions:
+        amt = Decimal(str(tx.amount))
+        tx_date = tx.date.date() if hasattr(tx.date, 'date') else tx.date
+        week_idx = min(3, (tx_date.day - 1) // 7)
+
+        if tx.transaction_type == 'income':
+            total_income += amt
+            if tx_date >= month_start:
+                month_net += amt
+                monthly_income_series[week_idx] += float(amt)
+        else:
+            total_expense += amt
+            if tx_date >= month_start:
+                month_net -= amt
+                monthly_expense_series[week_idx] += float(amt)
+
+    net_balance = total_income - total_expense
+    total_balance_str = (
+        f"-{currency_symbol} {abs(net_balance):,.2f}"
+        if net_balance < 0
+        else f"{currency_symbol} {net_balance:,.2f}"
+    )
+    balance_trend = (
+        f"{'+' if month_net >= 0 else '-'}{currency_symbol} {abs(month_net):,.2f} this month"
+        if transactions
+        else None
+    )
+
+    # 2. Habits: Today's Active Habits & Full-Completion Streak
     user_habits = list(Habit.objects.filter(user=request.user).order_by('created_at', 'id'))
     done_today_ids = set(
         HabitCheckin.objects.filter(
@@ -200,7 +251,6 @@ def dashboard_home(request):
     today_habit_total = len(todays_habits)
     today_habit_done = sum(1 for h in todays_habits if h.is_completed_today)
 
-    # Compute current full-completion streak (same logic as habit_page)
     all_checkins = HabitCheckin.objects.filter(
         habit__user=request.user,
         completed=True,
@@ -229,7 +279,35 @@ def dashboard_home(request):
             else:
                 break
 
+    # 3. Tasks: KPI Counts & Upcoming Tasks Widget
+    all_tasks = list(Task.objects.filter(user=request.user).order_by('deadline', '-pk'))
+    open_tasks = [t for t in all_tasks if t.status != 'DONE']
+    done_tasks_count = len(all_tasks) - len(open_tasks)
+
+    # Sort open tasks by earliest deadline (tasks without deadlines go last)
+    open_tasks.sort(
+        key=lambda t: (
+            t.deadline is None,
+            timezone.localtime(t.deadline).date() if t.deadline else date.max,
+            -t.pk,
+        )
+    )
+    upcoming_tasks = open_tasks[:3]
+    urgent_task_count = sum(1 for t in open_tasks if (t.priority or '').upper() == 'HIGH')
+
+    task_count = f"{len(open_tasks)} Active" if all_tasks else None
+    task_trend = f"{done_tasks_count} completed" if all_tasks else None
+
     context = {
+        'total_balance': total_balance_str if transactions else None,
+        'balance_trend': balance_trend,
+        'balance_negative': net_balance < 0,
+        'monthly_income_series': json.dumps([round(v, 2) for v in monthly_income_series]),
+        'monthly_expense_series': json.dumps([round(v, 2) for v in monthly_expense_series]),
+        'task_count': task_count,
+        'task_trend': task_trend,
+        'upcoming_tasks': upcoming_tasks,
+        'urgent_task_count': urgent_task_count,
         'todays_habits': todays_habits,
         'today_habit_done': today_habit_done,
         'today_habit_total': today_habit_total,
@@ -254,8 +332,7 @@ def notifications_page(request):
                 user=request.user,
                 deadline__isnull=False,
             )
-            .exclude(status__iexact='Completed')
-            .exclude(status__iexact='Done')
+            .exclude(status='DONE')
             .order_by('deadline')
         )
 
@@ -282,7 +359,7 @@ def notifications_page(request):
                     "badge": f"{task.priority} Priority Task" if task.priority else "Task Deadline",
                     "title": f"{subject_prefix}{task.title}",
                     "message": f"{due_text} ({task_date.strftime('%d %b %Y')}) • Status: {task.status}.",
-                    "action_url": "task_list",
+                    "action_url": "task_page",
                     "action_label": "View Tasks",
                 })
 
@@ -451,7 +528,7 @@ def settings_page(request):
 def export_user_data(request):
     tasks = list(
         Task.objects.filter(user=request.user).values(
-            'title', 'subject', 'priority', 'status', 'deadline', 'estimated_hours'
+            'title', 'subject', 'description', 'priority', 'status', 'deadline', 'total_focus_seconds'
         )
     )
     habits = list(
@@ -479,6 +556,170 @@ def export_user_data(request):
 # ==========================================
 # MODULE 1: FINANCE
 # ==========================================
+FINANCE_EXPENSE_CATEGORIES = [
+    'Daily Uses',
+    'Food & Beverage',
+    'Entertainment',
+    'Bills & Utilities',
+    'Subscription',
+    'Health',
+    'Vehicle Expense',
+    'Others',
+]
+
+_EASYOCR_READER = None
+
+
+def get_easyocr_reader():
+    global _EASYOCR_READER
+    if _EASYOCR_READER is None:
+        import easyocr
+        _EASYOCR_READER = easyocr.Reader(['en'], gpu=False, verbose=False)
+    return _EASYOCR_READER
+
+
+def _prepare_receipt_image(uploaded_file, max_dim=1024):
+    img = ImageOps.exif_transpose(Image.open(uploaded_file)).convert('RGB')
+    if max(img.size) > max_dim:
+        img.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+    return img
+
+
+def parse_receipt_with_gemini(uploaded_file, fallback_date):
+    api_key = os.environ.get('GEMINI_API_KEY')
+    if not api_key:
+        return None
+
+    client = genai.Client(api_key=api_key)
+    img = _prepare_receipt_image(uploaded_file, max_dim=1024)
+
+    prompt = f"""
+    Read the text and logo at the top of this receipt image to identify the merchant/store name, total amount, category, and date.
+    Do NOT use any filename—extract strictly from the receipt image itself.
+    Return ONLY valid JSON with these exact keys:
+    - "title": Merchant, restaurant, or store name shown on the receipt (string, e.g., "McDonald's", "Lotus's", "99 Speedmart", or "" if unreadable)
+    - "amount": Final total paid as a number (e.g., 24.50)
+    - "category": Closest match from {json.dumps(FINANCE_EXPENSE_CATEGORIES)}
+    - "date": Receipt date in YYYY-MM-DD format (use "{fallback_date.isoformat()}" if unreadable)
+    """
+
+    response = client.models.generate_content(
+        model='gemini-2.5-flash',
+        contents=[img, prompt],
+        config=types.GenerateContentConfig(
+            response_mime_type='application/json',
+            temperature=0.1,
+            thinking_config=types.ThinkingConfig(thinking_budget=0),
+        ),
+    )
+    return json.loads(response.text)
+
+
+def _extract_merchant_from_ocr(ocr_results):
+    """
+    Sorts EasyOCR (bbox, text, conf) detections top-to-bottom and picks
+    the merchant/store header while ignoring receipt metadata and addresses.
+    """
+    if not ocr_results:
+        return ''
+
+    sorted_boxes = sorted(ocr_results, key=lambda item: min(pt[1] for pt in item[0]))
+
+    for _, text, _ in sorted_boxes:
+        m = re.search(r'(?:store\s*name|merchant|outlet)\s*[:\-]\s*(.+)', text, re.IGNORECASE)
+        if m and len(m.group(1).strip()) >= 2:
+            return m.group(1).strip()
+
+    skip_pattern = re.compile(
+        r'^(tax\s*invoice|official\s*receipt|receipt|invoice|cash\s*bill|welcome|thank\s*you|'
+        r'gst|sst|reg\s*no|co\s*no|company\s*no|tel|fax|date|time|cashier|table|order|no\.?|'
+        r'lot\s*\d+|jalan|jln|lorong|taman|bandar|persiaran|lebuh|level|floor|blok|block|'
+        r'kuala\s*lumpur|selangor|penang|johor|malaysia|\d{5})\b',
+        re.IGNORECASE,
+    )
+
+    for _, text, conf in sorted_boxes[:10]:
+        clean = re.sub(r'\s+', ' ', text).strip(" :;-_*#")
+        if len(clean) < 2 or conf < 0.25:
+            continue
+        if re.fullmatch(r'[\d\s\-/+.:RMrm$]+', clean):
+            continue
+        if skip_pattern.search(clean):
+            continue
+        clean = re.sub(r'\s*\(?\d{5,}-[A-Za-z0-9]+\)?$', '', clean).strip()
+        if len(clean) >= 2:
+            return clean
+
+    return ''
+
+
+def parse_receipt_locally(uploaded_file, fallback_date):
+    """Fallback local OCR parser when GEMINI_API_KEY is not configured."""
+    try:
+        import numpy as np
+
+        img = _prepare_receipt_image(uploaded_file, max_dim=1024)
+        reader = get_easyocr_reader()
+        ocr_results = reader.readtext(np.array(img), detail=1, paragraph=False)
+        lines = [item[1] for item in ocr_results]
+        full_text = '\n'.join(lines)
+    except Exception:
+        return {}
+
+    # 1. Merchant Name scanned strictly from receipt text
+    title = _extract_merchant_from_ocr(ocr_results)
+
+    # 2. Total Amount (prioritize lines near TOTAL, fallback to largest RM/MYR figure)
+    amount = ''
+    total_line_match = re.search(
+        r'(?:grand\s*total|net\s*total|total\s*payable|total\s*incl|total)\s*[:\-]?\s*(?:RM|MYR)?\s*(\d+\.\d{2})',
+        full_text,
+        re.IGNORECASE,
+    )
+    if total_line_match and Decimal(total_line_match.group(1)) > 0:
+        amount = f"{Decimal(total_line_match.group(1)):.2f}"
+    else:
+        amounts = [
+            Decimal(m)
+            for m in re.findall(r'(?:RM|MYR)\s*(\d+\.\d{2})', full_text, re.IGNORECASE)
+            if Decimal(m) > 0
+        ]
+        if amounts:
+            amount = f"{max(amounts):.2f}"
+
+    # 3. Date (YYYY-MM-DD, YYYY/MM/DD, or DD/MM/YYYY)
+    tx_date = fallback_date.isoformat()
+    date_match = re.search(r'(20\d{2})[-/:](\d{2})[-/:](\d{2})', full_text)
+    if date_match:
+        tx_date = f"{date_match.group(1)}-{date_match.group(2)}-{date_match.group(3)}"
+    else:
+        dmy_match = re.search(r'(\d{2})[/-](\d{2})[/-](20\d{2})', full_text)
+        if dmy_match:
+            tx_date = f"{dmy_match.group(3)}-{dmy_match.group(2)}-{dmy_match.group(1)}"
+
+    # 4. Category guess
+    lower_txt = full_text.lower()
+    if any(k in lower_txt for k in ['mcdonald', 'kfc', 'starbucks', 'cafe', 'restaurant', 'food', 'coffee', 'tea', 'kopitiam', 'mamak', 'bakery', 'sushi']):
+        category = 'Food & Beverage'
+    elif any(k in lower_txt for k in ['pharmacy', 'clinic', 'hospital', 'watson', 'guardian', 'dental']):
+        category = 'Health'
+    elif any(k in lower_txt for k in ['petronas', 'shell', 'petron', 'caltex', 'parking', 'tng', 'touch n go']):
+        category = 'Vehicle Expense'
+    elif any(k in lower_txt for k in ['cinema', 'gsc', 'tgv', 'plush', 'toy', 'game', 'karaoke']):
+        category = 'Entertainment'
+    elif any(k in lower_txt for k in ['tnb', 'tenaga', 'syabas', 'air selangor', 'unifi', 'maxis', 'celcom', 'digi']):
+        category = 'Bills & Utilities'
+    else:
+        category = 'Daily Uses'
+
+    return {
+        'title': title[:150],
+        'amount': amount,
+        'category': category,
+        'date': tx_date,
+    }
+
+
 @login_required
 def finance_page(request):
     today = timezone.localdate()
@@ -488,16 +729,17 @@ def finance_page(request):
         action = request.POST.get('action')
 
         if action == 'set_budget':
-            raw_limit = request.POST.get('budget_limit', '0').strip()
-            try:
-                limit_val = Decimal(raw_limit)
-                if limit_val >= 0:
-                    user_settings.monthly_budget_limit = limit_val
-                    user_settings.save(update_fields=['monthly_budget_limit'])
-            except (InvalidOperation, ValueError):
-                pass
-            return redirect('finance_page')
-
+          raw_limit = request.POST.get('budget_limit', '0').strip()
+          try:
+              limit_val = Decimal(raw_limit)
+              if limit_val >= 0:
+                  user_settings.monthly_budget_limit = limit_val
+                  user_settings.save(update_fields=['monthly_budget_limit'])
+                  messages.success(request, 'Monthly budget limit updated.')
+          except (InvalidOperation, ValueError):
+              messages.error(request, 'Invalid budget limit amount.')
+          return redirect('finance_page')
+        
         elif action == 'add_record':
             tx_type = request.POST.get('type', 'expense').strip()
             if tx_type not in ('expense', 'income'):
@@ -515,7 +757,7 @@ def finance_page(request):
 
             tx_date = today
             if date_str:
-                for fmt in ('%Y-%m-%d', '%d %b %Y', '%d %B %Y'):
+                for fmt in ('%Y-%m-%d', '%d/%m/%Y', '%d %b %Y', '%d %B %Y'):
                     try:
                         tx_date = datetime.strptime(date_str, fmt).date()
                         break
@@ -531,21 +773,84 @@ def finance_page(request):
                     category=category,
                     date=tx_date,
                 )
+                messages.success(request, f'Added {tx_type} "{title}" ({amount_val:.2f}).')
+            return redirect('finance_page')
+
+        elif action == 'edit_record':
+            tx_id = request.POST.get('tx_id', '').strip()
+            tx = get_object_or_404(Transaction, pk=tx_id, user=request.user)
+
+            tx_type = request.POST.get('type', tx.transaction_type).strip()
+            if tx_type not in ('expense', 'income'):
+                tx_type = 'expense'
+
+            raw_amount = request.POST.get('amount', '').strip()
+            title = request.POST.get('title', '').strip()
+            category = request.POST.get('category', tx.category).strip() or 'Daily Uses'
+            date_str = request.POST.get('date', '').strip()
+
+            try:
+                amount_val = Decimal(raw_amount)
+            except (InvalidOperation, ValueError):
+                amount_val = Decimal('0.00')
+
+            tx_date = tx.date.date() if hasattr(tx.date, 'date') else tx.date
+            if date_str:
+                for fmt in ('%Y-%m-%d', '%d/%m/%Y', '%d %b %Y', '%d %B %Y'):
+                    try:
+                        tx_date = datetime.strptime(date_str, fmt).date()
+                        break
+                    except ValueError:
+                        continue
+
+            if title and amount_val > 0:
+                tx.transaction_type = tx_type
+                tx.amount = amount_val
+                tx.title = title
+                tx.category = category
+                tx.date = tx_date
+                tx.save()
+                messages.success(request, f'Updated "{tx.title}".')
+            return redirect('finance_page')
+
+        elif action == 'delete_record':
+            tx_id = request.POST.get('tx_id', '').strip()
+            tx = get_object_or_404(Transaction, pk=tx_id, user=request.user)
+            tx.delete()
+            messages.success(request, 'Transaction record deleted.')
             return redirect('finance_page')
 
         elif action == 'upload_receipt':
             receipt_file = request.FILES.get('receipt')
-            if receipt_file:
-                Transaction.objects.create(
-                    user=request.user,
-                    transaction_type='expense',
-                    amount=Decimal('0.00'),
-                    title=receipt_file.name.rsplit('.', 1)[0][:150],
-                    category='Others',
-                    date=today,
-                    receipt_image=receipt_file,
-                )
-            return redirect('finance_page')
+            if not receipt_file:
+                return JsonResponse({'ok': False, 'error': 'No receipt file uploaded.'}, status=400)
+
+            result = {
+                'title': '',
+                'amount': '',
+                'category': 'Daily Uses',
+                'date': today.isoformat(),
+            }
+
+            try:
+                parsed = parse_receipt_with_gemini(receipt_file, today)
+                if not parsed:
+                    receipt_file.seek(0)
+                    parsed = parse_receipt_locally(receipt_file, today)
+
+                if parsed:
+                    if parsed.get('title'):
+                        result['title'] = str(parsed['title']).strip()[:150]
+                    if parsed.get('amount') not in (None, '', 0, '0', '0.00'):
+                        result['amount'] = f"{Decimal(str(parsed['amount'])):.2f}"
+                    if parsed.get('category') in FINANCE_EXPENSE_CATEGORIES:
+                        result['category'] = parsed['category']
+                    if parsed.get('date'):
+                        result['date'] = str(parsed['date'])[:10]
+            except Exception as exc:
+                print(f"[Receipt Scan Error] {exc}")
+
+            return JsonResponse({'ok': True, 'data': result})
 
     # Query saved records for the bottom-left list, KPIs, donut chart, and monthly popup
     transactions = list(Transaction.objects.filter(user=request.user).order_by('-date', '-pk'))
@@ -668,8 +973,13 @@ def finance_page(request):
             'items': entry['items'],
         })
 
+    default_currency = (getattr(user_settings, 'currency', 'MYR') or 'MYR').upper()
+    currency_symbol = CURRENCY_SYMBOLS.get(default_currency, default_currency)
+
     context = {
         'module_title': 'Module 1: Finance',
+        'currency_code': default_currency,
+        'currency_symbol': currency_symbol,
         'transactions': transactions,
         'monthly_spending': f"{monthly_spending:.2f}",
         'spending_change': spending_change,
@@ -682,82 +992,75 @@ def finance_page(request):
     }
     return render(request, 'dashboard/finance.html', context)
 
+
 # ==========================================
 # MODULE 2: HEALTH & FITNESS HELPERS & VIEWS
 # ==========================================
-ACTIVITY_BASE_METS = {
-    # Walking & Hiking
-    'walking': 3.5,
-    'brisk walking': 4.3,
-    'treadmill': 5.0,
-    'hiking': 6.0,
-    'stair climbing': 8.0,
+CATEGORY_STYLES = {
+    "cardio":    {"icon": "fa-solid fa-person-running",           "bg": "rgba(251, 146, 60, 0.18)", "color": "#fb923c"},
+    "strength":  {"icon": "fa-solid fa-dumbbell",                 "bg": "rgba(248, 113, 113, 0.18)", "color": "#f87171"},
+    "mindbody":  {"icon": "fa-solid fa-spa",                      "bg": "rgba(192, 132, 252, 0.18)", "color": "#c084fc"},
+    "cycling":   {"icon": "fa-solid fa-person-biking",            "bg": "rgba(56, 189, 248, 0.18)",  "color": "#38bdf8"},
+    "water":     {"icon": "fa-solid fa-person-swimming",          "bg": "rgba(34, 211, 238, 0.18)",  "color": "#22d3ee"},
+    "skating":   {"icon": "fa-solid fa-person-skating",           "bg": "rgba(56, 189, 248, 0.18)",  "color": "#38bdf8"},
+    "pingpong":  {"icon": "fa-solid fa-table-tennis-paddle-ball", "bg": "rgba(244, 63, 94, 0.18)",   "color": "#fb7185"},
+    "badminton": {"icon": "fa-solid fa-feather-pointed",          "bg": "rgba(52, 211, 153, 0.18)",  "color": "#34d399"},
+    "racket":    {"icon": "fa-solid fa-baseball",                 "bg": "rgba(163, 230, 53, 0.18)",  "color": "#a3e635"},
+    "ball":      {"icon": "fa-solid fa-futbol",                   "bg": "rgba(74, 222, 128, 0.18)",  "color": "#4ade80"},
+    "golf":      {"icon": "fa-solid fa-golf-ball-tee",            "bg": "rgba(45, 212, 191, 0.18)",  "color": "#2dd4bf"},
+    "hiit":      {"icon": "fa-solid fa-bolt",                     "bg": "rgba(244, 114, 182, 0.18)", "color": "#f472b6"},
+    "default":   {"icon": "fa-solid fa-heart-pulse",              "bg": "rgba(52, 211, 153, 0.18)",  "color": "#34d399"},
+}
 
-    # Running & Cardio
-    'jogging': 7.5,
-    'running': 9.0,
-    'sprinting': 11.5,
-    'jump rope': 11.0,
-    'skipping': 11.0,
-    'elliptical': 5.0,
-    'rowing': 7.0,
-    'aerobics': 6.5,
-    'zumba': 6.5,
-    'dancing': 5.0,
-    'hiit': 9.5,
-    'burpees': 8.0,
-
-    # Cycling
-    'cycling': 7.5,
-    'biking': 7.5,
-    'spinning': 8.5,
-    'mountain biking': 8.5,
-
-    # Water Sports
-    'swimming': 7.0,
-    'water aerobics': 4.0,
-    'kayaking': 5.0,
-    'surfing': 3.0,
-
-    # Strength & Conditioning
-    'strength training': 5.0,
-    'weightlifting': 5.0,
-    'gym': 5.0,
-    'crossfit': 8.0,
-    'calisthenics': 4.5,
-    'bodyweight': 4.5,
-    'core workout': 4.0,
-    'abs': 4.0,
-
-    # Mind, Body & Flexibility
-    'yoga': 3.0,
-    'power yoga': 4.0,
-    'pilates': 3.5,
-    'stretching': 2.5,
-    'mobility': 2.5,
-    'tai chi': 3.0,
-
-    # Racquet & Court Sports
-    'badminton': 5.5,
-    'pickleball': 6.0,
-    'tennis': 7.3,
-    'table tennis': 4.0,
-    'ping pong': 4.0,
-    'squash': 9.0,
-
-    # Team & Combat Sports
-    'basketball': 6.5,
-    'football': 7.0,
-    'soccer': 7.0,
-    'futsal': 8.0,
-    'volleyball': 4.0,
-    'boxing': 7.8,
-    'kickboxing': 7.5,
-    'martial arts': 7.5,
-    'muay thai': 8.5,
-    'golf': 4.3,
-    'skating': 7.0,
-    'rock climbing': 7.5,
+# Single source of truth: activity -> (base_met, category_key)
+ACTIVITIES = {
+    "walking": (3.5, "cardio"),
+    "brisk walking": (4.3, "cardio"),
+    "treadmill": (5.0, "cardio"),
+    "hiking": (6.0, "cardio"),
+    "stair climbing": (8.0, "cardio"),
+    "jogging": (7.5, "cardio"),
+    "running": (9.0, "cardio"),
+    "sprinting": (11.5, "cardio"),
+    "cycling": (7.5, "cycling"),
+    "spinning": (8.5, "cycling"),
+    "mountain biking": (8.5, "cycling"),
+    "swimming": (7.0, "water"),
+    "kayaking": (5.0, "water"),
+    "surfing": (3.0, "water"),
+    "strength training": (5.0, "strength"),
+    "weightlifting": (5.0, "strength"),
+    "gym": (5.0, "strength"),
+    "crossfit": (8.0, "strength"),
+    "calisthenics": (4.5, "strength"),
+    "rock climbing": (7.5, "strength"),
+    "yoga": (3.0, "mindbody"),
+    "power yoga": (4.0, "mindbody"),
+    "pilates": (3.5, "mindbody"),
+    "stretching": (2.5, "mindbody"),
+    "badminton": (5.5, "badminton"),
+    "pickleball": (6.0, "racket"),
+    "tennis": (7.3, "racket"),
+    "squash": (9.0, "racket"),
+    "table tennis": (4.0, "pingpong"),
+    "ping pong": (4.0, "pingpong"),
+    "basketball": (6.5, "ball"),
+    "football": (7.0, "ball"),
+    "soccer": (7.0, "ball"),
+    "futsal": (8.0, "ball"),
+    "volleyball": (4.0, "ball"),
+    "golf": (4.3, "golf"),
+    "skating": (7.0, "skating"),
+    "ice skating": (7.0, "skating"),
+    "roller skating": (7.0, "skating"),
+    "hiit": (9.5, "hiit"),
+    "jump rope": (11.0, "hiit"),
+    "boxing": (7.8, "hiit"),
+    "kickboxing": (7.5, "hiit"),
+    "muay thai": (8.5, "hiit"),
+    "zumba": (6.5, "hiit"),
+    "dancing": (5.0, "hiit"),
+    "rowing": (7.0, "hiit"),
 }
 
 INTENSITY_MULTIPLIERS = {
@@ -766,6 +1069,14 @@ INTENSITY_MULTIPLIERS = {
     'high': 1.22,
     'vigorous': 1.40,
 }
+
+
+def lookup_activity(activity_name):
+    clean = (activity_name or "").strip().lower()
+    for key in sorted(ACTIVITIES, key=len, reverse=True):
+        if key in clean:
+            return ACTIVITIES[key]
+    return (5.0, "default")
 
 
 def get_user_latest_weight(user, fallback=65.0):
@@ -778,13 +1089,7 @@ def get_user_latest_weight(user, fallback=65.0):
 
 
 def calculate_calories_burned(activity_name, duration_minutes, weight_kg, intensity='moderate'):
-    name_clean = (activity_name or '').strip().lower()
-    base_met = 5.0
-    for key, met_val in sorted(ACTIVITY_BASE_METS.items(), key=lambda x: len(x[0]), reverse=True):
-        if key in name_clean:
-            base_met = met_val
-            break
-
+    base_met, _ = lookup_activity(activity_name)
     multiplier = INTENSITY_MULTIPLIERS.get((intensity or 'moderate').lower(), 1.0)
     effective_met = base_met * multiplier
     hours = max(1, int(duration_minutes)) / 60.0
@@ -803,36 +1108,23 @@ def format_workout_duration(minutes):
 
 
 def get_activity_visual(activity_name):
-    name = (activity_name or "").lower()
-    if any(k in name for k in ("run", "jog", "sprint", "walk", "hik", "stair", "treadmill")):
-        return {"icon": "fa-solid fa-person-running", "bg": "rgba(251, 146, 60, 0.18)", "color": "#fb923c"}
-    if any(k in name for k in ("strength", "gym", "weight", "lift", "crossfit", "calisthenic", "bodyweight", "core", "abs", "climb")):
-        return {"icon": "fa-solid fa-dumbbell", "bg": "rgba(248, 113, 113, 0.18)", "color": "#f87171"}
-    if any(k in name for k in ("yoga", "stretch", "pilates", "meditat", "mobility", "tai chi")):
-        return {"icon": "fa-solid fa-spa", "bg": "rgba(192, 132, 252, 0.18)", "color": "#c084fc"}
-    if any(k in name for k in ("cycl", "bike", "biking", "spin")):
-        return {"icon": "fa-solid fa-person-biking", "bg": "rgba(56, 189, 248, 0.18)", "color": "#38bdf8"}
-    if any(k in name for k in ("swim", "pool", "water", "kayak", "surf")):
-        return {"icon": "fa-solid fa-person-swimming", "bg": "rgba(34, 211, 238, 0.18)", "color": "#22d3ee"}
-    if any(k in name for k in ("table tennis", "ping pong")):
-        return {"icon": "fa-solid fa-table-tennis-paddle-ball", "bg": "rgba(244, 63, 94, 0.18)", "color": "#fb7185"}
-    if "badminton" in name:
-        return {"icon": "fa-solid fa-feather-pointed", "bg": "rgba(52, 211, 153, 0.18)", "color": "#34d399"}
-    if "pickleball" in name:
-        return {"icon": "fa-solid fa-bowling-ball", "bg": "rgba(250, 204, 21, 0.18)", "color": "#facc15"}
-    if any(k in name for k in ("tennis", "squash")):
-        return {"icon": "fa-solid fa-baseball", "bg": "rgba(163, 230, 53, 0.18)", "color": "#a3e635"}
-    if any(k in name for k in ("football", "soccer", "futsal")):
-        return {"icon": "fa-solid fa-futbol", "bg": "rgba(74, 222, 128, 0.18)", "color": "#4ade80"}
-    if "basketball" in name:
-        return {"icon": "fa-solid fa-basketball", "bg": "rgba(249, 115, 22, 0.18)", "color": "#f97316"}
-    if "golf" in name:
-        return {"icon": "fa-solid fa-golf-ball-tee", "bg": "rgba(45, 212, 191, 0.18)", "color": "#2dd4bf"}
-    if "volleyball" in name:
-        return {"icon": "fa-solid fa-volleyball", "bg": "rgba(96, 165, 250, 0.18)", "color": "#60a5fa"}
-    if any(k in name for k in ("box", "martial", "muay thai", "hiit", "jump rope", "skipping", "zumba", "danc", "aerobics", "row", "elliptical")):
-        return {"icon": "fa-solid fa-bolt", "bg": "rgba(244, 114, 182, 0.18)", "color": "#f472b6"}
-    return {"icon": "fa-solid fa-heart-pulse", "bg": "rgba(52, 211, 153, 0.18)", "color": "#34d399"}
+    _, category = lookup_activity(activity_name)
+    return CATEGORY_STYLES[category]
+
+
+def format_liters(ml):
+    val = round((ml or 0) / 1000, 2)
+    s = f"{val:.2f}"
+    return s[:-1] if s.endswith("0") else s
+
+
+def compute_water_delta_liters(user, today_water_ml, yesterday):
+    yesterday_metric = HealthMetric.objects.filter(user=user, date=yesterday).first()
+    if yesterday_metric and (yesterday_metric.water_intake_ml or 0) > 0:
+        yesterday_water_ml = yesterday_metric.water_intake_ml or 0
+        return round((today_water_ml - yesterday_water_ml) / 1000, 2)
+    return None
+
 
 @never_cache
 @login_required
@@ -877,12 +1169,17 @@ def fitness_page(request):
             prev_w = float(weight_entries[1].weight_kg)
             weight_delta = round(current_weight - prev_w, 1)
 
-    # 2. Water Today
+    # 2. Water Today & Delta vs Yesterday
     water_ml = today_metric.water_intake_ml or 0
     water_target_ml = today_metric.target_water_ml or 2000
-    water_liters = round(water_ml / 1000, 2)
-    water_target_liters = round(water_target_ml / 1000, 2)
+    water_liters = format_liters(water_ml)
+    water_target_liters = format_liters(water_target_ml)
     water_pct = min(100, round((water_ml / water_target_ml) * 100)) if water_target_ml > 0 else 0
+    water_delta_liters = compute_water_delta_liters(request.user, water_ml, yesterday)
+    water_delta_str = None
+    if water_delta_liters is not None:
+        s = f"{abs(water_delta_liters):.2f}"
+        water_delta_str = s[:-1] if s.endswith("0") else s
 
     # 3. Calories Burned Today vs Yesterday
     today_logs = list(
@@ -954,15 +1251,19 @@ def fitness_page(request):
         'weight_updated_label': weight_updated_label,
         'water_ml': water_ml,
         'water_target_ml': water_target_ml,
-        'water_liters': f"{water_liters:.1f}",
-        'water_target_liters': f"{water_target_liters:.1f}",
+        'water_liters': water_liters,
+        'water_target_liters': water_target_liters,
         'water_pct': water_pct,
+        'water_delta_liters': water_delta_liters,
+        'water_delta_str': water_delta_str,
         'calories_today': calories_today,
         'calories_diff_pct': calories_diff_pct,
         'latest_today_activity': latest_today_activity,
         'trend_data_json': json.dumps(trend_data),
         'recent_workouts': recent_workouts,
         'all_workouts': all_workouts,
+        'activity_options': sorted(a.title() for a in ACTIVITIES),
+        'activity_mets_json': json.dumps({k: v[0] for k, v in ACTIVITIES.items()}),
     }
     return render(request, 'dashboard/fitness.html', context)
 
@@ -979,6 +1280,9 @@ def add_fitness_log(request):
 
     try:
         log_date = date.fromisoformat(date_str) if date_str else today
+        if log_date > today:
+            messages.error(request, 'Log date cannot be in the future.')
+            return redirect('fitness_page')
     except ValueError:
         log_date = today
 
@@ -1011,9 +1315,9 @@ def add_fitness_log(request):
             calories_burned=calories_burned,
             date=log_date,
         )
+        messages.success(request, f'Workout "{activity_name}" ({calories_burned} kcal) logged successfully!')
 
     return redirect('fitness_page')
-
 
 @login_required
 @require_POST
@@ -1043,6 +1347,7 @@ def edit_fitness_log(request, pk):
     )
 
     log.save()
+    messages.success(request, f'Workout "{log.activity_name}" updated successfully!')
     return redirect('fitness_page')
 
 
@@ -1050,14 +1355,16 @@ def edit_fitness_log(request, pk):
 @require_POST
 def delete_fitness_log(request, pk):
     log = get_object_or_404(FitnessLog, pk=pk, user=request.user)
+    name = log.activity_name
     log.delete()
+    messages.success(request, f'Workout "{name}" deleted successfully.')
     return redirect('fitness_page')
-
 
 @login_required
 @require_POST
 def add_water_intake(request):
     today = timezone.localdate()
+    yesterday = today - timedelta(days=1)
     try:
         amount_ml = int(request.POST.get('amount_ml', 250))
     except (TypeError, ValueError):
@@ -1068,16 +1375,16 @@ def add_water_intake(request):
     metric.save(update_fields=['water_intake_ml'])
 
     target_ml = metric.target_water_ml or 2000
-    water_liters = round(metric.water_intake_ml / 1000, 2)
-    target_liters = round(target_ml / 1000, 2)
     water_pct = min(100, round((metric.water_intake_ml / target_ml) * 100)) if target_ml > 0 else 0
+    water_delta_liters = compute_water_delta_liters(request.user, metric.water_intake_ml, yesterday)
 
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         return JsonResponse({
             'water_ml': metric.water_intake_ml,
-            'water_liters': f"{water_liters:.1f}",
-            'target_liters': f"{target_liters:.1f}",
+            'water_liters': format_liters(metric.water_intake_ml),
+            'target_liters': format_liters(target_ml),
             'water_pct': water_pct,
+            'water_delta_liters': water_delta_liters,
         })
     return redirect('fitness_page')
 
@@ -1113,14 +1420,313 @@ def update_health_metrics(request):
 # ==========================================
 # MODULE 3, 4, 5, 6 PAGES
 # ==========================================
+# ==========================================
+# MODULE 3: TASK KANBAN VIEWS
+# ==========================================
+@never_cache
+@login_required
+@never_cache
 @login_required
 def task_page(request):
-    return render(request, 'dashboard/tasks.html', {'module_title': 'Module 3: Tasks'})
+    today = timezone.localdate()
+    tasks = list(Task.objects.filter(user=request.user).order_by('deadline', '-pk'))
+
+    todo_tasks = []
+    in_progress_tasks = []
+    done_tasks = []
+
+    prio_ranks = {'HIGH': 1, 'MEDIUM': 2, 'LOW': 3}
+
+    for t in tasks:
+        prio_code = (t.priority or 'MEDIUM').upper()
+        t.prio_rank = prio_ranks.get(prio_code, 2)
+        t.dot_class = 'dot-high' if prio_code == 'HIGH' else ('dot-low' if prio_code == 'LOW' else 'dot-medium')
+
+        dl_date = timezone.localtime(t.deadline).date() if t.deadline else None
+        t.deadline_iso = dl_date.isoformat() if dl_date else '9999-12-31'
+
+        if t.status == 'DONE':
+            done_tasks.append(t)
+        elif t.status == 'IN_PROGRESS':
+            in_progress_tasks.append(t)
+        else:
+            todo_tasks.append(t)
+
+    return render(request, 'dashboard/tasks.html', {
+        'module_title': 'Module 3: Tasks',
+        'today_iso': today.isoformat(),
+        'todo_tasks': todo_tasks,
+        'in_progress_tasks': in_progress_tasks,
+        'done_tasks': done_tasks,
+    })
+
+def _parse_deadline_dt(deadline_str):
+    tz = timezone.get_current_timezone()
+    if deadline_str:
+        try:
+            d = date.fromisoformat(deadline_str)
+            return timezone.make_aware(datetime.combine(d, time(23, 59)), tz)
+        except ValueError:
+            pass
+    return timezone.make_aware(datetime.combine(timezone.localdate(), time(23, 59)), tz)
+
+@login_required
+@require_POST
+def add_task(request):
+    title = request.POST.get('title', '').strip()
+    subject = request.POST.get('subject', '').strip()
+    description = request.POST.get('description', '').strip()
+    priority = request.POST.get('priority', 'MEDIUM').upper()
+    status = request.POST.get('status', 'TODO').upper()
+    deadline_dt = _parse_deadline_dt(request.POST.get('deadline', '').strip())
+
+    if title:
+        Task.objects.create(
+            user=request.user,
+            title=title,
+            subject=subject,
+            description=description,
+            priority=priority if priority in ('LOW', 'MEDIUM', 'HIGH') else 'MEDIUM',
+            status=status if status in ('TODO', 'IN_PROGRESS', 'DONE') else 'TODO',
+            deadline=deadline_dt,
+        )
+        messages.success(request, f'Added "{title}".')
+    return redirect('task_page')
 
 
 @login_required
+@require_POST
+def edit_task(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    title = request.POST.get('title', '').strip()
+    if title:
+        task.title = title
+    task.subject = request.POST.get('subject', '').strip()
+    task.description = request.POST.get('description', '').strip()
+
+    priority = request.POST.get('priority', task.priority).upper()
+    if priority in ('LOW', 'MEDIUM', 'HIGH'):
+        task.priority = priority
+
+    status = request.POST.get('status', task.status).upper()
+    if status in ('TODO', 'IN_PROGRESS', 'DONE'):
+        task.status = status
+
+    deadline_str = request.POST.get('deadline', '').strip()
+    if deadline_str:
+        task.deadline = _parse_deadline_dt(deadline_str)
+
+    task.save()
+    messages.success(request, f'Updated "{task.title}".')
+    return redirect('task_page')
+
+
+@login_required
+@require_POST
+def toggle_task_status(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    task.status = 'TODO' if task.status == 'DONE' else 'DONE'
+    task.save(update_fields=['status'])
+    return redirect('task_page')
+
+
+@login_required
+@require_POST
+def move_task_status(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    new_status = request.POST.get('status', '').strip().upper()
+    if new_status in ('TODO', 'IN_PROGRESS', 'DONE'):
+        task.status = new_status
+        task.save(update_fields=['status'])
+        return JsonResponse({'ok': True, 'status': task.status})
+    return JsonResponse({'ok': False}, status=400)
+
+
+@login_required
+@require_POST
+def delete_task(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    task.delete()
+    messages.success(request, 'Task deleted.')
+    return redirect('task_page')
+
+
+# ==========================================
+# MODULE 4: MOOD & SENTIMENT NLP VIEWS
+# ==========================================
+_vader_analyzer = SentimentIntensityAnalyzer()
+
+
+def analyze_mood_sentiment(journal_text):
+    """
+    Computes VADER compound sentiment polarity (-1.0 to 1.0)
+    and categorical label ('Positive', 'Neutral', 'Negative').
+    """
+    cleaned = (journal_text or '').strip()
+    if not cleaned:
+        return 0.0, 'Neutral'
+
+    polarity = round(_vader_analyzer.polarity_scores(cleaned)['compound'], 3)
+    if polarity >= 0.05:
+        label = 'Positive'
+    elif polarity <= -0.05:
+        label = 'Negative'
+    else:
+        label = 'Neutral'
+    return polarity, label
+
+
+@never_cache
+@login_required
 def mood_page(request):
-    return render(request, 'dashboard/mood.html', {'module_title': 'Module 4: Mood'})
+    today = timezone.localdate()
+
+    if request.method == 'POST':
+        date_str = request.POST.get('date', '').strip()
+        try:
+            entry_date = date.fromisoformat(date_str) if date_str else today
+            if entry_date > today:
+                messages.error(request, 'Cannot log mood for a future date.')
+                return redirect('mood_page')
+        except ValueError:
+            entry_date = today
+
+        try:
+            mood_rating = max(1, min(5, int(request.POST.get('mood_rating', 3))))
+        except (TypeError, ValueError):
+            mood_rating = 3
+
+        try:
+            stress_level = max(0, min(5, int(request.POST.get('stress_level', 0))))
+        except (TypeError, ValueError):
+            stress_level = 0
+
+        try:
+            anxiety_level = max(0, min(5, int(request.POST.get('anxiety_level', 0))))
+        except (TypeError, ValueError):
+            anxiety_level = 0
+
+        journal_text = request.POST.get('journal_text', '').strip()
+        polarity, label = analyze_mood_sentiment(journal_text)
+
+        MoodEntry.objects.update_or_create(
+            user=request.user,
+            date=entry_date,
+            defaults={
+                'mood_rating': mood_rating,
+                'stress_level': stress_level,
+                'anxiety_level': anxiety_level,
+                'journal_text': journal_text,
+                'sentiment_polarity': polarity,
+                'sentiment_label': label,
+            },
+        )
+        when_label = "Today's mood" if entry_date == today else f"Mood for {entry_date.strftime('%b %d, %Y')}"
+        messages.success(request, f"{when_label} saved ({label}, polarity {polarity:+.2f}).")
+        return redirect(f"{request.path}?date={entry_date.isoformat()}")
+
+    selected_date_str = request.GET.get('date', '').strip()
+    try:
+        selected_date = date.fromisoformat(selected_date_str) if selected_date_str else today
+        if selected_date > today:
+            selected_date = today
+    except ValueError:
+        selected_date = today
+
+    entries = list(MoodEntry.objects.filter(user=request.user).order_by('-date', '-pk'))
+    entries_by_date = {e.date.isoformat(): e for e in entries}
+    selected_entry = entries_by_date.get(selected_date.isoformat())
+
+    # Strictly current calendar month average for the Mood Insight ring
+    month_start = today.replace(day=1)
+    recent_entries = [e for e in entries if e.date >= month_start]
+    if recent_entries:
+        avg_mood = round(sum(e.mood_rating for e in recent_entries) / len(recent_entries), 1)
+        avg_stress = round(sum(e.stress_level for e in recent_entries) / len(recent_entries), 1)
+        avg_polarity = round(sum(e.sentiment_polarity for e in recent_entries) / len(recent_entries), 2)
+    else:
+        avg_mood = 0.0
+        avg_stress = 0.0
+        avg_polarity = 0.0
+
+    mood_entries_json = {
+        iso: {
+            'id': e.pk,
+            'mood_rating': e.mood_rating,
+            'stress_level': e.stress_level,
+            'anxiety_level': e.anxiety_level,
+            'journal_text': e.journal_text or '',
+            'sentiment_label': e.sentiment_label,
+            'sentiment_polarity': e.sentiment_polarity,
+        }
+        for iso, e in entries_by_date.items()
+    }
+
+    context = {
+        'module_title': 'Module 4: Mood',
+        'today_iso': today.isoformat(),
+        'selected_date': selected_date.isoformat(),
+        'selected_entry': selected_entry,
+        'entries': recent_entries,
+        'latest_entry': entries[0] if entries else None,
+        'avg_mood': avg_mood,
+        'avg_stress': avg_stress,
+        'avg_polarity': avg_polarity,
+        'positive_count': sum(1 for e in recent_entries if e.sentiment_label == 'Positive'),
+        'neutral_count': sum(1 for e in recent_entries if e.sentiment_label == 'Neutral'),
+        'negative_count': sum(1 for e in recent_entries if e.sentiment_label == 'Negative'),
+        'mood_entries_json': mood_entries_json,
+    }
+    return render(request, 'dashboard/mood.html', context)
+
+
+@login_required
+@require_POST
+def edit_mood_entry(request, pk):
+    today = timezone.localdate()
+    entry = get_object_or_404(MoodEntry, pk=pk, user=request.user)
+
+    try:
+        entry.mood_rating = max(1, min(5, int(request.POST.get('mood_rating', entry.mood_rating))))
+    except (TypeError, ValueError):
+        pass
+
+    try:
+        entry.stress_level = max(0, min(5, int(request.POST.get('stress_level', entry.stress_level))))
+    except (TypeError, ValueError):
+        pass
+
+    try:
+        entry.anxiety_level = max(0, min(5, int(request.POST.get('anxiety_level', entry.anxiety_level))))
+    except (TypeError, ValueError):
+        pass
+
+    date_str = request.POST.get('date', '').strip()
+    if date_str:
+        try:
+            parsed_date = date.fromisoformat(date_str)
+            if parsed_date <= today:
+                entry.date = parsed_date
+        except ValueError:
+            pass
+
+    journal_text = request.POST.get('journal_text', '').strip()
+    entry.journal_text = journal_text
+    entry.sentiment_polarity, entry.sentiment_label = analyze_mood_sentiment(journal_text)
+    entry.save()
+
+    messages.success(request, 'Mood entry updated.')
+    return redirect(f"{reverse('mood_page')}?date={entry.date.isoformat()}")
+
+
+@login_required
+@require_POST
+def delete_mood_entry(request, pk):
+    entry = get_object_or_404(MoodEntry, pk=pk, user=request.user)
+    deleted_date = entry.date.isoformat()
+    entry.delete()
+    messages.success(request, 'Mood entry deleted.')
+    return redirect(f"{reverse('mood_page')}?date={deleted_date}")
 
 
 @never_cache
@@ -1252,12 +1858,6 @@ def habit_page(request):
         'today_iso': today.isoformat(),
     }
     return render(request, 'dashboard/habits.html', context)
-
-
-@login_required
-def subscription_page(request):
-    return render(request, 'dashboard/subscriptions.html', {'module_title': 'Module 6: Subscriptions'})
-
 
 # ==========================================
 # MODULE 5: HABIT TRACKER CRUD VIEWS
@@ -1391,6 +1991,14 @@ def add_habit(request):
         reminder_enabled = request.POST.get('reminder_enabled') == 'on'
         reminder_time_str = request.POST.get('reminder_time')
 
+        if not name:
+            messages.error(request, 'Habit name cannot be empty.')
+            return redirect('habit_page')
+
+        if Habit.objects.filter(user=request.user, name__iexact=name).exists():
+            messages.error(request, 'You already have an active habit with this name.')
+            return redirect('habit_page')
+
         start_date = (
             datetime.strptime(start_date_str, '%Y-%m-%d').date()
             if start_date_str else timezone.localdate()
@@ -1400,15 +2008,15 @@ def add_habit(request):
             if (reminder_enabled and reminder_time_str) else None
         )
 
-        if name:
-            Habit.objects.create(
-                user=request.user,
-                name=name,
-                frequency=frequency,
-                start_date=start_date,
-                reminder_enabled=reminder_enabled,
-                reminder_time=reminder_time,
-            )
+        Habit.objects.create(
+            user=request.user,
+            name=name,
+            frequency=frequency,
+            start_date=start_date,
+            reminder_enabled=reminder_enabled,
+            reminder_time=reminder_time,
+        )
+        messages.success(request, f'Habit "{name}" created successfully!')
     return redirect('habit_page')
 
 
@@ -1422,8 +2030,15 @@ def edit_habit(request, pk):
     reminder_enabled = request.POST.get('reminder_enabled') == 'on'
     reminder_time_str = request.POST.get('reminder_time', '').strip()
 
-    if name:
-        habit.name = name
+    if not name:
+        messages.error(request, 'Habit name cannot be empty.')
+        return redirect('habit_page')
+
+    if Habit.objects.filter(user=request.user, name__iexact=name).exclude(pk=habit.pk).exists():
+        messages.error(request, 'You already have an active habit with this name.')
+        return redirect('habit_page')
+
+    habit.name = name
     if frequency:
         habit.frequency = frequency
     if start_date_str:
@@ -1443,14 +2058,15 @@ def edit_habit(request, pk):
         habit.reminder_time = None
 
     habit.save()
+    messages.success(request, f'Habit "{habit.name}" updated successfully.')
     return redirect('habit_page')
-
 
 @login_required
 def delete_habit(request, pk):
     if request.method == 'POST':
         habit = get_object_or_404(Habit, pk=pk, user=request.user)
         habit.delete()
+        messages.success(request, 'Habit deleted.')
     return redirect('habit_page')
 
 
@@ -1497,3 +2113,301 @@ def task_delete(request, pk):
         task.delete()
         return redirect('task_list')
     return render(request, 'dashboard/task_confirm_delete.html', {'task': task})
+
+
+# ==========================================
+# MODULE 6: SUBSCRIPTION MANAGER VIEWS
+# ==========================================
+CURRENCY_SYMBOLS = {
+    'MYR': 'RM',
+    'SGD': 'SGD',
+    'USD': 'USD',
+    'EUR': 'EUR',
+    'GBP': 'GBP',
+}
+
+# Approximate rates relative to 1 MYR (used only to normalize mixed-currency KPI totals)
+RATES_FROM_MYR = {
+    'MYR': Decimal('1.0000'),
+    'SGD': Decimal('0.3030'),
+    'USD': Decimal('0.2270'),
+    'EUR': Decimal('0.2100'),
+    'GBP': Decimal('0.1790'),
+}
+
+
+def convert_currency(amount, from_curr, to_curr):
+    amt = Decimal(str(amount))
+    from_code = (from_curr or 'MYR').upper()
+    to_code = (to_curr or 'MYR').upper()
+    if from_code == to_code:
+        return amt
+    in_myr = amt / RATES_FROM_MYR.get(from_code, Decimal('1.0000'))
+    return in_myr * RATES_FROM_MYR.get(to_code, Decimal('1.0000'))
+
+
+SUBSCRIPTION_BRANDS = {
+    # AI & Developer Tools
+    'claude':      {'domain': 'claude.ai',          'bg': '#ffffff', 'color': '#d97757', 'label': 'C'},
+    'anthropic':   {'domain': 'claude.ai',          'bg': '#ffffff', 'color': '#d97757', 'label': 'C'},
+    'chatgpt':     {'domain': 'chatgpt.com',        'bg': '#ffffff', 'color': '#0f172a', 'label': 'G'},
+    'openai':      {'domain': 'chatgpt.com',        'bg': '#ffffff', 'color': '#0f172a', 'label': 'G'},
+    'gemini':      {'domain': 'gemini.google.com',  'bg': '#ffffff', 'color': '#4285f4', 'label': '✦'},
+    'copilot':     {'domain': 'github.com',         'bg': '#ffffff', 'color': '#18181b', 'label': 'CP'},
+    'cursor':      {'domain': 'cursor.com',         'bg': '#09090b', 'color': '#ffffff', 'label': 'CR'},
+    'midjourney':  {'domain': 'midjourney.com',     'bg': '#ffffff', 'color': '#0f172a', 'label': 'MJ'},
+    'perplexity':  {'domain': 'perplexity.ai',      'bg': '#111827', 'color': '#22d3ee', 'label': 'PX'},
+    'github':      {'domain': 'github.com',         'bg': '#ffffff', 'color': '#18181b', 'label': 'GH'},
+
+    # Video Streaming (Global & Malaysia)
+    'netflix':     {'domain': 'netflix.com',        'bg': '#0b0b0d', 'color': '#e50914', 'label': 'N'},
+    'youtube':     {'domain': 'youtube.com',        'bg': '#ffffff', 'color': '#ff0000', 'label': 'Y'},
+    'disney':      {'domain': 'disneyplus.com',     'bg': '#0c1f6b', 'color': '#ffffff', 'label': 'D+'},
+    'hotstar':     {'domain': 'hotstar.com',        'bg': '#0c1f6b', 'color': '#ffffff', 'label': 'D+'},
+    'prime':       {'domain': 'primevideo.com',     'bg': '#00a8e1', 'color': '#ffffff', 'label': 'PV'},
+    'amazon':      {'domain': 'amazon.com',         'bg': '#ffffff', 'color': '#ff9900', 'label': 'a'},
+    'hbo':         {'domain': 'max.com',            'bg': '#090d16', 'color': '#ffffff', 'label': 'MAX'},
+    'max':         {'domain': 'max.com',            'bg': '#090d16', 'color': '#ffffff', 'label': 'MAX'},
+    'viu':         {'domain': 'viu.com',            'bg': '#ffb800', 'color': '#111827', 'label': 'viu'},
+    'iqiyi':       {'domain': 'iq.com',             'bg': '#00be06', 'color': '#ffffff', 'label': 'iQIYI'},
+    'astro':       {'domain': 'astro.com.my',       'bg': '#ffffff', 'color': '#e11d48', 'label': 'astro'},
+    'sooka':       {'domain': 'sooka.my',           'bg': '#111827', 'color': '#ec4899', 'label': 'sooka'},
+    'unifi':       {'domain': 'unifi.com.my',       'bg': '#ffffff', 'color': '#f97316', 'label': 'unifi'},
+    'crunchyroll': {'domain': 'crunchyroll.com',    'bg': '#ffffff', 'color': '#f47521', 'label': 'CR'},
+    'bilibili':    {'domain': 'bilibili.tv',        'bg': '#ffffff', 'color': '#fb7299', 'label': 'B'},
+    'twitch':      {'domain': 'twitch.tv',          'bg': '#9146ff', 'color': '#ffffff', 'label': 'TW'},
+
+    # Music & Audio
+    'spotify':     {'domain': 'open.spotify.com',        'bg': '#191414', 'color': '#1ed760', 'label': 'S'},
+    'apple music': {'domain': 'music.apple.com',    'bg': '#fa243c', 'color': '#ffffff', 'label': '♪'},
+    'joox':        {'domain': 'joox.com',           'bg': '#10b981', 'color': '#ffffff', 'label': 'JOOX'},
+    'tidal':       {'domain': 'tidal.com',          'bg': '#09090b', 'color': '#ffffff', 'label': 'TD'},
+    'audible':     {'domain': 'audible.com',        'bg': '#ffffff', 'color': '#f59e0b', 'label': 'AU'},
+
+    # Design, Productivity & Cloud
+    'figma':       {'domain': 'figma.com',          'bg': '#1e1e1e', 'color': '#a259ff', 'label': 'F'},
+    'canva':       {'domain': 'canva.com',          'bg': '#ffffff', 'color': '#00c4cc', 'label': 'C'},
+    'adobe':       {'domain': 'adobe.com',          'bg': '#fa0f00', 'color': '#ffffff', 'label': 'Ai'},
+    'notion':      {'domain': 'notion.so',          'bg': '#ffffff', 'color': '#0f172a', 'label': 'N'},
+    'microsoft':   {'domain': 'microsoft.com',      'bg': '#ffffff', 'color': '#f25022', 'label': 'M365'},
+    'office':      {'domain': 'office.com',         'bg': '#ffffff', 'color': '#f25022', 'label': 'M365'},
+    'google':      {'domain': 'one.google.com',     'bg': '#ffffff', 'color': '#4285f4', 'label': 'G'},
+    'icloud':      {'domain': 'icloud.com',         'bg': '#ffffff', 'color': '#0ea5e9', 'label': 'iC'},
+    'apple':       {'domain': 'apple.com',          'bg': '#ffffff', 'color': '#18181b', 'label': 'A'},
+    'dropbox':     {'domain': 'dropbox.com',        'bg': '#ffffff', 'color': '#0061ff', 'label': 'DB'},
+    'grammarly':   {'domain': 'grammarly.com',      'bg': '#15c39a', 'color': '#ffffff', 'label': 'G'},
+    'duolingo':    {'domain': 'duolingo.com',       'bg': '#58cc02', 'color': '#ffffff', 'label': 'DUO'},
+    'linkedin':    {'domain': 'linkedin.com',       'bg': '#0a66c2', 'color': '#ffffff', 'label': 'in'},
+    'zoom':        {'domain': 'zoom.us',            'bg': '#2d8cff', 'color': '#ffffff', 'label': 'ZM'},
+
+    # Malaysia Everyday & Lifestyle
+    'grab':        {'domain': 'grab.com',           'bg': '#ffffff', 'color': '#00b14f', 'label': 'Grab'},
+    'shopee':      {'domain': 'shopee.com.my',      'bg': '#ee4d2d', 'color': '#ffffff', 'label': 'S'},
+    'foodpanda':   {'domain': 'foodpanda.my',       'bg': '#d70f64', 'color': '#ffffff', 'label': 'fp'},
+    'tng':         {'domain': 'touchngo.com.my',    'bg': '#015abf', 'color': '#ffffff', 'label': 'TNG'},
+    'touch':       {'domain': 'touchngo.com.my',    'bg': '#015abf', 'color': '#ffffff', 'label': 'TNG'},
+
+    # Gaming & VPN
+    'playstation': {'domain': 'playstation.com',    'bg': '#003791', 'color': '#ffffff', 'label': 'PS'},
+    'ps plus':     {'domain': 'playstation.com',    'bg': '#003791', 'color': '#ffffff', 'label': 'PS'},
+    'xbox':        {'domain': 'xbox.com',           'bg': '#107c10', 'color': '#ffffff', 'label': 'XB'},
+    'nintendo':    {'domain': 'nintendo.com',       'bg': '#e60012', 'color': '#ffffff', 'label': 'NS'},
+    'discord':     {'domain': 'discord.com',        'bg': '#5865f2', 'color': '#ffffff', 'label': 'DC'},
+    'nordvpn':     {'domain': 'nordvpn.com',        'bg': '#ffffff', 'color': '#4687ff', 'label': 'VPN'},
+    'expressvpn':  {'domain': 'expressvpn.com',     'bg': '#da3940', 'color': '#ffffff', 'label': 'VPN'},
+
+    # Fitness
+    'anytime':     {'domain': 'anytimefitness.my',  'bg': '#ffffff', 'color': '#7c3aed', 'label': 'AF'},
+    'fitness':     {'domain': 'fitnessfirst.com.my','bg': '#ffffff', 'color': '#ef4444', 'label': 'FF'},
+    'gym':         {'domain': 'anytimefitness.my',  'bg': '#f97316', 'color': '#ffffff', 'label': 'GYM'},
+    'strava':      {'domain': 'strava.com',         'bg': '#fc4c02', 'color': '#ffffff', 'label': 'ST'},
+}
+
+SUBSCRIPTION_OPTIONS = [
+    'Netflix', 'Spotify', 'YouTube Premium', 'ChatGPT Plus', 'Claude Pro',
+    'Gemini Advanced', 'Google One', 'iCloud+', 'Apple Music', 'Apple One',
+    'Disney+ Hotstar', 'Amazon Prime', 'HBO Max', 'Viu', 'iQIYI', 'Astro',
+    'sooka', 'Unifi TV', 'Crunchyroll', 'Bilibili', 'Twitch', 'Figma',
+    'Canva Pro', 'Adobe Creative Cloud', 'Notion', 'Microsoft 365',
+    'GitHub Copilot', 'Cursor Pro', 'Midjourney', 'Perplexity Pro',
+    'Dropbox', 'Grammarly', 'Duolingo Super', 'LinkedIn Premium', 'Zoom Pro',
+    'GrabUnlimited', 'ShopeeVIP', 'pandapro', 'PlayStation Plus',
+    'Xbox Game Pass', 'Nintendo Switch Online', 'Discord Nitro',
+    'NordVPN', 'ExpressVPN', 'Anytime Fitness', 'Fitness First', 'Strava',
+]
+
+
+def get_subscription_brand(service_name):
+    clean = (service_name or '').strip().lower()
+    for key in sorted(SUBSCRIPTION_BRANDS.keys(), key=len, reverse=True):
+        if key in clean:
+            brand = SUBSCRIPTION_BRANDS[key].copy()
+            brand['logo_url'] = f"https://www.google.com/s2/favicons?domain={brand['domain']}&sz=128"
+            return brand
+
+    # Automatic fallback: if user types "slack" or "trello", try "<word>.com"
+    first_word = re.sub(r'[^a-z0-9]', '', clean.split()[0]) if clean else ''
+    logo_url = f"https://www.google.com/s2/favicons?domain={first_word}.com&sz=128" if len(first_word) >= 3 else ''
+
+    return {
+        'domain': '',
+        'logo_url': logo_url,
+        'bg': 'rgba(56, 189, 248, 0.18)',
+        'color': '#38bdf8',
+        'label': (service_name or 'S').strip()[:1].upper(),
+    }
+
+
+@never_cache
+@login_required
+def subscription_page(request):
+    today = timezone.localdate()
+    user_settings, _ = UserSettings.objects.get_or_create(user=request.user)
+    reminder_window = getattr(user_settings, 'sub_reminder_days', 3) or 3
+    default_currency = (getattr(user_settings, 'currency', 'MYR') or 'MYR').upper()
+    currency_symbol = CURRENCY_SYMBOLS.get(default_currency, default_currency)
+
+    subs = list(
+        Subscription.objects.filter(user=request.user, is_active=True).order_by('next_billing_date', 'pk')
+    )
+
+    monthly_total = Decimal('0.00')
+    yearly_estimate = Decimal('0.00')
+    monthly_count = 0
+    yearly_count = 0
+
+    for sub in subs:
+        sub_curr = (getattr(sub, 'currency', '') or default_currency).upper()
+        sub.currency_code = sub_curr
+        sub.display_symbol = CURRENCY_SYMBOLS.get(sub_curr, sub_curr)
+
+        converted_cost = convert_currency(sub.cost, sub_curr, default_currency)
+        converted_annual = convert_currency(sub.annual_cost, sub_curr, default_currency)
+
+        if sub.billing_cycle == 'YEARLY':
+            yearly_count += 1
+            monthly_total += converted_cost / Decimal('12')
+            sub.cycle_label = 'year'
+        else:
+            monthly_count += 1
+            monthly_total += converted_cost
+            sub.cycle_label = 'month'
+
+        yearly_estimate += converted_annual
+        days_until = (sub.next_billing_date - today).days
+        sub.days_until = days_until
+        sub.brand = get_subscription_brand(sub.service_name)
+        sub.filter_bucket = 'today' if days_until == 0 else ('upcoming' if 0 < days_until <= 7 else 'later')
+
+        if days_until < 0:
+            sub.warning_label = f"Overdue ({abs(days_until)}d)"
+        elif days_until == 0:
+            sub.warning_label = "Due today"
+        elif days_until <= reminder_window:
+            sub.warning_label = f"{days_until} day" if days_until == 1 else f"{days_until} days"
+        else:
+            sub.warning_label = None
+
+    active_count = len(subs)
+    avg_per_service = (monthly_total / active_count) if active_count > 0 else Decimal('0.00')
+
+    return render(request, 'dashboard/subscriptions.html', {
+        'module_title': 'Module 6: Subscriptions',
+        'today_iso': today.isoformat(),
+        'reminder_window': reminder_window,
+        'default_currency': default_currency,
+        'currency_symbol': currency_symbol,
+        'currency_choices': list(CURRENCY_SYMBOLS.keys()),
+        'subscriptions': subs,
+        'active_count': active_count,
+        'monthly_total': f"{monthly_total:.2f}",
+        'yearly_estimate': f"{yearly_estimate:.2f}",
+        'avg_per_service': f"{avg_per_service:.2f}",
+        'monthly_count': monthly_count,
+        'yearly_count': yearly_count,
+        'service_options': SUBSCRIPTION_OPTIONS,
+    })
+
+
+@login_required
+@require_POST
+def add_subscription(request):
+    today = timezone.localdate()
+    user_settings, _ = UserSettings.objects.get_or_create(user=request.user)
+    default_currency = (getattr(user_settings, 'currency', 'MYR') or 'MYR').upper()
+
+    service_name = request.POST.get('service_name', '').strip()
+    raw_cost = request.POST.get('cost', '0').strip()
+    currency = request.POST.get('currency', default_currency).strip().upper()
+    billing_cycle = request.POST.get('billing_cycle', 'MONTHLY').strip().upper()
+    date_str = request.POST.get('next_billing_date', '').strip()
+
+    if currency not in CURRENCY_SYMBOLS:
+        currency = default_currency
+    if billing_cycle not in ('MONTHLY', 'YEARLY'):
+        billing_cycle = 'MONTHLY'
+
+    try:
+        cost_val = Decimal(raw_cost)
+    except (InvalidOperation, ValueError):
+        cost_val = Decimal('0.00')
+
+    try:
+        next_date = date.fromisoformat(date_str) if date_str else today
+    except ValueError:
+        next_date = today
+
+    if service_name and cost_val > 0:
+        Subscription.objects.create(
+            user=request.user,
+            service_name=service_name,
+            cost=cost_val,
+            currency=currency,
+            billing_cycle=billing_cycle,
+            next_billing_date=next_date,
+        )
+        messages.success(request, f'Added {service_name} subscription.')
+    return redirect('subscription_page')
+
+
+@login_required
+@require_POST
+def edit_subscription(request, pk):
+    sub = get_object_or_404(Subscription, pk=pk, user=request.user)
+    service_name = request.POST.get('service_name', '').strip()
+    raw_cost = request.POST.get('cost', '').strip()
+    currency = request.POST.get('currency', '').strip().upper()
+    billing_cycle = request.POST.get('billing_cycle', '').strip().upper()
+    date_str = request.POST.get('next_billing_date', '').strip()
+
+    if service_name:
+        sub.service_name = service_name
+    if raw_cost:
+        try:
+            amt = Decimal(raw_cost)
+            if amt > 0:
+                sub.cost = amt
+        except (InvalidOperation, ValueError):
+            pass
+    if currency in CURRENCY_SYMBOLS:
+        sub.currency = currency
+    if billing_cycle in ('MONTHLY', 'YEARLY'):
+        sub.billing_cycle = billing_cycle
+    if date_str:
+        try:
+            sub.next_billing_date = date.fromisoformat(date_str)
+        except ValueError:
+            pass
+
+    sub.save()
+    messages.success(request, f'Updated {sub.service_name}.')
+    return redirect('subscription_page')
+
+
+@login_required
+@require_POST
+def delete_subscription(request, pk):
+    sub = get_object_or_404(Subscription, pk=pk, user=request.user)
+    sub.delete()
+    messages.success(request, 'Subscription removed.')
+    return redirect('subscription_page')

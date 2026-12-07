@@ -281,7 +281,7 @@
     flex-shrink: 0;
   }
 
-  /* Transaction List Rows */
+  /* Transaction List Rows + Hover Slide Actions */
   .tx-list {
     display: flex;
     flex-direction: column;
@@ -313,17 +313,78 @@
   }
 
   .tx-row {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    padding: 2px 0;
+  }
+
+  .tx-row-main {
     display: grid;
     grid-template-columns: 46px 1.5fr 1fr 0.7fr;
     align-items: center;
     gap: 14px;
-    padding: 12px 10px;
-    border-radius: 14px;
-    transition: background 0.18s ease;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: transparent;
+    transform: translateX(0);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
   }
 
-  .tx-row:hover {
+  .tx-row:hover .tx-row-main {
     background: var(--nav-hover-bg);
+  }
+
+  .tx-row.actions-revealed .tx-row-main {
+    background: var(--nav-hover-bg);
+    transform: translateX(-110px);
+  }
+
+  .tx-row-actions {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    transform: translate(24px, -50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.26s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .tx-row.actions-revealed .tx-row-actions {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+  }
+
+  .tx-action-btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.18s ease, filter 0.18s ease;
+  }
+
+  .tx-action-btn:hover {
+    transform: scale(1.07);
+    filter: brightness(1.12);
+  }
+
+  .tx-action-btn img {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
   }
 
   .tx-icon-img {
@@ -500,111 +561,166 @@
     margin-top: 8px;
   }
 
-  /* Compact Add Record Modal (Option A) */
+  .lf-modal-footer-bar .lf-btn-primary {
+    white-space: nowrap;
+  }
+
+  /* Add / Edit Record Modal (Single-Column Stacked Layout) */
   #addRecordModal .lf-modal-box {
-    max-width: 520px;
+    max-width: 450px;
     padding: 0;
     overflow: visible !important;
   }
 
   #addRecordModal .lf-modal-header-bar {
-    padding: 16px 22px;
+    padding: 18px 24px;
   }
 
   #addRecordModal .lf-modal-body-pad {
-    padding: 16px 22px 6px;
+    padding: 18px 24px 8px;
   }
 
   #addRecordModal .lf-form-group {
-    margin-bottom: 12px;
+    margin-bottom: 14px;
   }
 
   #addRecordModal .lf-modal-footer-bar {
-    padding: 12px 22px 16px;
+    padding: 14px 24px 18px;
     margin-top: 4px;
   }
 
-  .lf-modal-grid-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-
-  @media (max-width: 576px) {
-    .lf-modal-grid-2 {
-      grid-template-columns: 1fr;
-      gap: 0;
-    }
-  }
-
-  /* Monthly Spending History Modal */
+  /* Monthly Spending History Modal (Month Tabs + Clear Summary Cards) */
   #monthlyHistoryModal .lf-modal-box {
-    max-width: 560px;
+    max-width: 580px;
     padding: 0;
   }
 
-  .mh-list {
+  .mh-body {
+    padding: 18px 24px 22px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    max-height: 62vh;
-    overflow-y: auto;
-    padding: 18px 24px 22px;
+    gap: 16px;
   }
 
-  .mh-month-card {
-    background: var(--ctrl-bg);
-    border: 1px solid var(--ctrl-border);
-    border-radius: 14px;
-    overflow: hidden;
-    transition: border-color 0.2s ease;
-  }
-
-  .mh-month-card.current-month {
-    border-color: rgba(56, 189, 248, 0.45);
-  }
-
-  .mh-month-header {
-    width: 100%;
-    background: transparent;
-    border: none;
-    padding: 14px 16px;
+  .mh-month-strip {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+  }
+
+  .mh-month-strip::-webkit-scrollbar {
+    height: 5px;
+  }
+
+  .mh-month-strip::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3);
+    border-radius: 999px;
+  }
+
+  .mh-tab-btn {
+    position: relative;
+    flex-shrink: 0;
+    padding: 8px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--ctrl-border);
+    background: var(--ctrl-bg);
+    color: var(--text-sub);
+    font-size: 0.85rem;
+    font-weight: 600;
     cursor: pointer;
-    text-align: left;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.18s ease;
+  }
+
+  .mh-tab-btn:hover {
+    background: var(--nav-hover-bg);
     color: var(--text-main);
   }
 
-  .mh-month-header:hover {
-    background: var(--nav-hover-bg);
+  .mh-tab-btn.active {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: #38bdf8;
+    color: var(--text-main);
   }
 
-  .mh-month-name {
-    font-size: 0.96rem;
-    font-weight: 600;
+  .mh-tab-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #38bdf8;
+  }
+
+  .mh-panel {
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .mh-panel.active {
+    display: flex;
+  }
+
+  .mh-panel-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mh-panel-heading {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-main);
     display: flex;
     align-items: center;
     gap: 8px;
   }
 
   .mh-current-pill {
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     font-weight: 600;
-    padding: 2px 8px;
+    padding: 2px 9px;
     border-radius: 999px;
     background: rgba(56, 189, 248, 0.16);
     color: #38bdf8;
   }
 
-  .mh-totals {
+  .mh-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .mh-stat-card {
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mh-stat-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-sub);
     display: flex;
     align-items: center;
-    gap: 14px;
-    font-size: 0.84rem;
-    font-weight: 600;
+    gap: 6px;
+  }
+
+  .mh-stat-val {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.25;
   }
 
   .mh-inc {
@@ -615,50 +731,82 @@
     color: #f87171;
   }
 
-  .mh-chevron {
+  .mh-net-pos {
+    color: #38bdf8;
+  }
+
+  .mh-tx-box {
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    border-radius: 14px;
+    padding: 12px 16px;
+    max-height: 240px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+  }
+
+  .mh-tx-box::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .mh-tx-box::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3);
+    border-radius: 999px;
+  }
+
+  .mh-tx-section-label {
+    font-size: 0.78rem;
+    font-weight: 600;
     color: var(--text-sub);
-    font-size: 0.8rem;
-    transition: transform 0.2s ease;
-  }
-
-  .mh-month-card.open .mh-chevron {
-    transform: rotate(180deg);
-  }
-
-  .mh-tx-body {
-    display: none;
-    border-top: 1px solid var(--divider-line);
-    padding: 10px 16px 14px;
-    background: rgba(0, 0, 0, 0.12);
-  }
-
-  .mh-month-card.open .mh-tx-body {
-    display: block;
+    margin-bottom: 8px;
   }
 
   .mh-tx-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 7px 0;
-    font-size: 0.84rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    gap: 12px;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--divider-line);
   }
 
   .mh-tx-row:last-child {
     border-bottom: none;
   }
 
-  .mh-tx-meta {
-    color: var(--text-sub);
-    font-size: 0.76rem;
+  .mh-tx-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-main);
+    line-height: 1.3;
   }
 
-  .mh-empty-note {
-    font-size: 0.82rem;
+  .mh-tx-meta {
+    font-size: 0.78rem;
     color: var(--text-sub);
-    margin: 4px 0;
+    margin-top: 2px;
+  }
+
+  .mh-tx-amt {
+    font-size: 0.92rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .mh-empty-state {
+    text-align: center;
+    padding: 28px 12px;
+    color: var(--text-sub);
+    font-size: 0.88rem;
+  }
+
+  .mh-empty-state i {
+    display: block;
+    font-size: 1.4rem;
+    color: #38bdf8;
+    opacity: 0.7;
+    margin-bottom: 8px;
   }
 
   /* Custom Icon Category Dropdown (Modal - Opens Upward) */
@@ -671,9 +819,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 6px 14px;
-    border-radius: 10px;
+    gap: 12px;
+    padding: 8px 14px;
+    border-radius: 12px;
     background: var(--input-bg);
     border: 1px solid var(--input-border);
     color: var(--input-text);
@@ -694,12 +842,12 @@
   .cat-selected-left {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
   }
 
   .cat-option-icon {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
     object-fit: cover;
     flex-shrink: 0;
@@ -740,13 +888,13 @@
     width: 100%;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     padding: 8px 10px;
     border: none;
     border-radius: 10px;
     background: transparent;
     color: var(--text-main);
-    font-size: 0.9rem;
+    font-size: 0.92rem;
     font-weight: 500;
     cursor: pointer;
     text-align: left;
@@ -756,6 +904,57 @@
   .cat-dropdown-item:hover,
   .cat-dropdown-item.active {
     background: var(--nav-hover-bg);
+  }
+
+  /* Custom Transaction Type Dropdown */
+  .type-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    background: var(--bg-main);
+    border: 1px solid var(--ctrl-border);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38);
+    z-index: 1080;
+    display: none;
+  }
+
+  .cat-select-wrap.open .type-dropdown-menu {
+    display: block;
+  }
+
+  .type-badge-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    flex-shrink: 0;
+  }
+
+  .type-badge-icon.expense {
+    background: rgba(248, 113, 113, 0.16);
+    color: #f87171;
+  }
+
+  .type-badge-icon.income {
+    background: rgba(74, 222, 128, 0.16);
+    color: #4ade80;
+  }
+
+  .type-check {
+    margin-left: auto;
+    color: #38bdf8;
+    font-size: 0.82rem;
+    opacity: 0;
+  }
+
+  .cat-dropdown-item.active .type-check {
+    opacity: 1;
   }
 
   /* Custom LifeFlow Validation Toast (1.3s auto-hide) */
@@ -980,8 +1179,7 @@
   .lf-date-wrap .flatpickr-calendar.static {
     top: auto !important;
     bottom: calc(100% + 8px) !important;
-    left: auto !important;
-    right: 0 !important;
+    left: 0 !important;
     z-index: 1060 !important;
   }
 
@@ -1000,35 +1198,30 @@
   }
 
   .tx-filter-menu,
-  .cat-dropdown-menu,
-  .mh-list {
+  .cat-dropdown-menu {
     scrollbar-width: thin;
     scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
   }
 
   .tx-filter-menu::-webkit-scrollbar,
-  .cat-dropdown-menu::-webkit-scrollbar,
-  .mh-list::-webkit-scrollbar {
+  .cat-dropdown-menu::-webkit-scrollbar {
     width: 6px;
   }
 
   .tx-filter-menu::-webkit-scrollbar-track,
-  .cat-dropdown-menu::-webkit-scrollbar-track,
-  .mh-list::-webkit-scrollbar-track {
+  .cat-dropdown-menu::-webkit-scrollbar-track {
     background: transparent;
     margin: 6px 0;
   }
 
   .tx-filter-menu::-webkit-scrollbar-thumb,
-  .cat-dropdown-menu::-webkit-scrollbar-thumb,
-  .mh-list::-webkit-scrollbar-thumb {
+  .cat-dropdown-menu::-webkit-scrollbar-thumb {
     background: rgba(148, 163, 184, 0.3);
     border-radius: 999px;
   }
 
   .tx-filter-menu::-webkit-scrollbar-thumb:hover,
-  .cat-dropdown-menu::-webkit-scrollbar-thumb:hover,
-  .mh-list::-webkit-scrollbar-thumb:hover {
+  .cat-dropdown-menu::-webkit-scrollbar-thumb:hover {
     background: rgba(56, 189, 248, 0.6);
   }
 
@@ -1040,12 +1233,16 @@
   }
 
   @media (max-width: 576px) {
-    .tx-row {
+    .tx-row-main {
       grid-template-columns: 40px 1.4fr 1fr;
     }
 
     .tx-date {
       display: none;
+    }
+
+    .mh-summary-grid {
+      grid-template-columns: 1fr;
     }
   }
 </style>
@@ -1056,7 +1253,7 @@
 <div class="finance-header">
   <h1>Smart Expense &amp; Budget</h1>
 
-  <button type="button" class="lf-btn-primary" onclick="openLfModal('addRecordModal')">
+  <button type="button" class="lf-btn-primary" id="openAddRecordBtn" onclick="openLfModal('addRecordModal')">
     <i class="fa-solid fa-plus"></i>
     <span>Add Record</span>
   </button>
@@ -1075,7 +1272,7 @@
       </span>
     </div>
     <div>
-      <div class="kpi-amount">RM {{ monthly_spending|default:"0.00" }}</div>
+      <div class="kpi-amount">{{ currency_symbol }} {{ monthly_spending|default:"0.00" }}</div>
       {% if spending_change is not None %}
       <div class="kpi-trend {% if spending_change < 0 %}down{% else %}up{% endif %}">
         <i class="fa-solid {% if spending_change < 0 %}fa-arrow-down{% else %}fa-arrow-up{% endif %}"></i>
@@ -1097,7 +1294,7 @@
     <div>
       <div class="kpi-amount">{{ budget_percent|default:"0" }}%</div>
       <div class="budget-meta">
-        RM {{ budget_spent|default:"0" }} / RM {{ budget_limit|default:"0" }}
+        {{ currency_symbol }} {{ budget_spent|default:"0" }} / {{ currency_symbol }} {{ budget_limit|default:"0" }}
       </div>
       <div class="budget-track">
         <div class="budget-fill" id="budgetFill" data-progress="{{ budget_percent|default:0 }}"></div>
@@ -1196,37 +1393,54 @@
 
     <div class="tx-list" id="transactionList">
       {% for tx in transactions %}
-      <div class="tx-row" data-type="{{ tx.type }}" data-category="{{ tx.category }}">
-        {% if tx.category == 'Food & Beverage' %}
-        <img src="{% static 'dashboard/images/finance_fnb_icon.png' %}" alt="Food & Beverage" class="tx-icon-img" />
-        {% elif tx.category == 'Entertainment' %}
-        <img src="{% static 'dashboard/images/finance_entertainments_icon.png' %}" alt="Entertainment"
-          class="tx-icon-img" />
-        {% elif tx.category == 'Bills & Utilities' %}
-        <img src="{% static 'dashboard/images/finance_bills_icon.png' %}" alt="Bills & Utilities" class="tx-icon-img" />
-        {% elif tx.category == 'Subscription' %}
-        <img src="{% static 'dashboard/images/finance_subscriptions_icon.png' %}" alt="Subscription"
-          class="tx-icon-img" />
-        {% elif tx.category == 'Health' %}
-        <img src="{% static 'dashboard/images/finance_health_icon.png' %}" alt="Health" class="tx-icon-img" />
-        {% elif tx.category == 'Vehicle Expense' %}
-        <img src="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}" alt="Vehicle Expense"
-          class="tx-icon-img" />
-        {% elif tx.category == 'Others' %}
-        <img src="{% static 'dashboard/images/finance_others_icon.png' %}" alt="Others" class="tx-icon-img" />
-        {% elif tx.type == 'income' or tx.category == 'Salary / Income' or tx.category == 'Income' %}
-        <img src="{% static 'dashboard/images/finance_salary_icon.png' %}" alt="Income" class="tx-icon-img" />
-        {% else %}
-        <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="Daily Uses" class="tx-icon-img" />
-        {% endif %}
-        <div>
-          <div class="tx-title">{{ tx.title }}</div>
-          <div class="tx-category">{{ tx.category }}</div>
+      <div class="tx-row"
+        data-id="{{ tx.pk }}"
+        data-type="{{ tx.transaction_type }}"
+        data-category="{{ tx.category }}"
+        data-title="{{ tx.title }}"
+        data-amount="{{ tx.amount }}"
+        data-date="{{ tx.date|date:'Y-m-d' }}">
+        <div class="tx-row-main">
+          {% if tx.category == 'Food & Beverage' %}
+          <img src="{% static 'dashboard/images/finance_fnb_icon.png' %}" alt="Food & Beverage" class="tx-icon-img" />
+          {% elif tx.category == 'Entertainment' %}
+          <img src="{% static 'dashboard/images/finance_entertainments_icon.png' %}" alt="Entertainment"
+            class="tx-icon-img" />
+          {% elif tx.category == 'Bills & Utilities' %}
+          <img src="{% static 'dashboard/images/finance_bills_icon.png' %}" alt="Bills & Utilities" class="tx-icon-img" />
+          {% elif tx.category == 'Subscription' %}
+          <img src="{% static 'dashboard/images/finance_subscriptions_icon.png' %}" alt="Subscription"
+            class="tx-icon-img" />
+          {% elif tx.category == 'Health' %}
+          <img src="{% static 'dashboard/images/finance_health_icon.png' %}" alt="Health" class="tx-icon-img" />
+          {% elif tx.category == 'Vehicle Expense' %}
+          <img src="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}" alt="Vehicle Expense"
+            class="tx-icon-img" />
+          {% elif tx.category == 'Others' %}
+          <img src="{% static 'dashboard/images/finance_others_icon.png' %}" alt="Others" class="tx-icon-img" />
+          {% elif tx.transaction_type == 'income' or tx.category == 'Salary / Income' or tx.category == 'Income' %}
+          <img src="{% static 'dashboard/images/finance_salary_icon.png' %}" alt="Income" class="tx-icon-img" />
+          {% else %}
+          <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="Daily Uses" class="tx-icon-img" />
+          {% endif %}
+          <div>
+            <div class="tx-title">{{ tx.title }}</div>
+            <div class="tx-category">{{ tx.category }}</div>
+          </div>
+          <div class="tx-amount {{ tx.transaction_type }}">
+            {% if tx.transaction_type == 'income' %}+ {{ currency_symbol }} {{ tx.amount }}{% else %}-{{ currency_symbol }} {{ tx.amount }}{% endif %}
+          </div>
+          <div class="tx-date">{{ tx.date|date:"M j" }}</div>
         </div>
-        <div class="tx-amount {{ tx.type }}">
-          {% if tx.type == 'income' %}+ RM {{ tx.amount }}{% else %}-RM {{ tx.amount }}{% endif %}
+
+        <div class="tx-row-actions">
+          <button type="button" class="tx-action-btn tx-edit-btn" title="Edit Record" aria-label="Edit Record">
+            <img src="{% static 'dashboard/images/edit_button.png' %}" alt="Edit" />
+          </button>
+          <button type="button" class="tx-action-btn tx-delete-btn" title="Delete Record" aria-label="Delete Record">
+            <img src="{% static 'dashboard/images/delete_button.png' %}" alt="Delete" />
+          </button>
         </div>
-        <div class="tx-date">{{ tx.date|date:"M j" }}</div>
       </div>
       {% empty %}
       <div class="tx-empty-state">
@@ -1279,145 +1493,164 @@
     <form method="post" enctype="multipart/form-data" id="receiptUploadForm">
       {% csrf_token %}
       <input type="hidden" name="action" value="upload_receipt" />
-      <input type="file" id="receiptFileInput" name="receipt" accept="image/png, image/jpeg" style="display: none" />
+      <input type="file" id="receiptFileInput" name="receipt" accept="image/*" style="display: none" />
       <div class="receipt-dropzone" id="receiptDropzone">
         <h4 id="receiptTitle">Upload Receipt</h4>
-        <p id="receiptSub">or drag and drop<br />Supports JPG, PNG</p>
+        <p id="receiptSub">or drag and drop<br />Supports JPG, PNG, WEBP</p>
       </div>
     </form>
   </div>
 </div>
 
-<!-- Add Record Modal (Compact 2-Column Layout) -->
+<!-- Add / Edit Record Modal (Single-Column Stacked Layout) -->
 <div id="addRecordModal" class="lf-modal-backdrop">
   <div class="glass-card lf-modal-box">
     <div class="lf-modal-header-bar">
-      <h3>Add Record</h3>
+      <h3 id="recordModalHeading">Add Record</h3>
       <button type="button" class="lf-modal-close-btn" onclick="closeLfModal('addRecordModal')" aria-label="Close">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
 
-    <form method="post" novalidate>
+    <form method="post" id="recordModalForm" novalidate>
       {% csrf_token %}
-      <input type="hidden" name="action" value="add_record" />
+      <input type="hidden" name="action" id="recordFormAction" value="add_record" />
+      <input type="hidden" name="tx_id" id="recordTxIdInput" value="" />
 
       <div class="lf-modal-body-pad">
-        <!-- Row 1: Transaction Type + Amount -->
-        <div class="lf-modal-grid-2">
-          <div class="lf-form-group">
-            <label>Transaction Type</label>
-            <select name="type" id="recordTypeSelect" class="lf-input lf-select-arrow" required>
-              <option value="expense" selected>Expense</option>
-              <option value="income">Income</option>
-            </select>
-          </div>
+        <!-- 1. Transaction Type -->
+        <div class="lf-form-group">
+          <label>Transaction Type</label>
+          <input type="hidden" name="type" id="recordTypeInput" value="expense" />
 
-          <div class="lf-form-group">
-            <label>Amount</label>
-            <input type="text" inputmode="decimal" name="amount" class="lf-input" placeholder="e.g., 500, 1000.00"
-              pattern="^\d+(\.\d{1,2})?$"
-              oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/^(\d*\.\d{2}).*$/, '$1');"
-              required />
+          <div class="cat-select-wrap" id="typeDropdown">
+            <button type="button" class="cat-select-trigger" id="typeTrigger">
+              <span class="cat-selected-left">
+                <span class="type-badge-icon expense" id="selectedTypeBadge">
+                  <i class="fa-solid fa-arrow-trend-down" id="selectedTypeIcon"></i>
+                </span>
+                <span id="selectedTypeLabel">Expense</span>
+              </span>
+              <i class="fa-solid fa-chevron-down cat-chevron"></i>
+            </button>
+
+            <div class="type-dropdown-menu" id="typeMenu">
+              <button type="button" class="cat-dropdown-item active" data-value="expense" data-label="Expense">
+                <span class="type-badge-icon expense">
+                  <i class="fa-solid fa-arrow-trend-down"></i>
+                </span>
+                <span>Expense</span>
+                <i class="fa-solid fa-check type-check"></i>
+              </button>
+
+              <button type="button" class="cat-dropdown-item" data-value="income" data-label="Income">
+                <span class="type-badge-icon income">
+                  <i class="fa-solid fa-arrow-trend-up"></i>
+                </span>
+                <span>Income</span>
+                <i class="fa-solid fa-check type-check"></i>
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- Row 2: Title / Merchant Name -->
+        <!-- 2. Amount -->
+        <div class="lf-form-group">
+          <label>Amount</label>
+          <input type="text" inputmode="decimal" name="amount" class="lf-input" placeholder="e.g., 500, 1000.00"
+            pattern="^\d+(\.\d{1,2})?$"
+            oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/^(\d*\.\d{2}).*$/, '$1');"
+            required />
+        </div>
+
+        <!-- 3. Title / Merchant Name -->
         <div class="lf-form-group">
           <label>Title/ Merchant Name</label>
           <input type="text" name="title" class="lf-input" placeholder="e.g., McDonald, Salary" required />
         </div>
 
-        <!-- Row 3: Category Selection + Date -->
-        <div class="lf-modal-grid-2">
-          <div class="lf-form-group mb-2">
-            <label>Category Selection</label>
-            <input type="hidden" name="category" id="categoryHiddenInput" value="Daily Uses" />
+        <!-- 4. Category Selection -->
+        <div class="lf-form-group">
+          <label>Category Selection</label>
+          <input type="hidden" name="category" id="categoryHiddenInput" value="Daily Uses" />
 
-            <div class="cat-select-wrap" id="categoryDropdown">
-              <button type="button" class="cat-select-trigger" id="categoryTrigger">
-                <span class="cat-selected-left">
-                  <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="Daily Uses"
-                    id="selectedCatIcon" class="cat-option-icon" />
-                  <span id="selectedCatLabel">Daily Uses</span>
-                </span>
-                <i class="fa-solid fa-chevron-down cat-chevron"></i>
+          <div class="cat-select-wrap" id="categoryDropdown">
+            <button type="button" class="cat-select-trigger" id="categoryTrigger">
+              <span class="cat-selected-left">
+                <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="Daily Uses"
+                  id="selectedCatIcon" class="cat-option-icon" />
+                <span id="selectedCatLabel">Daily Uses</span>
+              </span>
+              <i class="fa-solid fa-chevron-down cat-chevron"></i>
+            </button>
+
+            <div class="cat-dropdown-menu" id="categoryMenu">
+              <button type="button" class="cat-dropdown-item active" data-value="Daily Uses"
+                data-icon="{% static 'dashboard/images/finance_groceries_icon.png' %}">
+                <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="" class="cat-option-icon" />
+                <span>Daily Uses</span>
               </button>
 
-              <div class="cat-dropdown-menu" id="categoryMenu">
-                <button type="button" class="cat-dropdown-item active" data-value="Daily Uses"
-                  data-icon="{% static 'dashboard/images/finance_groceries_icon.png' %}">
-                  <img src="{% static 'dashboard/images/finance_groceries_icon.png' %}" alt="" class="cat-option-icon" />
-                  <span>Daily Uses</span>
-                </button>
+              <button type="button" class="cat-dropdown-item" data-value="Food & Beverage"
+                data-icon="{% static 'dashboard/images/finance_fnb_icon.png' %}">
+                <img src="{% static 'dashboard/images/finance_fnb_icon.png' %}" alt="" class="cat-option-icon" />
+                <span>Food &amp; Beverage</span>
+              </button>
 
-                <button type="button" class="cat-dropdown-item" data-value="Food & Beverage"
-                  data-icon="{% static 'dashboard/images/finance_fnb_icon.png' %}">
-                  <img src="{% static 'dashboard/images/finance_fnb_icon.png' %}" alt="" class="cat-option-icon" />
-                  <span>Food &amp; Beverage</span>
-                </button>
+              <button type="button" class="cat-dropdown-item" data-value="Entertainment"
+                data-icon="{% static 'dashboard/images/finance_entertainments_icon.png' %}">
+                <img src="{% static 'dashboard/images/finance_entertainments_icon.png' %}" alt=""
+                  class="cat-option-icon" />
+                <span>Entertainment</span>
+              </button>
 
-                <button type="button" class="cat-dropdown-item" data-value="Entertainment"
-                  data-icon="{% static 'dashboard/images/finance_entertainments_icon.png' %}">
-                  <img src="{% static 'dashboard/images/finance_entertainments_icon.png' %}" alt=""
-                    class="cat-option-icon" />
-                  <span>Entertainment</span>
-                </button>
+              <button type="button" class="cat-dropdown-item" data-value="Bills & Utilities"
+                data-icon="{% static 'dashboard/images/finance_bills_icon.png' %}">
+                <img src="{% static 'dashboard/images/finance_bills_icon.png' %}" alt="" class="cat-option-icon" />
+                <span>Bills &amp; Utilities</span>
+              </button>
 
-                <button type="button" class="cat-dropdown-item" data-value="Bills & Utilities"
-                  data-icon="{% static 'dashboard/images/finance_bills_icon.png' %}">
-                  <img src="{% static 'dashboard/images/finance_bills_icon.png' %}" alt="" class="cat-option-icon" />
-                  <span>Bills &amp; Utilities</span>
-                </button>
+              <button type="button" class="cat-dropdown-item" data-value="Subscription"
+                data-icon="{% static 'dashboard/images/finance_subscriptions_icon.png' %}">
+                <img src="{% static 'dashboard/images/finance_subscriptions_icon.png' %}" alt=""
+                  class="cat-option-icon" />
+                <span>Subscription</span>
+              </button>
 
-                <button type="button" class="cat-dropdown-item" data-value="Subscription"
-                  data-icon="{% static 'dashboard/images/finance_subscriptions_icon.png' %}">
-                  <img src="{% static 'dashboard/images/finance_subscriptions_icon.png' %}" alt=""
-                    class="cat-option-icon" />
-                  <span>Subscription</span>
-                </button>
+              <button type="button" class="cat-dropdown-item" data-value="Health"
+                data-icon="{% static 'dashboard/images/finance_health_icon.png' %}">
+                <img src="{% static 'dashboard/images/finance_health_icon.png' %}" alt="" class="cat-option-icon" />
+                <span>Health</span>
+              </button>
 
-                <button type="button" class="cat-dropdown-item" data-value="Health"
-                  data-icon="{% static 'dashboard/images/finance_health_icon.png' %}">
-                  <img src="{% static 'dashboard/images/finance_health_icon.png' %}" alt="" class="cat-option-icon" />
-                  <span>Health</span>
-                </button>
+              <button type="button" class="cat-dropdown-item" data-value="Vehicle Expense"
+                data-icon="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}">
+                <img src="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}" alt=""
+                  class="cat-option-icon" />
+                <span>Vehicle Expense</span>
+              </button>
 
-                <button type="button" class="cat-dropdown-item" data-value="Vehicle Expense"
-                  data-icon="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}">
-                  <img src="{% static 'dashboard/images/finance_vehicleexpense_icon.png' %}" alt=""
-                    class="cat-option-icon" />
-                  <span>Vehicle Expense</span>
-                </button>
+              <button type="button" class="cat-dropdown-item" data-value="Salary / Income"
+                data-icon="{% static 'dashboard/images/finance_salary_icon.png' %}">
+                <img src="{% static 'dashboard/images/finance_salary_icon.png' %}" alt="" class="cat-option-icon" />
+                <span>Salary / Income</span>
+              </button>
 
-                <button type="button" class="cat-dropdown-item" data-value="Salary / Income"
-                  data-icon="{% static 'dashboard/images/finance_salary_icon.png' %}">
-                  <img src="{% static 'dashboard/images/finance_salary_icon.png' %}" alt="" class="cat-option-icon" />
-                  <span>Salary / Income</span>
-                </button>
-
-                <button type="button" class="cat-dropdown-item" data-value="Others"
-                  data-icon="{% static 'dashboard/images/finance_others_icon.png' %}">
-                  <img src="{% static 'dashboard/images/finance_others_icon.png' %}" alt="" class="cat-option-icon" />
-                  <span>Others</span>
-                </button>
-              </div>
+              <button type="button" class="cat-dropdown-item" data-value="Others"
+                data-icon="{% static 'dashboard/images/finance_others_icon.png' %}">
+                <img src="{% static 'dashboard/images/finance_others_icon.png' %}" alt="" class="cat-option-icon" />
+                <span>Others</span>
+              </button>
             </div>
           </div>
+        </div>
 
         <!-- 5. Date -->
         <div class="lf-form-group mb-2">
           <label>Date</label>
           <div class="lf-date-wrap">
-            <input type="text" id="recordDatePicker" name="date" class="lf-input" placeholder="Select date..." />
+            <input type="text" id="recordDatePicker" name="date" class="lf-input" placeholder="DD/MM/YYYY" />
             <i class="fa-regular fa-calendar"></i>
-          <div class="lf-form-group mb-2">
-            <label>Date</label>
-            <div class="lf-date-wrap">
-              <input type="text" id="recordDatePicker" name="date" class="lf-input" placeholder="Select date..."
-                required />
-              <i class="fa-regular fa-calendar"></i>
-            </div>
           </div>
         </div>
       </div>
@@ -1426,8 +1659,8 @@
       <div class="lf-modal-footer-bar">
         <button type="button" class="glass-pill-btn" onclick="closeLfModal('addRecordModal')">Cancel</button>
         <button type="submit" class="lf-btn-primary">
-          <i class="fa-solid fa-plus"></i>
-          <span>Add Record</span>
+          <i class="fa-solid fa-plus" id="recordSubmitIcon"></i>
+          <span id="recordSubmitLabel">Add Record</span>
         </button>
       </div>
     </form>
@@ -1450,7 +1683,7 @@
 
       <div class="lf-modal-body-pad">
         <div class="lf-form-group mb-2">
-          <label>Monthly Budget Limit (RM)</label>
+          <label>Monthly Budget Limit ({{ currency_symbol }})</label>
           <input type="text" inputmode="decimal" name="budget_limit" class="lf-input" placeholder="e.g., 1000.00"
             value="{% if budget_limit_raw > 0 %}{{ budget_limit }}{% endif %}" pattern="^\d+(\.\d{1,2})?$"
             oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/^(\d*\.\d{2}).*$/, '$1');"
@@ -1469,6 +1702,38 @@
   </div>
 </div>
 
+<!-- Delete Record Confirmation Modal -->
+<div id="deleteRecordModal" class="lf-modal-backdrop">
+  <div class="glass-card lf-modal-box" style="max-width: 400px; padding: 0;">
+    <div class="lf-modal-header-bar">
+      <h3>Delete Record</h3>
+      <button type="button" class="lf-modal-close-btn" onclick="closeLfModal('deleteRecordModal')" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="delete_record" />
+      <input type="hidden" name="tx_id" id="deleteTxIdInput" value="" />
+
+      <div class="lf-modal-body-pad">
+        <p style="color: var(--text-sub); font-size: 0.92rem; margin: 0;">
+          Are you sure you want to delete <strong id="deleteTxTitleText" style="color: var(--text-main);"></strong>?
+        </p>
+      </div>
+
+      <div class="lf-modal-footer-bar">
+        <button type="button" class="glass-pill-btn" onclick="closeLfModal('deleteRecordModal')">Cancel</button>
+        <button type="submit" class="lf-btn-primary" style="background: #ef4444; border-color: #ef4444;">
+          <i class="fa-solid fa-trash"></i>
+          <span>Delete</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- Monthly Income & Expense Breakdown Modal -->
 <div id="monthlyHistoryModal" class="lf-modal-backdrop">
   <div class="glass-card lf-modal-box">
@@ -1479,48 +1744,94 @@
       </button>
     </div>
 
-    <div class="mh-list">
+    <div class="mh-body">
+      {% if monthly_history %}
+      <!-- Horizontal Month Selector Pills -->
+      <div class="mh-month-strip" id="mhMonthStrip">
+        {% for m in monthly_history %}
+        <button type="button"
+          class="mh-tab-btn {% if m.is_current %}active{% elif forloop.last and not has_current %}active{% endif %}"
+          data-mh-index="{{ forloop.counter0 }}">
+          <span>{{ m.short_label|slice:":3" }}</span>
+          {% if m.items %}
+          <span class="mh-tab-dot" title="Has transactions"></span>
+          {% endif %}
+        </button>
+        {% endfor %}
+      </div>
+
+      <!-- Selected Month Breakdown Panels -->
       {% for m in monthly_history %}
-      <div class="mh-month-card {% if m.is_current %}current-month open{% endif %}">
-        <button type="button" class="mh-month-header" onclick="this.parentElement.classList.toggle('open')">
-          <span class="mh-month-name">
+      <div class="mh-panel {% if m.is_current %}active{% elif forloop.last and not has_current %}active{% endif %}"
+        data-mh-panel="{{ forloop.counter0 }}">
+        <div class="mh-panel-title-row">
+          <div class="mh-panel-heading">
             <span>{{ m.label }}</span>
             {% if m.is_current %}
-            <span class="mh-current-pill">Current</span>
+            <span class="mh-current-pill">Current Month</span>
             {% endif %}
+          </div>
+          <span style="font-size: 0.8rem; color: var(--text-sub);">
+            {{ m.count }} record{{ m.count|pluralize }}
           </span>
+        </div>
 
-          <span class="mh-totals">
-            <span class="mh-inc">+RM {{ m.income }}</span>
-            <span class="mh-exp">-RM {{ m.expense }}</span>
-            <i class="fa-solid fa-chevron-down mh-chevron"></i>
-          </span>
-        </button>
+        <!-- 3 Clear Labeled Summary Cards -->
+        <div class="mh-summary-grid">
+          <div class="mh-stat-card">
+            <span class="mh-stat-label">
+              <i class="fa-solid fa-arrow-trend-up mh-inc"></i> Total Income
+            </span>
+            <span class="mh-stat-val mh-inc">+{{ currency_symbol }} {{ m.income }}</span>
+          </div>
 
-        <div class="mh-tx-body">
+          <div class="mh-stat-card">
+            <span class="mh-stat-label">
+              <i class="fa-solid fa-arrow-trend-down mh-exp"></i> Total Expense
+            </span>
+            <span class="mh-stat-val mh-exp">-{{ currency_symbol }} {{ m.expense }}</span>
+          </div>
+
+          <div class="mh-stat-card">
+            <span class="mh-stat-label">
+              <i class="fa-solid fa-scale-balanced mh-net-pos"></i> Net Balance
+            </span>
+            <span class="mh-stat-val {% if m.net_positive %}mh-net-pos{% else %}mh-exp{% endif %}">
+              {% if m.net_positive %}+{% else %}-{% endif %}{{ currency_symbol }} {{ m.net }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Transaction List for Selected Month -->
+        <div class="mh-tx-box">
+          <div class="mh-tx-section-label">Transactions in {{ m.short_label }}</div>
           {% if m.items %}
           {% for item in m.items %}
           <div class="mh-tx-row">
             <div>
-              <div style="font-weight: 600; color: var(--text-main);">{{ item.title }}</div>
+              <div class="mh-tx-title">{{ item.title }}</div>
               <div class="mh-tx-meta">{{ item.category }} &bull; {{ item.date_str }}</div>
             </div>
-            <div class="{% if item.type == 'income' %}mh-inc{% else %}mh-exp{% endif %}" style="font-weight: 600;">
-              {% if item.type == 'income' %}+RM {{ item.amount }}{% else %}-RM {{ item.amount }}{% endif %}
+            <div class="mh-tx-amt {% if item.type == 'income' %}mh-inc{% else %}mh-exp{% endif %}">
+              {% if item.type == 'income' %}+{{ currency_symbol }} {{ item.amount }}{% else %}-{{ currency_symbol }} {{ item.amount }}{% endif %}
             </div>
           </div>
           {% endfor %}
           {% else %}
-          <p class="mh-empty-note">No record yet.</p>
+          <div class="mh-empty-state">
+            <i class="fa-regular fa-calendar-xmark"></i>
+            No income or expenses recorded in {{ m.label }}.
+          </div>
           {% endif %}
         </div>
       </div>
-      {% empty %}
-      <div class="tx-empty-state py-4">
-        <i class="fa-regular fa-folder-open"></i>
-        No record yet.
-      </div>
       {% endfor %}
+      {% else %}
+      <div class="mh-empty-state">
+        <i class="fa-regular fa-folder-open"></i>
+        No monthly records yet.
+      </div>
+      {% endif %}
     </div>
 
     <div class="lf-modal-footer-bar">
@@ -1539,20 +1850,20 @@
 {% block page_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
-  flatpickr("#recordDatePicker", {
-    altInput: true,
-    altFormat: "d M Y",
-    altInputClass: "lf-input",
-    dateFormat: "Y-m-d",
-    defaultDate: "today",
-    disableMobile: true,
-    static: true,
-    position: "above",
-    monthSelectorType: "static",
-    appendTo: document.querySelector("#addRecordModal .lf-date-wrap"),
-  });
-
   (function () {
+    const recordDatePicker = flatpickr("#recordDatePicker", {
+      altInput: true,
+      altFormat: "d/m/Y",
+      altInputClass: "lf-input",
+      dateFormat: "Y-m-d",
+      defaultDate: "today",
+      disableMobile: true,
+      static: true,
+      position: "above",
+      monthSelectorType: "static",
+      appendTo: document.querySelector("#addRecordModal .lf-date-wrap"),
+    });
+
     let activeType = "all";
     let activeCategory = "all";
 
@@ -1570,7 +1881,7 @@
         const matchType = activeType === "all" || row.dataset.type === activeType;
         const matchCat = activeCategory === "all" || row.dataset.category === activeCategory;
         const isVisible = matchType && matchCat;
-        row.style.display = isVisible ? "grid" : "none";
+        row.style.display = isVisible ? "block" : "none";
         if (isVisible) visibleCount++;
       });
       if (filterEmpty && rows.length > 0) {
@@ -1623,8 +1934,7 @@
     const catHiddenInput = document.getElementById("categoryHiddenInput");
     const selectedCatIcon = document.getElementById("selectedCatIcon");
     const selectedCatLabel = document.getElementById("selectedCatLabel");
-    const catItems = document.querySelectorAll(".cat-dropdown-item");
-    const typeSelect = document.getElementById("recordTypeSelect");
+    const catItems = document.querySelectorAll("#categoryMenu .cat-dropdown-item");
 
     function selectCategoryItem(item) {
       catItems.forEach((el) => el.classList.remove("active"));
@@ -1637,11 +1947,51 @@
 
     catTrigger?.addEventListener("click", (e) => {
       e.stopPropagation();
+      typeDropdown?.classList.remove("open");
       catDropdown.classList.toggle("open");
     });
 
     catItems.forEach((item) => {
       item.addEventListener("click", () => selectCategoryItem(item));
+    });
+
+    // Custom Transaction Type Dropdown Logic
+    const typeDropdown = document.getElementById("typeDropdown");
+    const typeTrigger = document.getElementById("typeTrigger");
+    const typeHiddenInput = document.getElementById("recordTypeInput");
+    const selectedTypeBadge = document.getElementById("selectedTypeBadge");
+    const selectedTypeIcon = document.getElementById("selectedTypeIcon");
+    const selectedTypeLabel = document.getElementById("selectedTypeLabel");
+    const typeItems = document.querySelectorAll("#typeMenu .cat-dropdown-item");
+
+    typeTrigger?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      catDropdown?.classList.remove("open");
+      typeDropdown.classList.toggle("open");
+    });
+
+    typeItems.forEach((item) => {
+      item.addEventListener("click", () => {
+        typeItems.forEach((el) => el.classList.remove("active"));
+        item.classList.add("active");
+
+        const val = item.dataset.value;
+        typeHiddenInput.value = val;
+        selectedTypeLabel.textContent = item.dataset.label;
+        selectedTypeBadge.className = `type-badge-icon ${val}`;
+        selectedTypeIcon.className =
+          val === "income" ? "fa-solid fa-arrow-trend-up" : "fa-solid fa-arrow-trend-down";
+
+        typeDropdown.classList.remove("open");
+
+        if (val === "income") {
+          const incomeItem = document.querySelector('#categoryMenu .cat-dropdown-item[data-value="Salary / Income"]');
+          if (incomeItem) selectCategoryItem(incomeItem);
+        } else if (catHiddenInput.value === "Salary / Income") {
+          const defaultItem = document.querySelector('#categoryMenu .cat-dropdown-item[data-value="Daily Uses"]');
+          if (defaultItem) selectCategoryItem(defaultItem);
+        }
+      });
     });
 
     document.addEventListener("click", (e) => {
@@ -1651,17 +2001,36 @@
       if (catDropdown && !catDropdown.contains(e.target)) {
         catDropdown.classList.remove("open");
       }
+      if (typeDropdown && !typeDropdown.contains(e.target)) {
+        typeDropdown.classList.remove("open");
+      }
     });
 
-    // Auto-select Salary / Income icon when Transaction Type switches to Income
-    typeSelect?.addEventListener("change", (e) => {
-      if (e.target.value === "income") {
-        const incomeItem = document.querySelector('.cat-dropdown-item[data-value="Salary / Income"]');
-        if (incomeItem) selectCategoryItem(incomeItem);
-      } else if (catHiddenInput.value === "Salary / Income") {
-        const defaultItem = document.querySelector('.cat-dropdown-item[data-value="Daily Uses"]');
-        if (defaultItem) selectCategoryItem(defaultItem);
-      }
+    // Monthly Income & Expense Modal Tab Switcher
+    const mhTabs = document.querySelectorAll("#mhMonthStrip .mh-tab-btn");
+    const mhPanels = document.querySelectorAll("#monthlyHistoryModal .mh-panel");
+
+    mhTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const targetIdx = tab.dataset.mhIndex;
+        mhTabs.forEach((t) => t.classList.remove("active"));
+        mhPanels.forEach((p) => p.classList.remove("active"));
+        tab.classList.add("active");
+        document
+          .querySelector(`#monthlyHistoryModal .mh-panel[data-mh-panel="${targetIdx}"]`)
+          ?.classList.add("active");
+      });
+    });
+
+    // Auto-scroll active month tab into view when opening Monthly History modal
+    document.querySelector('[onclick*="monthlyHistoryModal"]')?.addEventListener("click", () => {
+      setTimeout(() => {
+        document.querySelector("#mhMonthStrip .mh-tab-btn.active")?.scrollIntoView({
+          behavior: "smooth",
+          inline: "center",
+          block: "nearest",
+        });
+      }, 60);
     });
 
     // Custom 1.3s Glassmorphic Validation Popup
@@ -1706,20 +2075,146 @@
       });
     });
 
-    // Receipt Upload Click & Drag-and-Drop
+    // Receipt Upload -> Compress -> Scan via AJAX -> Open Pre-filled Add Record Modal
     const receiptForm = document.getElementById("receiptUploadForm");
     const dropzone = document.getElementById("receiptDropzone");
     const fileInput = document.getElementById("receiptFileInput");
     const receiptTitle = document.getElementById("receiptTitle");
     const receiptSub = document.getElementById("receiptSub");
+    const amountInput = document.querySelector('#addRecordModal input[name="amount"]');
+    const titleInput = document.querySelector('#addRecordModal input[name="title"]');
 
-    dropzone?.addEventListener("click", () => fileInput.click());
+    function resetRecordModalToAddMode() {
+      document.getElementById("recordModalHeading").textContent = "Add Record";
+      document.getElementById("recordFormAction").value = "add_record";
+      document.getElementById("recordTxIdInput").value = "";
+      document.getElementById("recordSubmitLabel").textContent = "Add Record";
+      const submitIcon = document.getElementById("recordSubmitIcon");
+      if (submitIcon) submitIcon.className = "fa-solid fa-plus";
+    }
+
+    document.getElementById("openAddRecordBtn")?.addEventListener("click", () => {
+      resetRecordModalToAddMode();
+      if (amountInput) amountInput.value = "";
+      if (titleInput) titleInput.value = "";
+      const expenseBtn = document.querySelector('#typeMenu .cat-dropdown-item[data-value="expense"]');
+      if (expenseBtn) expenseBtn.click();
+      if (recordDatePicker) recordDatePicker.setDate("today", true);
+    });
+
+    function resetReceiptDropzone() {
+      receiptTitle.textContent = "Upload Receipt";
+      receiptSub.innerHTML = "or drag and drop<br />Supports JPG, PNG, WEBP";
+      fileInput.value = "";
+    }
+
+    function compressReceiptImage(file, maxDim = 1024, quality = 0.8) {
+      return new Promise((resolve) => {
+        if (!file.type.startsWith("image/")) return resolve(file);
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) return resolve(file);
+              resolve(new File([blob], file.name.replace(/\.\w+$/, ".jpg"), { type: "image/jpeg" }));
+            },
+            "image/jpeg",
+            quality
+          );
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve(file);
+        };
+        img.src = url;
+      });
+    }
+
+    async function scanAndPrefillReceipt(file) {
+      if (!file) return;
+      receiptTitle.textContent = "Scanning receipt...";
+      receiptSub.textContent = file.name;
+
+      try {
+        const compressedFile = await compressReceiptImage(file);
+        const csrfToken = receiptForm.querySelector('input[name="csrfmiddlewaretoken"]').value;
+
+        const formData = new FormData();
+        formData.append("csrfmiddlewaretoken", csrfToken);
+        formData.append("action", "upload_receipt");
+        formData.append("receipt", compressedFile);
+
+        const res = await fetch(window.location.href, {
+          method: "POST",
+          body: formData,
+          headers: { "X-Requested-With": "XMLHttpRequest" },
+        });
+
+        if (!res.ok) {
+          throw new Error(`Server returned ${res.status}`);
+        }
+
+        const payload = await res.json();
+
+        resetRecordModalToAddMode();
+
+        // Force Transaction Type to Expense
+        const expenseTypeBtn = document.querySelector('#typeMenu .cat-dropdown-item[data-value="expense"]');
+        if (expenseTypeBtn) expenseTypeBtn.click();
+
+        if (payload.ok && payload.data) {
+          if (amountInput) amountInput.value = payload.data.amount || "";
+          if (titleInput) titleInput.value = payload.data.title || "";
+          if (payload.data.category) {
+            const matchedCat = document.querySelector(
+              `#categoryMenu .cat-dropdown-item[data-value="${payload.data.category}"]`
+            );
+            if (matchedCat) selectCategoryItem(matchedCat);
+          }
+          if (payload.data.date && recordDatePicker) {
+            recordDatePicker.setDate(payload.data.date, true);
+          }
+        }
+      } catch (err) {
+        console.error("Receipt scan error:", err);
+        showLfValidationToast("Receipt scan failed — please fill details manually.");
+      } finally {
+        resetReceiptDropzone();
+        if (typeof openLfModal === "function") {
+          openLfModal("addRecordModal");
+        } else {
+          document.getElementById("addRecordModal")?.classList.add("show");
+        }
+        if (amountInput && !amountInput.value) amountInput.focus();
+      }
+    }
+
+    dropzone?.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      fileInput.click();
+    });
 
     fileInput?.addEventListener("change", () => {
-      if (fileInput.files.length > 0) {
-        receiptTitle.textContent = fileInput.files[0].name;
-        receiptSub.textContent = "Uploading receipt...";
-        receiptForm?.submit();
+      if (fileInput.files && fileInput.files.length > 0) {
+        scanAndPrefillReceipt(fileInput.files[0]);
       }
     });
 
@@ -1735,12 +2230,65 @@
     dropzone?.addEventListener("drop", (e) => {
       e.preventDefault();
       dropzone.classList.remove("dragover");
-      if (e.dataTransfer.files.length > 0) {
-        fileInput.files = e.dataTransfer.files;
-        receiptTitle.textContent = e.dataTransfer.files[0].name;
-        receiptSub.textContent = "Uploading receipt...";
-        receiptForm?.submit();
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        scanAndPrefillReceipt(e.dataTransfer.files[0]);
       }
+    });
+
+    // Hover Slide-Left Reveal + Edit / Delete Handlers
+    rows.forEach((row) => {
+      let hoverTimer = null;
+
+      row.addEventListener("mouseenter", () => {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => {
+          rows.forEach((r) => {
+            if (r !== row) r.classList.remove("actions-revealed");
+          });
+          row.classList.add("actions-revealed");
+        }, 600);
+      });
+
+      row.addEventListener("mouseleave", () => {
+        clearTimeout(hoverTimer);
+        row.classList.remove("actions-revealed");
+      });
+
+      row.querySelector(".tx-edit-btn")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.getElementById("recordModalHeading").textContent = "Edit Record";
+        document.getElementById("recordFormAction").value = "edit_record";
+        document.getElementById("recordTxIdInput").value = row.dataset.id;
+        document.getElementById("recordSubmitLabel").textContent = "Save Changes";
+        const submitIcon = document.getElementById("recordSubmitIcon");
+        if (submitIcon) submitIcon.className = "fa-solid fa-check";
+
+        const typeBtn = document.querySelector(
+          `#typeMenu .cat-dropdown-item[data-value="${row.dataset.type}"]`
+        );
+        if (typeBtn) typeBtn.click();
+
+        if (amountInput) amountInput.value = row.dataset.amount || "";
+        if (titleInput) titleInput.value = row.dataset.title || "";
+
+        const catBtn = document.querySelector(
+          `#categoryMenu .cat-dropdown-item[data-value="${row.dataset.category}"]`
+        );
+        if (catBtn) selectCategoryItem(catBtn);
+
+        if (row.dataset.date && recordDatePicker) {
+          recordDatePicker.setDate(row.dataset.date, true);
+        }
+
+        openLfModal("addRecordModal");
+      });
+
+      row.querySelector(".tx-delete-btn")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.getElementById("deleteTxIdInput").value = row.dataset.id;
+        document.getElementById("deleteTxTitleText").textContent = row.dataset.title;
+        openLfModal("deleteRecordModal");
+      });
     });
   })();
 </script>

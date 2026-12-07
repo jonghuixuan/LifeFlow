@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <title>LifeFlow — All Subscription Icons Preview</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 32px;
+      background: #141821;
+      color: #f8fafc;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; margin-bottom: 6px; }
+    p { color: #94a3b8; font-size: 0.9rem; margin-bottom: 24px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .name { font-weight: 600; font-size: 0.95rem; }
+    .cat { font-size: 0.76rem; color: #94a3b8; margin-top: 2px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>All Configured Subscription Icons (35+ Services)</h1>
+  <p>Automatically matched when the user types the service name (case-insensitive).</p>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+const SVGS = {
+  netflix: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 2H9.2L14.8 18V2H19V22H14.8L9.2 6V22H5V2Z" fill="#E50914"/><path d="M5 2H9.2L19 22H14.8L5 2Z" fill="#B20710" fill-opacity="0.45"/></svg>`,
+  claude: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none"><g stroke="#D97757" stroke-width="2.1" stroke-linecap="round"><line x1="12" y1="2.5" x2="12" y2="21.5"/><line x1="2.5" y1="12" x2="21.5" y2="12"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/><line x1="18.7" y1="5.3" x2="5.3" y2="18.7"/><line x1="8.3" y1="3.2" x2="15.7" y2="20.8"/><line x1="20.8" y1="8.3" x2="3.2" y2="15.7"/></g><circle cx="12" cy="12" r="2.2" fill="#FFFFFF"/></svg>`,
+  chatgpt: `<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#0F172A" stroke-width="1.65" stroke-linejoin="round"><path d="M12 3.2L16.8 6V11.5L12 14.3L7.2 11.5V6L12 3.2Z"/><path d="M16.8 6L20.5 8.2V13.8L15.7 16.6L12 14.3"/><path d="M20.5 13.8L16.8 19.5L12 16.7V11.2"/><path d="M16.8 19.5L12 21.5L7.2 18.7V13.2"/><path d="M7.2 18.7L3.5 16.5V10.9L8.3 8.1L12 10.4"/><path d="M3.5 10.9L7.2 5.2L12 8V13.5"/></svg>`,
+  gemini: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="gemGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#4285F4"/><stop offset="50%" stop-color="#9B72CB"/><stop offset="100%" stop-color="#D96570"/></linearGradient></defs><path d="M12 2C12.4 7.6 16.4 11.6 22 12C16.4 12.4 12.4 16.4 12 22C11.6 16.4 7.6 12.4 2 12C7.6 11.6 11.6 7.6 12 2Z" fill="url(#gemGrad)"/></svg>`,
+  spotify: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M5.5 9.2C10.2 7.8 15.6 8.3 19.2 10.5" stroke="#0B0F17" stroke-width="2.4" stroke-linecap="round"/><path d="M6.8 13.1C10.5 12 14.8 12.4 17.8 14.2" stroke="#0B0F17" stroke-width="2.1" stroke-linecap="round"/><path d="M8.1 16.8C11 16 14.1 16.3 16.4 17.7" stroke="#0B0F17" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  youtube: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><polygon points="9.5,7.2 17.5,12 9.5,16.8" fill="#FFFFFF"/></svg>`,
+  figma: `<svg width="22" height="26" viewBox="0 0 18 27" fill="none"><path d="M4.5 27C6.98 27 9 24.98 9 22.5V18H4.5C2.02 18 0 20.02 0 22.5C0 24.98 2.02 27 4.5 27Z" fill="#0ACF83"/><path d="M0 13.5C0 11.02 2.02 9 4.5 9H9V18H4.5C2.02 18 0 15.98 0 13.5Z" fill="#A259FF"/><path d="M0 4.5C0 2.02 2.02 0 4.5 0H9V9H4.5C2.02 9 0 6.98 0 4.5Z" fill="#F24E1E"/><path d="M9 0H13.5C15.98 0 18 2.02 18 4.5C18 6.98 15.98 9 13.5 9H9V0Z" fill="#FF7262"/><path d="M18 13.5C18 15.98 15.98 18 13.5 18C11.02 18 9 15.98 9 13.5C9 11.02 11.02 9 13.5 9C15.98 9 18 11.02 18 13.5Z" fill="#1ABCFE"/></svg>`,
+  google: `<svg width="24" height="24" viewBox="0 0 24 24"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4c-.2 1.2-.9 2.3-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6C4.7 19.8 8.1 22 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1C2.4 8.8 2 10.4 2 12s.4 3.2 1.1 4.6L6.4 14z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9C17 2.9 14.7 2 12 2 8.1 2 4.7 4.2 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/></svg>`,
+  microsoft: `<svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="2" width="9" height="9" fill="#F25022"/><rect x="13" y="2" width="9" height="9" fill="#7FBA00"/><rect x="2" y="13" width="9" height="9" fill="#00A4EF"/><rect x="13" y="13" width="9" height="9" fill="#FFB900"/></svg>`,
+  notion: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" stroke="#0F172A" stroke-width="2"/><path d="M8 16.5V7.5L15.5 16.5V7.5" stroke="#0F172A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  canva: `<span style="font-family:Georgia,serif;font-style:italic;font-size:1.55rem;">C</span>`,
+  apple: `<i class="fa-brands fa-apple" style="font-size:1.5rem;"></i>`,
+  icloud: `<i class="fa-solid fa-cloud" style="font-size:1.3rem;"></i>`,
+  github: `<i class="fa-brands fa-github" style="font-size:1.5rem;"></i>`,
+  discord: `<i class="fa-brands fa-discord" style="font-size:1.35rem;"></i>`,
+  playstation: `<i class="fa-brands fa-playstation" style="font-size:1.4rem;"></i>`,
+  xbox: `<i class="fa-brands fa-xbox" style="font-size:1.4rem;"></i>`,
+  twitch: `<i class="fa-brands fa-twitch" style="font-size:1.35rem;"></i>`,
+  linkedin: `<i class="fa-brands fa-linkedin-in" style="font-size:1.35rem;"></i>`,
+  dropbox: `<i class="fa-brands fa-dropbox" style="font-size:1.35rem;"></i>`,
+  amazon: `<i class="fa-brands fa-amazon" style="font-size:1.4rem;"></i>`,
+  gym: `<i class="fa-solid fa-dumbbell" style="font-size:1.25rem;"></i>`,
+};
+
+const ITEMS = [
+  { name: "Claude Pro", cat: "AI", key: "claude", bg: "#ffffff", color: "#d97757" },
+  { name: "ChatGPT Plus", cat: "AI", key: "chatgpt", bg: "#ffffff", color: "#0f172a" },
+  { name: "Google Gemini", cat: "AI", key: "gemini", bg: "#ffffff", color: "#4285f4" },
+  { name: "GitHub Copilot", cat: "Dev / AI", key: "github", bg: "#18181b", color: "#ffffff" },
+  { name: "Cursor Pro", cat: "Dev / AI", key: "cursor", bg: "#09090b", color: "#ffffff", label: "CR" },
+  { name: "Perplexity Pro", cat: "AI", key: "perplexity", bg: "#111827", color: "#22d3ee", label: "PX" },
+  { name: "Midjourney", cat: "AI", key: "midjourney", bg: "#0f172a", color: "#f8fafc", label: "MJ" },
+  { name: "Netflix", cat: "Streaming", key: "netflix", bg: "#0b0b0d", color: "#e50914" },
+  { name: "YouTube Premium", cat: "Streaming", key: "youtube", bg: "#ff0000", color: "#ffffff" },
+  { name: "Disney+ Hotstar", cat: "Streaming", key: "disney", bg: "#0c1f6b", color: "#ffffff", label: "D+" },
+  { name: "Prime Video", cat: "Streaming", key: "prime", bg: "#00a8e1", color: "#ffffff", label: "PV" },
+  { name: "HBO Max", cat: "Streaming", key: "hbo", bg: "#090d16", color: "#ffffff", label: "MAX" },
+  { name: "Viu Premium", cat: "MY Streaming", key: "viu", bg: "#ffb800", color: "#111827", label: "viu" },
+  { name: "iQIYI VIP", cat: "MY Streaming", key: "iqiyi", bg: "#00be06", color: "#ffffff", label: "iQIYI" },
+  { name: "Astro / sooka", cat: "MY TV", key: "astro", bg: "#e11d48", color: "#ffffff", label: "astro" },
+  { name: "Unifi TV", cat: "MY TV", key: "unifi", bg: "#f97316", color: "#ffffff", label: "unifi" },
+  { name: "Crunchyroll", cat: "Anime", key: "crunchyroll", bg: "#f47521", color: "#ffffff", label: "CR" },
+  { name: "Spotify", cat: "Music", key: "spotify", bg: "#1ed760", color: "#0b0f17" },
+  { name: "Apple Music", cat: "Music", key: "apple", bg: "#fa243c", color: "#ffffff" },
+  { name: "Figma", cat: "Design", key: "figma", bg: "#ffffff", color: "#a259ff" },
+  { name: "Canva Pro", cat: "Design", key: "canva", bg: "#00c4cc", color: "#ffffff" },
+  { name: "Adobe Creative Cloud", cat: "Design", key: "adobe", bg: "#fa0f00", color: "#ffffff", label: "Ai" },
+  { name: "Notion Plus", cat: "Productivity", key: "notion", bg: "#ffffff", color: "#0f172a" },
+  { name: "Microsoft 365", cat: "Productivity", key: "microsoft", bg: "#ffffff", color: "#f25022" },
+  { name: "Google One", cat: "Cloud", key: "google", bg: "#ffffff", color: "#4285f4" },
+  { name: "iCloud+", cat: "Cloud", key: "icloud", bg: "#0ea5e9", color: "#ffffff" },
+  { name: "Dropbox", cat: "Cloud", key: "dropbox", bg: "#0061ff", color: "#ffffff" },
+  { name: "GrabUnlimited", cat: "MY Everyday", key: "grab", bg: "#00b14f", color: "#ffffff", label: "Grab" },
+  { name: "ShopeeVIP", cat: "MY Everyday", key: "shopee", bg: "#ee4d2d", color: "#ffffff", label: "S" },
+  { name: "foodpanda pro", cat: "MY Everyday", key: "foodpanda", bg: "#d70f64", color: "#ffffff", label: "fp" },
+  { name: "TNG eWallet", cat: "MY Everyday", key: "tng", bg: "#015abf", color: "#ffffff", label: "TNG" },
+  { name: "Discord Nitro", cat: "Gaming", key: "discord", bg: "#5865f2", color: "#ffffff" },
+  { name: "PlayStation Plus", cat: "Gaming", key: "playstation", bg: "#003791", color: "#ffffff" },
+  { name: "Xbox Game Pass", cat: "Gaming", key: "xbox", bg: "#107c10", color: "#ffffff" },
+  { name: "Duolingo Super", cat: "Learning", key: "duolingo", bg: "#58cc02", color: "#ffffff", label: "DUO" },
+  { name: "Anytime Fitness", cat: "Fitness", key: "gym", bg: "#7c3aed", color: "#ffffff" },
+  { name: "Custom Service", cat: "Fallback", key: "default", bg: "rgba(56,189,248,0.18)", color: "#38bdf8", label: "C" },
+];
+
+const grid = document.getElementById("grid");
+ITEMS.forEach(item => {
+  const inner = SVGS[item.key] || `<span style="font-size:${(item.label||'').length > 3 ? '0.78rem' : '1.05rem'}">${item.label}</span>`;
+  grid.innerHTML += `
+    <div class="card">
+      <div class="avatar" style="background:${item.bg};color:${item.color};">${inner}</div>
+      <div>
+        <div class="name">${item.name}</div>
+        <div class="cat">${item.cat}</div>
+      </div>
+    </div>`;
+});
+</script>
+</body>
+</html>
