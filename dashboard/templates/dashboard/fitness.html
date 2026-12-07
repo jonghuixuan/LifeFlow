@@ -880,7 +880,13 @@
 <div id="addLogModal" class="lf-modal-backdrop">
   <div class="glass-card lf-modal-box">
     <div class="lf-modal-title">Add Workout Log</div>
-    <form method="post" action="{% url 'add_fitness_log' %}">
+
+    <div id="addLogErrorBox" style="display: none; padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 0.84rem; font-weight: 500; background: rgba(248, 113, 113, 0.16); border: 1px solid rgba(248, 113, 113, 0.45); color: #fca5a5;">
+      <i class="fa-solid fa-circle-exclamation" style="margin-right: 6px;"></i>
+      <span id="addLogErrorText"></span>
+    </div>
+
+    <form method="post" action="{% url 'add_fitness_log' %}" id="addLogForm">
       {% csrf_token %}
       <div class="lf-form-group">
         <label>Activity Type</label>
@@ -1226,7 +1232,7 @@
 
     <div class="lf-modal-actions" style="margin-top: 16px;">
       <button type="button" class="glass-pill-btn" onclick="closeLfModal('historyModal')">Close</button>
-      <button type="button" class="lf-btn-primary" onclick="closeLfModal('historyModal'); openLfModal('addLogModal'); recalcAddCalories();">
+      <button type="button" class="lf-btn-primary" onclick="document.getElementById('addLogErrorBox').style.display='none'; openLfModal('addLogModal'); recalcAddCalories();">
         <i class="fa-solid fa-plus"></i>
         <span>Add Workout</span>
       </button>
@@ -1251,6 +1257,23 @@
     position: "above",
     appendTo: document.getElementById("addLogDateWrap"),
   });
+
+  const addLogForm = document.getElementById("addLogForm");
+  const addLogErrorBox = document.getElementById("addLogErrorBox");
+  const addLogErrorText = document.getElementById("addLogErrorText");
+
+  if (addLogForm) {
+    addLogForm.addEventListener("submit", (e) => {
+      const pickedDate = document.getElementById("logDatePicker").value;
+      if (pickedDate && pickedDate > "{{ today_iso }}") {
+        e.preventDefault();
+        addLogErrorText.textContent = "Log date cannot be in the future.";
+        addLogErrorBox.style.display = "block";
+      } else {
+        addLogErrorBox.style.display = "none";
+      }
+    });
+  }
 
   const editWorkoutPicker = flatpickr("#editWorkoutDatePicker", {
     altInput: true,
