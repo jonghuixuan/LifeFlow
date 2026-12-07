@@ -316,16 +316,26 @@
       <!-- Real Page Content (Revealed on Load) -->
       <div id="pageRealContent" style="display: none">
         {% if messages %}
-          <div style="margin-bottom: 18px; display: flex; flex-direction: column; gap: 8px;">
+          <div id="lfFlashContainer" style="margin-bottom: 18px; display: flex; flex-direction: column; gap: 8px;">
             {% for message in messages %}
-              <div class="glass-card" style="padding: 12px 16px; border-radius: 12px; font-size: 0.88rem; font-weight: 500;
+              <div class="glass-card lf-flash-message" style="padding: 12px 16px; border-radius: 12px; font-size: 0.88rem; font-weight: 500; display: flex; align-items: center; justify-content: space-between; gap: 12px;
                   {% if message.tags == 'error' %}
                     background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.45); color: #fca5a5;
                   {% else %}
                     background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.45); color: #6ee7b7;
                   {% endif %}">
-                <i class="fa-solid {% if message.tags == 'error' %}fa-circle-exclamation{% else %}fa-circle-check{% endif %}" style="margin-right: 8px;"></i>
-                {{ message }}
+                <div>
+                  <i class="fa-solid {% if message.tags == 'error' %}fa-circle-exclamation{% else %}fa-circle-check{% endif %}" style="margin-right: 8px;"></i>
+                  <span>{{ message }}</span>
+                </div>
+                <button
+                  type="button"
+                  onclick="dismissLfFlash(this.closest('.lf-flash-message'))"
+                  aria-label="Dismiss notification"
+                  style="background: transparent; border: none; color: inherit; opacity: 0.75; cursor: pointer; font-size: 1rem; padding: 0 4px; line-height: 1;"
+                >
+                  &times;
+                </button>
               </div>
             {% endfor %}
           </div>
@@ -337,6 +347,30 @@
 </div>
 {% endblock %} {% block extra_js %}
 <script>
+  // Dismiss & auto-hide Django flash messages after 3.5 seconds
+  function dismissLfFlash(el) {
+    if (!el || el.dataset.dismissing === "true") return;
+    el.dataset.dismissing = "true";
+    el.style.transition = "opacity 0.35s ease, transform 0.35s ease, margin 0.35s ease, padding 0.35s ease, max-height 0.35s ease";
+    el.style.opacity = "0";
+    el.style.transform = "translateY(-6px)";
+    setTimeout(() => {
+      const container = el.parentElement;
+      el.remove();
+      if (container && container.children.length === 0) {
+        container.remove();
+      }
+    }, 350);
+  }
+
+  function scheduleLfFlashAutoDismiss() {
+    document.querySelectorAll(".lf-flash-message").forEach((msg) => {
+      if (msg.dataset.scheduled === "true") return;
+      msg.dataset.scheduled = "true";
+      setTimeout(() => dismissLfFlash(msg), 3500);
+    });
+  }
+
   // Sync Push toggle state into localStorage so logged-out sessions also respect it
   (function syncPushPreference() {
     const layout = document.getElementById("appLayout");
@@ -413,36 +447,36 @@
   setInterval(checkDueHabitReminders, 10000);
 
   function checkDueSubscriptionReminders() {
-  if (!("Notification" in window) || Notification.permission !== "granted") return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
 
-  const subs = JSON.parse(localStorage.getItem("lifeflow_sub_reminders") || "[]");
-  if (!subs.length) return;
+    const subs = JSON.parse(localStorage.getItem("lifeflow_sub_reminders") || "[]");
+    if (!subs.length) return;
 
-  const now = new Date();
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const todayDate = new Date(todayStr + "T00:00:00");
-  let updated = false;
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const todayDate = new Date(todayStr + "T00:00:00");
+    let updated = false;
 
-  subs.forEach((sub) => {
-    const billDate = new Date(sub.nextDate + "T00:00:00");
-    const diffDays = Math.round((billDate - todayDate) / (1000 * 60 * 60 * 24));
+    subs.forEach((sub) => {
+      const billDate = new Date(sub.nextDate + "T00:00:00");
+      const diffDays = Math.round((billDate - todayDate) / (1000 * 60 * 60 * 24));
 
-    if (diffDays >= 0 && diffDays <= 3 && sub.lastNotifiedDate !== todayStr) {
-      const whenText = diffDays === 0 ? "today" : diffDays === 1 ? "tomorrow" : `in ${diffDays} days`;
-      new Notification(`Upcoming Payment: ${sub.name}`, {
-        body: `${sub.cost} is due ${whenText} (${sub.nextDate}).`,
-      });
-      sub.lastNotifiedDate = todayStr;
-      updated = true;
+      if (diffDays >= 0 && diffDays <= 3 && sub.lastNotifiedDate !== todayStr) {
+        const whenText = diffDays === 0 ? "today" : diffDays === 1 ? "tomorrow" : `in ${diffDays} days`;
+        new Notification(`Upcoming Payment: ${sub.name}`, {
+          body: `${sub.cost} is due ${whenText} (${sub.nextDate}).`,
+        });
+        sub.lastNotifiedDate = todayStr;
+        updated = true;
+      }
+    });
+
+    if (updated) {
+      localStorage.setItem("lifeflow_sub_reminders", JSON.stringify(subs));
     }
-  });
-
-  if (updated) {
-    localStorage.setItem("lifeflow_sub_reminders", JSON.stringify(subs));
   }
-}
 
-document.addEventListener("DOMContentLoaded", checkDueSubscriptionReminders);
+  document.addEventListener("DOMContentLoaded", checkDueSubscriptionReminders);
 
   function toggleDesktopSidebar() {
     const layout = document.getElementById("appLayout");
@@ -486,6 +520,7 @@ document.addEventListener("DOMContentLoaded", checkDueSubscriptionReminders);
     const content = document.getElementById("pageRealContent");
     if (skeleton) skeleton.style.display = "none";
     if (content) content.style.display = "block";
+    scheduleLfFlashAutoDismiss();
   }
 
   window.addEventListener("load", revealPageContent);
