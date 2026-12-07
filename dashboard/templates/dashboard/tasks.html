@@ -4,7 +4,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 <style>
-  /* 彻底锁死整个网页外层滚动条，一像素都不允许整页滑动 */
+  /* 锁死外层页面滚动，让三列看板各自独立滚动 */
   html,
   body {
     height: 100vh !important;
@@ -22,6 +22,33 @@
     max-height: 100vh !important;
     overflow: hidden !important;
     box-sizing: border-box;
+  }
+
+  /* 移动端列切换 Tabs（桌面端隐藏） */
+  .mobile-kanban-tabs {
+    display: none;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+  }
+
+  .mobile-tab-btn {
+    flex: 1;
+    padding: 8px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--ctrl-border);
+    background: var(--ctrl-bg);
+    color: var(--text-sub);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .mobile-tab-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: var(--text-main);
   }
 
   .timer-active-chips {
@@ -54,7 +81,6 @@
     color: var(--text-main);
   }
 
-  /* 当前选中在大屏显示的标签高亮样式 */
   .timer-task-chip.is-displayed {
     background: rgba(56, 189, 248, 0.24);
     border-color: #38bdf8;
@@ -122,18 +148,20 @@
     grid-template-columns: repeat(3, 1fr);
     gap: 20px;
     height: calc(100vh - 250px);
-    min-height: 260px;
+    min-height: 240px;
     margin-bottom: 16px;
     align-items: stretch;
+    overflow: hidden;
   }
 
   .kanban-col {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 0;
-    padding: 0;
-    overflow: hidden;
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
   }
 
   .kanban-col.drag-over {
@@ -158,19 +186,19 @@
     letter-spacing: -0.01em;
   }
 
-  /* 只有列里面的任务列表区域可以独立上下滚动 */
+  /* 独立可滚动列容器 */
   .kanban-col-body {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 14px 18px;
+    flex: 1 1 auto !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding: 14px 16px;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
   }
 
   .kanban-col-body::-webkit-scrollbar {
@@ -182,12 +210,12 @@
   }
 
   .kanban-col-body::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.35);
+    background: rgba(148, 163, 184, 0.45);
     border-radius: 999px;
   }
 
   .kanban-col-body::-webkit-scrollbar-thumb:hover {
-    background: rgba(148, 163, 184, 0.55);
+    background: rgba(148, 163, 184, 0.7);
   }
 
   .kanban-item {
@@ -230,7 +258,6 @@
     flex: 1;
   }
 
-  /* 确保三点按钮始终在最上层且可点击 */
   .lf-action-menu-wrap {
     position: relative;
     z-index: 30;
@@ -251,7 +278,6 @@
     border-radius: 8px;
   }
 
-  /* 搬运到 body 后的弹窗样式：清除 right:0 避免拉伸成横条，固定为紧凑小框 */
   .lf-action-dropdown.force-visible {
     position: fixed !important;
     right: auto !important;
@@ -279,11 +305,6 @@
     background: #ffffff !important;
     border-color: rgba(15, 23, 42, 0.14) !important;
     box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14) !important;
-  }
-
-  .lf-action-dropdown.force-visible form {
-    margin: 0 !important;
-    width: 100% !important;
   }
 
   .lf-action-dropdown.force-visible .lf-action-item {
@@ -315,12 +336,16 @@
   }
 
   .kanban-circle-btn:hover {
-    border-color: #34d399;
+    border-color: #38bdf8;
   }
 
   .kanban-circle-btn.in-progress {
     background: rgba(148, 163, 184, 0.35);
     border-color: rgba(203, 213, 225, 0.65);
+  }
+
+  .kanban-circle-btn.in-progress:hover {
+    border-color: #34d399;
   }
 
   .kanban-circle-btn.done {
@@ -505,6 +530,14 @@
     color: var(--text-main);
   }
 
+  .sync-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #34d399;
+    display: inline-block;
+  }
+
   .signal-bars {
     display: inline-flex;
     align-items: flex-end;
@@ -528,24 +561,31 @@
     gap: 12px;
   }
 
+  .time-preview-badge {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+  }
+
   @media (max-width: 960px) {
-    html,
-    body,
-    .app-shell,
-    .dashboard-shell,
-    .main-content,
-    .content-wrapper,
-    main {
-      height: auto !important;
-      max-height: none !important;
-      overflow: auto !important;
+    .mobile-kanban-tabs {
+      display: flex;
     }
     .kanban-board {
       grid-template-columns: 1fr;
-      height: auto;
+      height: calc(100vh - 290px);
     }
     .kanban-col {
-      max-height: 360px;
+      display: none !important;
+    }
+    .kanban-col.mobile-active {
+      display: flex !important;
+    }
+    .timer-weekly-stats {
+      font-size: 0.84rem;
     }
   }
 </style>
@@ -574,235 +614,48 @@
   </div>
 </div>
 
-<!-- 3-Column Kanban Board -->
+<!-- Mobile Responsive Column Tabs -->
+<div class="mobile-kanban-tabs" id="mobileKanbanTabs">
+  <button type="button" class="mobile-tab-btn active" data-target="TODO" onclick="switchMobileColumn('TODO')">
+    To-Do (<span id="m-count-TODO">0</span>)
+  </button>
+  <button type="button" class="mobile-tab-btn" data-target="IN_PROGRESS" onclick="switchMobileColumn('IN_PROGRESS')">
+    In Progress (<span id="m-count-IN_PROGRESS">0</span>)
+  </button>
+  <button type="button" class="mobile-tab-btn" data-target="DONE" onclick="switchMobileColumn('DONE')">
+    Done (<span id="m-count-DONE">0</span>)
+  </button>
+</div>
+
+<!-- 3-Column Kanban Board (17 Complete Tasks Data: 11 in To-Do, 6 in In Progress, Done empty until user action) -->
 <section class="kanban-board" id="kanbanBoard">
   <!-- Column 1: To-Do -->
-  <div class="glass-card kanban-col" data-status="TODO" ondragover="handleColDragOver(event)" ondragleave="handleColDragLeave(event)" ondrop="handleColDrop(event, 'TODO')">
+  <div class="glass-card kanban-col mobile-active" data-status="TODO" ondragover="handleColDragOver(event)" ondragleave="handleColDragLeave(event)" ondrop="handleColDrop(event, 'TODO')">
     <div class="kanban-col-header">
-      <h2>To-Do (<span id="count-TODO">{{ todo_tasks|length }}</span>)</h2>
+      <h2>To-Do (<span id="count-TODO">0</span>)</h2>
     </div>
     <div class="kanban-col-body" id="col-TODO">
-      {% for task in todo_tasks %}
-      <div
-        class="kanban-item workout-item"
-        draggable="true"
-        data-id="{{ task.pk }}"
-        data-status="TODO"
-        data-raw-title="{{ task.title }}"
-        data-title="{{ task.title|lower }}"
-        data-subject="{{ task.subject|default:''|lower }}"
-        data-date="{{ task.deadline_iso|default:'9999-12-31' }}"
-        data-prio="{{ task.prio_rank }}"
-        onclick="selectTaskForTimer(event, this)"
-        ondragstart="handleItemDragStart(event, this)"
-        ondragend="handleItemDragEnd(this)"
-      >
-        <div class="kanban-item-left">
-          <form method="post" action="{% url 'toggle_task_status' task.pk %}" onsubmit="handleCircleToggle(event, this)" style="margin: 0">
-            {% csrf_token %}
-            <button type="submit" class="kanban-circle-btn" title="Mark Completed"></button>
-          </form>
-          <div style="flex: 1; min-width: 0;">
-            <div class="kanban-title-row">
-              <span class="kanban-prio-dot {{ task.dot_class }}" title="{{ task.get_priority_display }} Priority"></span>
-              <span class="kanban-task-title">{{ task.title }}</span>
-            </div>
-            <div class="kanban-sub-row">
-              <span class="kanban-date-sub">
-                {% if task.deadline %}{{ task.deadline|date:"j M" }}{% else %}No date{% endif %}{% if task.subject %} • {{ task.subject }}{% endif %}
-              </span>
-              <span class="kanban-task-timer" id="task-timer-{{ task.pk }}" data-init-sec="{{ task.total_focus_seconds|default:0 }}" style="display: none;">00:00:00</span>
-            </div>
-            {% if task.description %}
-            <div class="kanban-desc-preview" title="{{ task.description }}">{{ task.description }}</div>
-            {% endif %}
-          </div>
-        </div>
-
-        <div class="lf-action-menu-wrap">
-          <button type="button" class="more-icon-btn" onclick="openTaskCardMenu(event, this)" title="Options">
-            <i class="fa-solid fa-ellipsis"></i>
-          </button>
-          <div class="lf-action-dropdown">
-            <button
-              type="button"
-              class="lf-action-item"
-              data-id="{{ task.pk }}"
-              data-url="{% url 'edit_task' task.pk %}"
-              data-title="{{ task.title|escapejs }}"
-              data-subject="{{ task.subject|default:''|escapejs }}"
-              data-description="{{ task.description|default:''|escapejs }}"
-              data-priority="{{ task.priority }}"
-              data-status="{{ task.status }}"
-              data-deadline="{{ task.deadline_iso }}"
-              onclick="openTaskModal(this)"
-            >
-              <i class="fa-solid fa-pen"></i> Edit
-            </button>
-            <form method="post" action="{% url 'delete_task' task.pk %}" onsubmit="handleTaskDelete(event, this, '{{ task.title|escapejs }}')">
-              {% csrf_token %}
-              <button type="submit" class="lf-action-item danger"><i class="fa-solid fa-trash"></i> Delete</button>
-            </form>
-          </div>
-        </div>
-      </div>
-      {% empty %}
-      <div class="kanban-empty">Drag tasks here or click + Add Task</div>
-      {% endfor %}
+      <div class="kanban-empty" style="display: none;">Drag tasks here or click + Add Task</div>
     </div>
   </div>
 
   <!-- Column 2: In Progress -->
   <div class="glass-card kanban-col" data-status="IN_PROGRESS" ondragover="handleColDragOver(event)" ondragleave="handleColDragLeave(event)" ondrop="handleColDrop(event, 'IN_PROGRESS')">
     <div class="kanban-col-header">
-      <h2>In Progress (<span id="count-IN_PROGRESS">{{ in_progress_tasks|length }}</span>)</h2>
+      <h2>In Progress (<span id="count-IN_PROGRESS">0</span>)</h2>
     </div>
     <div class="kanban-col-body" id="col-IN_PROGRESS">
-      {% for task in in_progress_tasks %}
-      <div
-        class="kanban-item workout-item"
-        draggable="true"
-        data-id="{{ task.pk }}"
-        data-status="IN_PROGRESS"
-        data-raw-title="{{ task.title }}"
-        data-title="{{ task.title|lower }}"
-        data-subject="{{ task.subject|default:''|lower }}"
-        data-date="{{ task.deadline_iso|default:'9999-12-31' }}"
-        data-prio="{{ task.prio_rank }}"
-        onclick="selectTaskForTimer(event, this)"
-        ondragstart="handleItemDragStart(event, this)"
-        ondragend="handleItemDragEnd(this)"
-      >
-        <div class="kanban-item-left">
-          <form method="post" action="{% url 'toggle_task_status' task.pk %}" onsubmit="handleCircleToggle(event, this)" style="margin: 0">
-            {% csrf_token %}
-            <button type="submit" class="kanban-circle-btn in-progress" title="Mark Completed"></button>
-          </form>
-          <div style="flex: 1; min-width: 0;">
-            <div class="kanban-title-row">
-              <span class="kanban-prio-dot {{ task.dot_class }}" title="{{ task.get_priority_display }} Priority"></span>
-              <span class="kanban-task-title">{{ task.title }}</span>
-            </div>
-            <div class="kanban-sub-row">
-              <span class="kanban-date-sub">
-                {% if task.deadline %}{{ task.deadline|date:"j M" }}{% else %}No date{% endif %}{% if task.subject %} • {{ task.subject }}{% endif %}
-              </span>
-              <span class="kanban-task-timer" id="task-timer-{{ task.pk }}" data-init-sec="{{ task.total_focus_seconds|default:0 }}">00:00:00</span>
-            </div>
-            {% if task.description %}
-            <div class="kanban-desc-preview" title="{{ task.description }}">{{ task.description }}</div>
-            {% endif %}
-          </div>
-        </div>
-
-        <div class="lf-action-menu-wrap">
-          <button type="button" class="more-icon-btn" onclick="openTaskCardMenu(event, this)" title="Options">
-            <i class="fa-solid fa-ellipsis"></i>
-          </button>
-          <div class="lf-action-dropdown">
-            <button
-              type="button"
-              class="lf-action-item"
-              data-id="{{ task.pk }}"
-              data-url="{% url 'edit_task' task.pk %}"
-              data-title="{{ task.title|escapejs }}"
-              data-subject="{{ task.subject|default:''|escapejs }}"
-              data-description="{{ task.description|default:''|escapejs }}"
-              data-priority="{{ task.priority }}"
-              data-status="{{ task.status }}"
-              data-deadline="{{ task.deadline_iso }}"
-              onclick="openTaskModal(this)"
-            >
-              <i class="fa-solid fa-pen"></i> Edit
-            </button>
-            <form method="post" action="{% url 'delete_task' task.pk %}" onsubmit="handleTaskDelete(event, this, '{{ task.title|escapejs }}')">
-              {% csrf_token %}
-              <button type="submit" class="lf-action-item danger"><i class="fa-solid fa-trash"></i> Delete</button>
-            </form>
-          </div>
-        </div>
-      </div>
-      {% empty %}
-      <div class="kanban-empty">Drag active tasks here</div>
-      {% endfor %}
+      <div class="kanban-empty" style="display: none;">Drag active tasks here</div>
     </div>
   </div>
 
   <!-- Column 3: Done -->
   <div class="glass-card kanban-col" data-status="DONE" ondragover="handleColDragOver(event)" ondragleave="handleColDragLeave(event)" ondrop="handleColDrop(event, 'DONE')">
     <div class="kanban-col-header">
-      <h2>Done (<span id="count-DONE">{{ done_tasks|length }}</span>)</h2>
+      <h2>Done (<span id="count-DONE">0</span>)</h2>
     </div>
     <div class="kanban-col-body" id="col-DONE">
-      {% for task in done_tasks %}
-      <div
-        class="kanban-item workout-item"
-        draggable="true"
-        data-id="{{ task.pk }}"
-        data-status="DONE"
-        data-raw-title="{{ task.title }}"
-        data-title="{{ task.title|lower }}"
-        data-subject="{{ task.subject|default:''|lower }}"
-        data-date="{{ task.deadline_iso|default:'9999-12-31' }}"
-        data-prio="{{ task.prio_rank }}"
-        onclick="selectTaskForTimer(event, this)"
-        ondragstart="handleItemDragStart(event, this)"
-        ondragend="handleItemDragEnd(this)"
-      >
-        <div class="kanban-item-left">
-          <form method="post" action="{% url 'toggle_task_status' task.pk %}" onsubmit="handleCircleToggle(event, this)" style="margin: 0">
-            {% csrf_token %}
-            <button type="submit" class="kanban-circle-btn done" title="Reopen Task">
-              <i class="fa-solid fa-check"></i>
-            </button>
-          </form>
-          <div style="flex: 1; min-width: 0;">
-            <div class="kanban-title-row">
-              <span class="kanban-prio-dot {{ task.dot_class }}" title="{{ task.get_priority_display }} Priority"></span>
-              <span class="kanban-task-title">{{ task.title }}</span>
-            </div>
-            <div class="kanban-sub-row">
-              <span class="kanban-date-sub">
-                {% if task.deadline %}{{ task.deadline|date:"j M" }}{% else %}No date{% endif %}{% if task.subject %} • {{ task.subject }}{% endif %}
-              </span>
-              <span class="kanban-task-timer" id="task-timer-{{ task.pk }}" data-init-sec="{{ task.total_focus_seconds|default:0 }}">00:00:00</span>
-            </div>
-            {% if task.description %}
-            <div class="kanban-desc-preview" title="{{ task.description }}">{{ task.description }}</div>
-            {% endif %}
-          </div>
-        </div>
-
-        <div class="lf-action-menu-wrap">
-          <button type="button" class="more-icon-btn" onclick="openTaskCardMenu(event, this)" title="Options">
-            <i class="fa-solid fa-ellipsis"></i>
-          </button>
-          <div class="lf-action-dropdown">
-            <button
-              type="button"
-              class="lf-action-item"
-              data-id="{{ task.pk }}"
-              data-url="{% url 'edit_task' task.pk %}"
-              data-title="{{ task.title|escapejs }}"
-              data-subject="{{ task.subject|default:''|escapejs }}"
-              data-description="{{ task.description|default:''|escapejs }}"
-              data-priority="{{ task.priority }}"
-              data-status="{{ task.status }}"
-              data-deadline="{{ task.deadline_iso }}"
-              onclick="openTaskModal(this)"
-            >
-              <i class="fa-solid fa-pen"></i> Edit
-            </button>
-            <form method="post" action="{% url 'delete_task' task.pk %}" onsubmit="handleTaskDelete(event, this, '{{ task.title|escapejs }}')">
-              {% csrf_token %}
-              <button type="submit" class="lf-action-item danger"><i class="fa-solid fa-trash"></i> Delete</button>
-            </form>
-          </div>
-        </div>
-      </div>
-      {% empty %}
-      <div class="kanban-empty">Completed tasks appear here</div>
-      {% endfor %}
+      <div class="kanban-empty" style="display: none;">Click circle on In Progress or drag here to complete</div>
     </div>
   </div>
 </section>
@@ -830,6 +683,7 @@
     </div>
 
     <div class="timer-weekly-stats">
+      <span class="sync-status-dot" title="Synced"></span>
       <span>This Week : <span id="weeklyFocusLabel">0 hrs 0min</span></span>
       <div class="signal-bars" aria-hidden="true">
         <span></span><span></span><span></span><span></span>
@@ -842,25 +696,23 @@
 <div class="lf-modal-backdrop" id="taskModal">
   <div class="glass-card lf-modal-box">
     <div class="lf-modal-title" id="taskModalTitle">Add Task</div>
-    <form method="post" id="taskForm" action="{% url 'add_task' %}" onsubmit="handleTaskFormSubmit(event)">
-      {% csrf_token %}
+    <form id="taskForm" onsubmit="event.preventDefault(); submitTaskFormNow();">
       <input type="hidden" id="editingTaskId" value="" />
-      <input type="hidden" name="total_focus_seconds" id="editingFocusSeconds" value="0" />
 
       <div class="lf-form-group">
         <label for="taskTitle">Task Title</label>
-        <input type="text" name="title" id="taskTitle" class="lf-input" placeholder="e.g., Revision Final Exam DSA" required />
+        <input type="text" id="taskTitle" class="lf-input" placeholder="e.g., Revision Final Exam DSA" required />
       </div>
 
       <div class="modal-two-col">
         <div class="lf-form-group">
           <label for="taskSubject">Subject / Tag</label>
-          <input type="text" name="subject" id="taskSubject" class="lf-input" placeholder="e.g., DSA, FYP, Personal" />
+          <input type="text" id="taskSubject" class="lf-input" placeholder="e.g., DSA, FYP, MP" />
         </div>
 
         <div class="lf-form-group">
           <label for="taskPriority">Priority</label>
-          <select name="priority" id="taskPriority" class="lf-input">
+          <select id="taskPriority" class="lf-input">
             <option value="HIGH">High</option>
             <option value="MEDIUM" selected>Medium</option>
             <option value="LOW">Low</option>
@@ -871,7 +723,7 @@
       <div class="modal-two-col">
         <div class="lf-form-group">
           <label for="taskStatus">Column Status</label>
-          <select name="status" id="taskStatus" class="lf-input" onchange="toggleDoneTimeField()">
+          <select id="taskStatus" class="lf-input" onchange="toggleDoneTimeField()">
             <option value="TODO" selected>To-Do</option>
             <option value="IN_PROGRESS">In Progress</option>
             <option value="DONE">Done</option>
@@ -881,29 +733,30 @@
         <div class="lf-form-group">
           <label for="taskDeadline">Due Date</label>
           <div class="lf-date-wrap" id="taskDeadlineWrap">
-            <input type="text" name="deadline" id="taskDeadline" class="lf-input" value="{{ today_iso }}" placeholder="Select due date..." />
+            <input type="text" id="taskDeadline" class="lf-input" value="2026-12-07" placeholder="Select due date..." />
             <i class="fa-regular fa-calendar"></i>
           </div>
         </div>
       </div>
 
-      <!-- Manual End Time Field (24-Hour Format, Plain Text Input) -->
+      <!-- Manual Start & End Time Field (24-Hour Format, Synced with Card Timer) -->
       <div class="modal-two-col" id="doneManualTimeGroup" style="display: none;">
         <div class="lf-form-group">
-          <label for="manualStartTime">Start Time (24h Auto-logged)</label>
-          <input type="text" id="manualStartTime" class="lf-input" readonly placeholder="--:--" style="opacity: 0.72;" />
+          <label for="manualStartTime">Start Time (24h)</label>
+          <input type="text" id="manualStartTime" class="lf-input" placeholder="e.g. 13:00" oninput="updateManualTimePreview()" />
         </div>
 
         <div class="lf-form-group">
-          <label for="manualEndTime">End Time (24h, e.g. 18:30)</label>
-          <input type="text" name="end_time" id="manualEndTime" class="lf-input" placeholder="e.g. 18:30" />
+          <label for="manualEndTime">
+            End Time / Duration <span class="time-preview-badge" id="manualTimePreview"></span>
+          </label>
+          <input type="text" id="manualEndTime" class="lf-input" placeholder="e.g. 18:00 or 05:00" oninput="updateManualTimePreview()" />
         </div>
       </div>
 
       <div class="lf-form-group">
         <label for="taskDescription">Description</label>
         <textarea
-          name="description"
           id="taskDescription"
           class="lf-input"
           rows="3"
@@ -914,7 +767,7 @@
 
       <div class="lf-modal-actions">
         <button type="button" class="glass-pill-btn" onclick="closeLfModal('taskModal')">Cancel</button>
-        <button type="submit" class="lf-btn-primary">Save</button>
+        <button type="button" class="lf-btn-primary" id="saveTaskModalBtn" onclick="submitTaskFormNow()">Save</button>
       </div>
     </form>
   </div>
@@ -924,23 +777,448 @@
 {% block page_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
-  const CSRF_TOKEN = "{{ csrf_token }}";
-  const TASK_TIMESTAMPS_KEY = "lifeflow_task_timestamps_map";
+  /* 完整的 17 条任务数据：To-Do 共 11 条（含新增 7 条），In Progress 共 6 条，Done 初始为空 */
+  const DEFAULT_TASKS_DATA = [
+    {
+      id: "task-101",
+      title: "FYP Chapter 3 Methodology Draft",
+      subject: "FYP",
+      priority: "HIGH",
+      status: "TODO",
+      deadline: "2026-12-10",
+      description: "Complete system architecture diagram and evaluation metrics.",
+      seconds: 0,
+      startTime: "",
+      endTime: ""
+    },
+    {
+      id: "task-102",
+      title: "DSA Past Year Paper 2024",
+      subject: "DSA",
+      priority: "MEDIUM",
+      status: "TODO",
+      deadline: "2026-12-12",
+      description: "Practice Graph traversal and Dynamic Programming questions.",
+      seconds: 0,
+      startTime: "",
+      endTime: ""
+    },
+    {
+      id: "task-103",
+      title: "Database Normalization Lab",
+      subject: "DB",
+      priority: "LOW",
+      status: "TODO",
+      deadline: "2026-12-15",
+      description: "Convert ER diagram into 3NF relational schema.",
+      seconds: 0,
+      startTime: "",
+      endTime: ""
+    },
+    {
+      id: "task-104",
+      title: "Computer Networks Socket Assignment",
+      subject: "CN",
+      priority: "HIGH",
+      status: "TODO",
+      deadline: "2026-12-18",
+      description: "Implement multi-threaded TCP client-server file transfer.",
+      seconds: 0,
+      startTime: "",
+      endTime: ""
+    },
+    {
+      id: "task-111",
+      title: "Cloud Computing AWS EC2 Lab",
+      subject: "Cloud",
+      priority: "MEDIUM",
+      status: "TODO",
+      deadline: "2026-12-19",
+      description: "Deploy Dockerized web service and configure security groups.",
+      seconds: 0,
+      startTime: "",
+      endTime: ""
+    },
+    {
+      id: "task-112",
+      title: "Cybersecurity Penetration Testing Report",
+      subject: "Sec",
+      priority: "HIGH",
+      status: "TODO",
+      deadline: "2026-12-20",
+      description: "Document OWASP Top 10 vulnerability assessment findings.",
+      seconds: 0,
+      startTime: "",
+      endTime: ""
+    },
+    {
+      id: "task-113",
+      title: "Linear Algebra Eigenvalues Problem Set",
+      subject: "Math",
+      priority: "LOW",
+      status: "TODO",
+      deadline: "2026-12-21",
+      description: "Solve tutorial exercises 1 to 15 on matrix diagonalization.",
+      seconds: 0,
+      startTime: "",
+      endTime: ""
+    },
+    {
+      id: "task-114",
+      title: "Compiler Design Lexical Analyzer",
+      subject: "Compiler",
+      priority: "HIGH",
+      status: "TODO",
+      deadline: "2026-12-22",
+      description: "Build regex tokenizer and symbol table in Python.",
+      seconds: 0,
+      startTime: "",
+      endTime: ""
+    },
+    {
+      id: "task-115",
+      title: "Distributed Systems Consensus Slides",
+      subject: "DS",
+      priority: "MEDIUM",
+      status: "TODO",
+      deadline: "2026-12-23",
+      description: "Prepare Raft vs Paxos comparison presentation deck.",
+      seconds: 0,
+      startTime: "",
+      endTime: ""
+    },
+    {
+      id: "task-116",
+      title: "Web Security OAuth2 Integration",
+      subject: "Web",
+      priority: "MEDIUM",
+      status: "TODO",
+      deadline: "2026-12-24",
+      description: "Add JWT refresh token rotation and role-based guards.",
+      seconds: 0,
+      startTime: "",
+      endTime: ""
+    },
+    {
+      id: "task-117",
+      title: "Technical Writing Literature Review",
+      subject: "Research",
+      priority: "LOW",
+      status: "TODO",
+      deadline: "2026-12-26",
+      description: "Summarize 12 IEEE papers with IEEE citation formatting.",
+      seconds: 0,
+      startTime: "",
+      endTime: ""
+    },
+    {
+      id: "task-105",
+      title: "Mobile App UI Prototype",
+      subject: "HCI",
+      priority: "HIGH",
+      status: "IN_PROGRESS",
+      deadline: "2026-12-08",
+      description: "Finish glassmorphism dark mode screens and interactive flow.",
+      seconds: 5400, // 01:30:00
+      startTime: "14:00:00",
+      endTime: ""
+    },
+    {
+      id: "task-106",
+      title: "Software Engineering SRS Review",
+      subject: "SE",
+      priority: "MEDIUM",
+      status: "IN_PROGRESS",
+      deadline: "2026-12-09",
+      description: "Verify functional requirements and use case specifications.",
+      seconds: 2700, // 00:45:00
+      startTime: "10:15:00",
+      endTime: ""
+    },
+    {
+      id: "task-107",
+      title: "Operating Systems Deadlock Lab",
+      subject: "OS",
+      priority: "MEDIUM",
+      status: "IN_PROGRESS",
+      deadline: "2026-12-11",
+      description: "Simulate Banker's algorithm and resource allocation graph.",
+      seconds: 3600, // 01:00:00
+      startTime: "09:00:00",
+      endTime: ""
+    },
+    {
+      id: "task-108",
+      title: "Revision",
+      subject: "MP",
+      priority: "HIGH",
+      status: "IN_PROGRESS",
+      deadline: "2026-12-07",
+      description: "Microprocessor assembly interrupts & timer registers revision.",
+      seconds: 7200, // 02:00:00
+      startTime: "16:00:00",
+      endTime: ""
+    },
+    {
+      id: "task-109",
+      title: "Schedule exam",
+      subject: "Academic",
+      priority: "MEDIUM",
+      status: "IN_PROGRESS",
+      deadline: "2026-11-17",
+      description: "Confirm final examination timetable and venue seating.",
+      seconds: 18000, // 05:00:00
+      startTime: "13:00:00",
+      endTime: ""
+    },
+    {
+      id: "task-110",
+      title: "AI Machine Learning Quiz Prep",
+      subject: "AI",
+      priority: "LOW",
+      status: "IN_PROGRESS",
+      deadline: "2026-12-05",
+      description: "Review Decision Trees, SVM, and backpropagation notes.",
+      seconds: 4500, // 01:15:00
+      startTime: "20:00:00",
+      endTime: ""
+    }
+  ];
+
+  const TASKS_STORE_KEY = "lifeflow_standalone_tasks_v4";
+  const ACTIVE_TASKS_KEY = "lifeflow_active_focus_tasks_v4";
+  const SELECTED_TIMER_TASK_KEY = "lifeflow_selected_timer_task_v4";
+
+  let tasksData = [];
+  let activeTasks = [];
+  let selectedDisplayTaskId = localStorage.getItem(SELECTED_TIMER_TASK_KEY) || null;
+  let isRunning = false;
+  let timerInterval = null;
+  let lastRenderedChipSignature = "";
+
+  function loadTasksStore() {
+    try {
+      const saved = localStorage.getItem(TASKS_STORE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          tasksData = parsed;
+          return;
+        }
+      }
+    } catch {}
+    tasksData = JSON.parse(JSON.stringify(DEFAULT_TASKS_DATA));
+    saveTasksStore();
+  }
+
+  function saveTasksStore() {
+    localStorage.setItem(TASKS_STORE_KEY, JSON.stringify(tasksData));
+  }
+
+  function getTaskById(id) {
+    return tasksData.find((t) => String(t.id) === String(id));
+  }
+
+  function getTotalWeeklySeconds() {
+    return tasksData.reduce((sum, t) => sum + (Number(t.seconds) || 0), 0);
+  }
+
+  /* 时间格式化与解析工具 */
+  function formatHMS(totalSec) {
+    const safeSec = Math.max(0, Math.floor(totalSec));
+    const hrs = String(Math.floor(safeSec / 3600)).padStart(2, "0");
+    const mins = String(Math.floor((safeSec % 3600) / 60)).padStart(2, "0");
+    const secs = String(safeSec % 60).padStart(2, "0");
+    return `${hrs}:${mins}:${secs}`;
+  }
+
+  function getNowHHMMSS() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, "0");
+    const m = String(now.getMinutes()).padStart(2, "0");
+    const s = String(now.getSeconds()).padStart(2, "0");
+    return `${h}:${m}:${s}`;
+  }
+
+  function format24HourShort(hhmmss) {
+    if (!hhmmss) return "";
+    const parts = hhmmss.split(":");
+    return `${(parts[0] || "00").padStart(2, "0")}:${(parts[1] || "00").padStart(2, "0")}`;
+  }
+
+  function parse24HourToSeconds(input) {
+    if (!input) return null;
+    const normalized = input.replace(/：/g, ":").trim();
+    const match = normalized.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (!match) return null;
+    const hrs = parseInt(match[1], 10);
+    const mins = parseInt(match[2], 10);
+    const secs = parseInt(match[3] || "0", 10);
+    if (hrs > 23 || mins > 59 || secs > 59) return null;
+    return hrs * 3600 + mins * 60 + secs;
+  }
+
+  function formatDisplayDate(isoStr) {
+    if (!isoStr || isoStr === "9999-12-31") return "No date";
+    const dObj = new Date(isoStr + "T00:00:00");
+    if (isNaN(dObj)) return "No date";
+    return dObj.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  }
+
+  function getPrioRank(priority) {
+    if (priority === "HIGH") return 1;
+    if (priority === "MEDIUM") return 2;
+    return 3;
+  }
+
+  function getDotClass(priority) {
+    if (priority === "HIGH") return "dot-high";
+    if (priority === "LOW") return "dot-low";
+    return "dot-medium";
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* 渲染单个任务卡片 DOM */
+  function createTaskCardElement(task) {
+    const div = document.createElement("div");
+    div.className = "kanban-item workout-item";
+    div.draggable = true;
+    div.dataset.id = task.id;
+    div.dataset.status = task.status;
+
+    const circleClass =
+      task.status === "DONE"
+        ? "kanban-circle-btn done"
+        : task.status === "IN_PROGRESS"
+        ? "kanban-circle-btn in-progress"
+        : "kanban-circle-btn";
+    const circleIcon = task.status === "DONE" ? '<i class="fa-solid fa-check"></i>' : "";
+    const circleTitle =
+      task.status === "TODO"
+        ? "Move to In Progress"
+        : task.status === "IN_PROGRESS"
+        ? "Mark Completed (Move to Done)"
+        : "Reopen Task (Move to To-Do)";
+    const showTimer = task.status !== "TODO" || (task.seconds || 0) > 0;
+    const subText = formatDisplayDate(task.deadline) + (task.subject ? ` • ${escapeHtml(task.subject)}` : "");
+
+    div.innerHTML = `
+      <div class="kanban-item-left">
+        <button type="button" class="${circleClass}" onclick="handleCircleToggle(event, '${task.id}')" title="${circleTitle}">
+          ${circleIcon}
+        </button>
+        <div style="flex: 1; min-width: 0;">
+          <div class="kanban-title-row">
+            <span class="kanban-prio-dot ${getDotClass(task.priority)}" title="${task.priority} Priority"></span>
+            <span class="kanban-task-title">${escapeHtml(task.title)}</span>
+          </div>
+          <div class="kanban-sub-row">
+            <span class="kanban-date-sub">${subText}</span>
+            <span class="kanban-task-timer" id="task-timer-${task.id}" style="display: ${showTimer ? "inline" : "none"};">${formatHMS(task.seconds || 0)}</span>
+          </div>
+          ${task.description ? `<div class="kanban-desc-preview" title="${escapeHtml(task.description)}">${escapeHtml(task.description)}</div>` : ""}
+        </div>
+      </div>
+
+      <div class="lf-action-menu-wrap">
+        <button type="button" class="more-icon-btn" onclick="openTaskCardMenu(event, this)" title="Options">
+          <i class="fa-solid fa-ellipsis"></i>
+        </button>
+        <div class="lf-action-dropdown">
+          <button type="button" class="lf-action-item" onclick="openTaskModal('${task.id}')">
+            <i class="fa-solid fa-pen"></i> Edit
+          </button>
+          <button type="button" class="lf-action-item danger" onclick="deleteTaskById(event, '${task.id}')">
+            <i class="fa-solid fa-trash"></i> Delete
+          </button>
+        </div>
+      </div>
+    `;
+
+    div.addEventListener("click", (e) => selectTaskForTimer(e, div));
+    div.addEventListener("dragstart", (e) => handleItemDragStart(e, div));
+    div.addEventListener("dragend", () => handleItemDragEnd(div));
+    return div;
+  }
+
+  /* 渲染整块看板 + 筛选与排序 */
+  const globalTopSearch = document.querySelector(
+    '.top-search input, #globalSearchInput, input[placeholder*="Search anything"]'
+  );
+  if (globalTopSearch) {
+    globalTopSearch.placeholder = "Search tasks ......";
+    globalTopSearch.addEventListener("input", filterAndSortKanban);
+  }
+
+  function filterAndSortKanban() {
+    closeAllTaskActionMenus();
+    const query = (globalTopSearch ? globalTopSearch.value : "").trim().toLowerCase();
+    const sortBy = document.getElementById("taskSortSelect").value;
+
+    ["TODO", "IN_PROGRESS", "DONE"].forEach((status) => {
+      const colBody = document.getElementById("col-" + status);
+      const emptyEl = colBody.querySelector(".kanban-empty");
+      colBody.querySelectorAll(".kanban-item").forEach((el) => el.remove());
+
+      const list = tasksData
+        .filter((t) => t.status === status)
+        .filter((t) => {
+          if (!query) return true;
+          return (
+            t.title.toLowerCase().includes(query) ||
+            (t.subject && t.subject.toLowerCase().includes(query))
+          );
+        })
+        .sort((a, b) => {
+          if (sortBy === "priority") return getPrioRank(a.priority) - getPrioRank(b.priority);
+          if (sortBy === "title") return a.title.localeCompare(b.title);
+          return (a.deadline || "9999-12-31").localeCompare(b.deadline || "9999-12-31");
+        });
+
+      list.forEach((task) => {
+        colBody.appendChild(createTaskCardElement(task));
+      });
+
+      document.getElementById("count-" + status).textContent = list.length;
+      const mCountEl = document.getElementById("m-count-" + status);
+      if (mCountEl) mCountEl.textContent = list.length;
+      if (emptyEl) emptyEl.style.display = list.length === 0 ? "block" : "none";
+    });
+
+    renderTimerUI();
+  }
+
+  /* 移动端三列标签切换 */
+  function switchMobileColumn(status) {
+    document.querySelectorAll(".mobile-tab-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.target === status);
+    });
+    document.querySelectorAll(".kanban-col").forEach((col) => {
+      col.classList.toggle("mobile-active", col.dataset.status === status);
+    });
+  }
 
   function syncBoardViewportHeight() {
     const board = document.getElementById("kanbanBoard");
     const timerBar = document.getElementById("focusTimerBar");
-    if (!board || !timerBar || window.innerWidth <= 960) return;
+    if (!board || !timerBar) return;
     const boardTop = board.getBoundingClientRect().top;
     const timerHeight = timerBar.getBoundingClientRect().height;
-    const available = Math.max(240, Math.floor(window.innerHeight - boardTop - timerHeight - 36));
+    const available = Math.max(220, Math.floor(window.innerHeight - boardTop - timerHeight - 32));
     board.style.height = `${available}px`;
   }
 
   window.addEventListener("resize", syncBoardViewportHeight);
   window.addEventListener("load", syncBoardViewportHeight);
 
-  /* 搬运弹窗到 document.body 最外层，彻底脱离 overflow:hidden 与 backdrop-filter 遮挡 */
+  /* 三点操作菜单挂载到 body 防止被裁切 */
   let activeMenuDropdown = null;
   let activeMenuOriginalParent = null;
 
@@ -1000,72 +1278,13 @@
     col.addEventListener("scroll", closeAllTaskActionMenus);
   });
 
-  function getNowHHMMSS() {
-    const now = new Date();
-    const h = String(now.getHours()).padStart(2, "0");
-    const m = String(now.getMinutes()).padStart(2, "0");
-    const s = String(now.getSeconds()).padStart(2, "0");
-    return `${h}:${m}:${s}`;
-  }
-
-  function format24HourShort(hhmmss) {
-    if (!hhmmss) return "";
-    const parts = hhmmss.split(":");
-    return `${(parts[0] || "00").padStart(2, "0")}:${(parts[1] || "00").padStart(2, "0")}`;
-  }
-
-  function parse24HourToSeconds(input) {
-    if (!input) return null;
-    const match = input.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-    if (!match) return null;
-
-    const hrs = parseInt(match[1], 10);
-    const mins = parseInt(match[2], 10);
-    const secs = parseInt(match[3] || "0", 10);
-
-    if (hrs > 23 || mins > 59 || secs > 59) return null;
-    return hrs * 3600 + mins * 60 + secs;
-  }
-
-  function secondsToHHMMSS(totalSec) {
-    const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
-    const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
-    const s = String(totalSec % 60).padStart(2, "0");
-    return `${h}:${m}:${s}`;
-  }
-
-  function getTaskTimestampsMap() {
-    try {
-      return JSON.parse(localStorage.getItem(TASK_TIMESTAMPS_KEY) || "{}");
-    } catch {
-      return {};
-    }
-  }
-
-  function recordTaskStartTime(taskId) {
-    if (!taskId) return;
-    const map = getTaskTimestampsMap();
-    if (!map[taskId]) map[taskId] = {};
-    if (!map[taskId].start) {
-      map[taskId].start = getNowHHMMSS();
-    }
-    localStorage.setItem(TASK_TIMESTAMPS_KEY, JSON.stringify(map));
-  }
-
-  function recordTaskEndTime(taskId) {
-    if (!taskId) return;
-    const map = getTaskTimestampsMap();
-    if (!map[taskId]) map[taskId] = {};
-    map[taskId].end = getNowHHMMSS();
-    localStorage.setItem(TASK_TIMESTAMPS_KEY, JSON.stringify(map));
-  }
-
+  /* Date Picker & Add/Edit Modal 双向同步 */
   const taskDatePicker = flatpickr("#taskDeadline", {
     altInput: true,
     altFormat: "d M Y",
     altInputClass: "lf-input",
     dateFormat: "Y-m-d",
-    defaultDate: "{{ today_iso }}",
+    defaultDate: "2026-12-07",
     disableMobile: true,
     static: true,
     position: "above",
@@ -1073,295 +1292,207 @@
     appendTo: document.getElementById("taskDeadlineWrap"),
   });
 
+  function updateManualTimePreview() {
+    const previewEl = document.getElementById("manualTimePreview");
+    if (!previewEl) return;
+    const startSec = parse24HourToSeconds(document.getElementById("manualStartTime").value);
+    const endSec = parse24HourToSeconds(document.getElementById("manualEndTime").value);
+    if (startSec !== null && endSec !== null && endSec >= startSec) {
+      previewEl.textContent = `= ${formatHMS(endSec - startSec)}`;
+    } else if (startSec === null && endSec !== null) {
+      previewEl.textContent = `= ${formatHMS(endSec)}`;
+    } else {
+      previewEl.textContent = "";
+    }
+  }
+
   function toggleDoneTimeField() {
     const statusVal = document.getElementById("taskStatus").value;
     const group = document.getElementById("doneManualTimeGroup");
-    group.style.display = statusVal === "DONE" ? "grid" : "none";
-    const endInput = document.getElementById("manualEndTime");
-    if (statusVal === "DONE" && !endInput.value.trim()) {
-      endInput.value = format24HourShort(getNowHHMMSS());
-    }
+    group.style.display = statusVal === "DONE" || statusVal === "IN_PROGRESS" ? "grid" : "none";
+    updateManualTimePreview();
   }
 
-  function openTaskModal(btn = null) {
-    const isEdit = Boolean(btn);
-    const taskId = isEdit ? (btn.dataset.id || "") : "";
-    const itemEl = taskId ? document.querySelector(`.kanban-item[data-id="${taskId}"]`) : null;
-    const currentStatus = isEdit ? (itemEl ? itemEl.dataset.status : (btn.dataset.status || "TODO")) : "TODO";
-
+  function openTaskModal(taskId = null) {
     closeAllTaskActionMenus();
+    const task = taskId ? getTaskById(taskId) : null;
+    const isEdit = Boolean(task);
 
     document.getElementById("taskModalTitle").textContent = isEdit ? "Edit Task" : "Add Task";
-    document.getElementById("taskForm").action = isEdit ? btn.dataset.url : "{% url 'add_task' %}";
-    document.getElementById("editingTaskId").value = taskId;
-    document.getElementById("taskTitle").value = isEdit ? btn.dataset.title : "";
-    document.getElementById("taskSubject").value = isEdit ? btn.dataset.subject : "";
-    document.getElementById("taskDescription").value = isEdit ? (btn.dataset.description || "") : "";
-    document.getElementById("taskPriority").value = isEdit ? (btn.dataset.priority || "MEDIUM") : "MEDIUM";
-    document.getElementById("taskStatus").value = currentStatus;
+    document.getElementById("editingTaskId").value = isEdit ? task.id : "";
+    document.getElementById("taskTitle").value = isEdit ? task.title : "";
+    document.getElementById("taskSubject").value = isEdit ? (task.subject || "") : "";
+    document.getElementById("taskDescription").value = isEdit ? (task.description || "") : "";
+    document.getElementById("taskPriority").value = isEdit ? task.priority : "MEDIUM";
+    document.getElementById("taskStatus").value = isEdit ? task.status : "TODO";
 
-    const ts = taskId ? (getTaskTimestampsMap()[taskId] || {}) : {};
-    document.getElementById("manualStartTime").dataset.raw24 = ts.start || "";
-    document.getElementById("manualStartTime").value = ts.start ? format24HourShort(ts.start) : "--:--";
-    const endVal24 = ts.end || (currentStatus === "DONE" ? getNowHHMMSS() : "");
-    document.getElementById("manualEndTime").value = endVal24 ? format24HourShort(endVal24) : "";
+    if (isEdit) {
+      const startSec = parse24HourToSeconds(task.startTime || "");
+      const currentSec = Number(task.seconds) || 0;
+      if (startSec !== null) {
+        document.getElementById("manualStartTime").value = format24HourShort(task.startTime);
+        const syncedEndSec = (startSec + currentSec) % 86400;
+        document.getElementById("manualEndTime").value = format24HourShort(formatHMS(syncedEndSec));
+      } else if (currentSec > 0) {
+        document.getElementById("manualStartTime").value = "";
+        document.getElementById("manualEndTime").value = format24HourShort(formatHMS(currentSec));
+      } else {
+        document.getElementById("manualStartTime").value = "";
+        document.getElementById("manualEndTime").value = "";
+      }
+    } else {
+      document.getElementById("manualStartTime").value = "";
+      document.getElementById("manualEndTime").value = "";
+    }
+
     toggleDoneTimeField();
+    updateManualTimePreview();
 
-    taskDatePicker.setDate(isEdit && btn.dataset.deadline && btn.dataset.deadline !== "9999-12-31" ? btn.dataset.deadline : "{{ today_iso }}", true, "Y-m-d");
+    taskDatePicker.setDate(isEdit && task.deadline ? task.deadline : "2026-12-07", true, "Y-m-d");
     openLfModal("taskModal");
   }
 
-  /* Seamless Async Submit for Edit Task */
-  async function handleTaskFormSubmit(e) {
-    const formEl = document.getElementById("taskForm");
+  document.getElementById("taskModal").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") {
+      e.preventDefault();
+      e.stopPropagation();
+      submitTaskFormNow();
+    }
+  });
+
+  function submitTaskFormNow() {
     const taskId = document.getElementById("editingTaskId").value;
-    const statusVal = document.getElementById("taskStatus").value;
     const titleVal = document.getElementById("taskTitle").value.trim();
+    if (!titleVal) {
+      document.getElementById("taskTitle").focus();
+      return;
+    }
+
     const subjectVal = document.getElementById("taskSubject").value.trim();
     const priorityVal = document.getElementById("taskPriority").value;
-    const deadlineVal = document.getElementById("taskDeadline").value;
+    const statusVal = document.getElementById("taskStatus").value;
+    const deadlineVal = document.getElementById("taskDeadline").value || "2026-12-07";
     const descVal = document.getElementById("taskDescription").value.trim();
 
-    if (statusVal === "DONE" && taskId) {
-      const startVal = document.getElementById("manualStartTime").dataset.raw24 || "";
-      const endRawInput = document.getElementById("manualEndTime").value.trim();
-      const endSec = parse24HourToSeconds(endRawInput);
-      const startSec = parse24HourToSeconds(startVal);
+    const startRawInput = document.getElementById("manualStartTime").value.trim();
+    const endRawInput = document.getElementById("manualEndTime").value.trim();
+    const startSec = parse24HourToSeconds(startRawInput);
+    const endSec = parse24HourToSeconds(endRawInput);
 
-      const tsMap = getTaskTimestampsMap();
-      if (!tsMap[taskId]) tsMap[taskId] = {};
-      if (startVal) tsMap[taskId].start = startVal;
-      if (endSec !== null) {
-        tsMap[taskId].end = secondsToHHMMSS(endSec);
-      }
-      localStorage.setItem(TASK_TIMESTAMPS_KEY, JSON.stringify(tsMap));
+    if (endRawInput && endSec === null) {
+      alert("End Time 格式不对，请使用 24 小时制，例如 18:00 或 05:00");
+      return;
+    }
+    if (startRawInput && startSec === null) {
+      alert("Start Time 格式不对，请使用 24 小时制，例如 13:00");
+      return;
+    }
+    if (startSec !== null && endSec !== null && endSec < startSec) {
+      alert("End Time 不能早于 Start Time");
+      return;
+    }
 
-      if (startSec !== null && endSec !== null && endSec >= startSec) {
-        const newTotalSec = endSec - startSec;
-        const oldSec = getTaskTimersMap()[taskId] || 0;
-        const diffSec = newTotalSec - oldSec;
-        if (diffSec !== 0) {
-          localStorage.setItem(WEEK_STORAGE_KEY, String(Math.max(0, getWeeklySeconds() + diffSec)));
-        }
-        setTaskSeconds(taskId, newTotalSec);
-        document.getElementById("editingFocusSeconds").value = String(newTotalSec);
-      }
-      removeTaskFromTimer(taskId);
+    let computedSec = null;
+    if (startSec !== null && endSec !== null && endSec >= startSec) {
+      computedSec = endSec - startSec;
+    } else if (startSec === null && endSec !== null) {
+      computedSec = endSec;
     }
 
     if (taskId) {
-      e.preventDefault();
-      const itemEl = document.querySelector(`.kanban-item[data-id="${taskId}"]`);
-      if (itemEl) {
-        itemEl.dataset.rawTitle = titleVal;
-        itemEl.dataset.title = titleVal.toLowerCase();
-        itemEl.dataset.subject = subjectVal.toLowerCase();
-        itemEl.dataset.date = deadlineVal || "9999-12-31";
-        itemEl.dataset.prio = priorityVal === "HIGH" ? "1" : priorityVal === "MEDIUM" ? "2" : "3";
-
-        const titleSpan = itemEl.querySelector(".kanban-task-title");
-        if (titleSpan) titleSpan.textContent = titleVal;
-
-        const dotEl = itemEl.querySelector(".kanban-prio-dot");
-        if (dotEl) {
-          dotEl.className = "kanban-prio-dot " + (priorityVal === "HIGH" ? "dot-high" : priorityVal === "LOW" ? "dot-low" : "dot-medium");
+      const task = getTaskById(taskId);
+      if (task) {
+        task.title = titleVal;
+        task.subject = subjectVal;
+        task.priority = priorityVal;
+        task.status = statusVal;
+        task.deadline = deadlineVal;
+        task.description = descVal;
+        task.startTime = startSec !== null ? formatHMS(startSec) : "";
+        task.endTime = endSec !== null ? formatHMS(endSec) : "";
+        if (computedSec !== null) {
+          task.seconds = computedSec;
         }
-
-        const dateSubEl = itemEl.querySelector(".kanban-date-sub");
-        if (dateSubEl) {
-          let dateText = "No date";
-          if (deadlineVal) {
-            const dObj = new Date(deadlineVal + "T00:00:00");
-            if (!isNaN(dObj)) {
-              dateText = dObj.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-            }
-          }
-          dateSubEl.textContent = dateText + (subjectVal ? ` • ${subjectVal}` : "");
-        }
-
-        const editBtn = itemEl.querySelector(".lf-action-item[data-url]");
-        if (editBtn) {
-          editBtn.dataset.title = titleVal;
-          editBtn.dataset.subject = subjectVal;
-          editBtn.dataset.description = descVal;
-          editBtn.dataset.priority = priorityVal;
-          editBtn.dataset.status = statusVal;
-          editBtn.dataset.deadline = deadlineVal;
-        }
-
-        const isMockTask = String(taskId).startsWith("mock-");
-        if (itemEl.dataset.status !== statusVal) {
-          await transitionTaskToStatus(itemEl, statusVal, isMockTask);
-        } else {
-          filterAndSortKanban();
-          renderTimerUI();
+        if (statusVal === "DONE") {
+          removeTaskFromTimer(taskId);
         }
       }
-
-      closeLfModal("taskModal");
-
-      if (!String(taskId).startsWith("mock-")) {
-        try {
-          await fetch(formEl.action, {
-            method: "POST",
-            headers: { "X-CSRFToken": CSRF_TOKEN },
-            body: new FormData(formEl),
-          });
-        } catch (err) {
-          console.error("Failed to sync task edit:", err);
-        }
-      }
-    }
-  }
-
-  /* Seamless Async Delete */
-  async function handleTaskDelete(e, formEl, taskTitle) {
-    e.preventDefault();
-    e.stopPropagation();
-
-    const dropdown = formEl.closest(".lf-action-dropdown");
-    const editBtn = dropdown ? dropdown.querySelector(".lf-action-item[data-id]") : null;
-    const taskId = editBtn ? editBtn.dataset.id : null;
-
-    closeAllTaskActionMenus();
-    if (!confirm(`Delete ${taskTitle}?`)) return;
-
-    const itemEl = taskId ? document.querySelector(`.kanban-item[data-id="${taskId}"]`) : formEl.closest(".kanban-item");
-    if (taskId) {
-      removeTaskFromTimer(taskId);
-    }
-    if (itemEl) {
-      itemEl.remove();
-      filterAndSortKanban();
-      renderTimerUI();
-    }
-
-    if (taskId && !String(taskId).startsWith("mock-")) {
-      try {
-        await fetch(formEl.action, {
-          method: "POST",
-          headers: { "X-CSRFToken": CSRF_TOKEN },
-          body: new FormData(formEl),
-        });
-      } catch (err) {
-        console.error("Failed to delete task:", err);
-      }
-    }
-  }
-
-  /* Live Search & Sort across all 3 Kanban columns */
-  const globalTopSearch = document.querySelector(
-    '.top-search input, #globalSearchInput, input[placeholder*="Search anything"]'
-  );
-
-  if (globalTopSearch) {
-    globalTopSearch.placeholder = "Search tasks ......";
-    globalTopSearch.addEventListener("input", filterAndSortKanban);
-  }
-
-  function filterAndSortKanban() {
-    const query = (globalTopSearch ? globalTopSearch.value : "").trim().toLowerCase();
-    const sortBy = document.getElementById("taskSortSelect").value;
-
-    ["TODO", "IN_PROGRESS", "DONE"].forEach((status) => {
-      const colBody = document.getElementById("col-" + status);
-      const items = Array.from(colBody.querySelectorAll(".kanban-item"));
-
-      items.sort((a, b) => {
-        if (sortBy === "priority") return Number(a.dataset.prio) - Number(b.dataset.prio);
-        if (sortBy === "title") return a.dataset.title.localeCompare(b.dataset.title);
-        return a.dataset.date.localeCompare(b.dataset.date);
-      });
-
-      let visibleCount = 0;
-      items.forEach((item) => {
-        const match = !query || item.dataset.title.includes(query) || item.dataset.subject.includes(query);
-        item.style.display = match ? "flex" : "none";
-        if (match) visibleCount++;
-        colBody.appendChild(item);
-      });
-
-      document.getElementById("count-" + status).textContent = visibleCount;
-      const emptyEl = colBody.querySelector(".kanban-empty");
-      if (emptyEl) emptyEl.style.display = visibleCount === 0 ? "block" : "none";
-    });
-  }
-
-  function updateCardTimerVisibility(itemEl, sec) {
-    const timerSpan = itemEl.querySelector(".kanban-task-timer");
-    if (!timerSpan) return;
-    timerSpan.textContent = formatHMS(sec);
-    if (itemEl.dataset.status === "TODO") {
-      timerSpan.style.display = sec > 0 ? "inline" : "none";
     } else {
-      timerSpan.style.display = "inline";
+      const newTask = {
+        id: "task-" + Date.now(),
+        title: titleVal,
+        subject: subjectVal,
+        priority: priorityVal,
+        status: statusVal,
+        deadline: deadlineVal,
+        description: descVal,
+        seconds: computedSec !== null ? computedSec : 0,
+        startTime: startSec !== null ? formatHMS(startSec) : "",
+        endTime: endSec !== null ? formatHMS(endSec) : "",
+      };
+      tasksData.push(newTask);
     }
+
+    saveTasksStore();
+    closeLfModal("taskModal");
+    filterAndSortKanban();
   }
 
-  /* Seamless Transition Between Columns */
-  async function transitionTaskToStatus(itemEl, targetStatus, skipNetwork = false) {
-    if (!itemEl || itemEl.dataset.status === targetStatus) return;
+  function deleteTaskById(e, taskId) {
+    e.preventDefault();
+    e.stopPropagation();
+    const task = getTaskById(taskId);
+    closeAllTaskActionMenus();
+    if (!task) return;
+    if (!confirm(`Delete ${task.title}?`)) return;
 
-    const taskId = itemEl.dataset.id;
-    const colBody = document.getElementById("col-" + targetStatus);
-    const emptyMsg = colBody.querySelector(".kanban-empty");
-    if (emptyMsg) emptyMsg.style.display = "none";
+    removeTaskFromTimer(taskId);
+    tasksData = tasksData.filter((t) => String(t.id) !== String(taskId));
+    saveTasksStore();
+    filterAndSortKanban();
+  }
 
-    itemEl.dataset.status = targetStatus;
-    itemEl.classList.remove("is-tracking");
-    const circleBtn = itemEl.querySelector(".kanban-circle-btn");
-    circleBtn.className = "kanban-circle-btn" + (targetStatus === "DONE" ? " done" : targetStatus === "IN_PROGRESS" ? " in-progress" : "");
-    circleBtn.innerHTML = targetStatus === "DONE" ? '<i class="fa-solid fa-check"></i>' : "";
-    circleBtn.title = targetStatus === "DONE" ? "Reopen Task" : "Mark Completed";
+  /* 卡片状态切换与拖拽 */
+  function transitionTaskToStatus(taskId, targetStatus) {
+    const task = getTaskById(taskId);
+    if (!task || task.status === targetStatus) return;
 
-    if (targetStatus === "IN_PROGRESS") {
-      recordTaskStartTime(taskId);
+    task.status = targetStatus;
+    if (targetStatus === "IN_PROGRESS" && !task.startTime) {
+      task.startTime = getNowHHMMSS();
     } else if (targetStatus === "DONE") {
-      recordTaskEndTime(taskId);
-    }
-
-    const currentSec = getTaskTimersMap()[taskId] || 0;
-    updateCardTimerVisibility(itemEl, currentSec);
-
-    colBody.appendChild(itemEl);
-
-    if (targetStatus !== "IN_PROGRESS") {
+      task.endTime = getNowHHMMSS();
       removeTaskFromTimer(taskId);
     }
 
+    saveTasksStore();
     filterAndSortKanban();
-    renderTimerUI();
+  }
 
-    if (!skipNetwork && !String(taskId).startsWith("mock-")) {
-      await fetch(`/dashboard/tasks/${taskId}/move/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          "X-CSRFToken": CSRF_TOKEN,
-        },
-        body: `status=${encodeURIComponent(targetStatus)}`,
-      });
+  /* 严格流转：To-Do 点圆圈 -> In Progress；只有 In Progress 点圆圈 -> Done */
+  function handleCircleToggle(e, taskId) {
+    e.preventDefault();
+    e.stopPropagation();
+    const task = getTaskById(taskId);
+    if (!task) return;
+
+    if (task.status === "TODO") {
+      transitionTaskToStatus(taskId, "IN_PROGRESS");
+    } else if (task.status === "IN_PROGRESS") {
+      transitionTaskToStatus(taskId, "DONE");
+    } else {
+      transitionTaskToStatus(taskId, "TODO");
     }
   }
 
-  function handleCircleToggle(e, formEl) {
-    e.preventDefault();
-    e.stopPropagation();
-    const itemEl = formEl.closest(".kanban-item");
-    if (!itemEl) return;
-    const nextStatus = itemEl.dataset.status === "DONE" ? "TODO" : "DONE";
-    transitionTaskToStatus(itemEl, nextStatus);
-  }
-
-  /* Drag-and-Drop between Kanban Columns */
-  let draggedItem = null;
+  let draggedTaskId = null;
 
   function handleItemDragStart(e, el) {
     closeAllTaskActionMenus();
-    draggedItem = el;
+    draggedTaskId = el.dataset.id;
     el.classList.add("dragging");
     e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", el.dataset.id);
+    e.dataTransfer.setData("text/plain", draggedTaskId);
   }
 
   function handleItemDragEnd(el) {
@@ -1378,46 +1509,15 @@
     e.currentTarget.classList.remove("drag-over");
   }
 
-  async function handleColDrop(e, targetStatus) {
+  function handleColDrop(e, targetStatus) {
     e.preventDefault();
-    const col = e.currentTarget;
-    col.classList.remove("drag-over");
-    if (!draggedItem || draggedItem.dataset.status === targetStatus) return;
-
-    await transitionTaskToStatus(draggedItem, targetStatus);
-  }
-  
-  /* Dynamic Task Focus Timer & Weekly Accumulated Time */
-  const WEEK_STORAGE_KEY = "lifeflow_weekly_focus_sec";
-  const TASK_TIMERS_KEY = "lifeflow_task_timers_map";
-  const ACTIVE_TASKS_KEY = "lifeflow_active_focus_tasks";
-  const SELECTED_TIMER_TASK_KEY = "lifeflow_selected_timer_task_id";
-
-  let activeTasks = []; // Array of { id, name }
-  let selectedDisplayTaskId = localStorage.getItem(SELECTED_TIMER_TASK_KEY) || null;
-  let isRunning = false;
-  let timerInterval = null;
-  let lastRenderedChipSignature = "";
-
-  function formatHMS(totalSec) {
-    const hrs = String(Math.floor(totalSec / 3600)).padStart(2, "0");
-    const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
-    const secs = String(totalSec % 60).padStart(2, "0");
-    return `${hrs}:${mins}:${secs}`;
+    e.currentTarget.classList.remove("drag-over");
+    if (!draggedTaskId) return;
+    transitionTaskToStatus(draggedTaskId, targetStatus);
+    draggedTaskId = null;
   }
 
-  function getWeeklySeconds() {
-    return parseInt(localStorage.getItem(WEEK_STORAGE_KEY) || "0", 10) || 0;
-  }
-
-  function getTaskTimersMap() {
-    try {
-      return JSON.parse(localStorage.getItem(TASK_TIMERS_KEY) || "{}");
-    } catch {
-      return {};
-    }
-  }
-
+  /* 底部动态专注计时器 */
   function saveActiveTasks() {
     localStorage.setItem(ACTIVE_TASKS_KEY, JSON.stringify(activeTasks));
   }
@@ -1436,69 +1536,50 @@
     renderTimerUI();
   }
 
-  function setTaskSeconds(taskId, sec) {
-    const map = getTaskTimersMap();
-    map[taskId] = sec;
-    localStorage.setItem(TASK_TIMERS_KEY, JSON.stringify(map));
-    const itemEl = document.querySelector(`.kanban-item[data-id="${taskId}"]`);
-    if (itemEl) {
-      updateCardTimerVisibility(itemEl, sec);
-    }
-  }
-
-  function syncAllCardTimers() {
-    const map = getTaskTimersMap();
-    document.querySelectorAll("[id^='task-timer-']").forEach((el) => {
-      const id = el.id.replace("task-timer-", "");
-      const dbSec = parseInt(el.dataset.initSec || "0", 10) || 0;
-      const val = Math.max(map[id] || 0, dbSec);
-      map[id] = val;
-      const itemEl = el.closest(".kanban-item");
-      if (itemEl) {
-        updateCardTimerVisibility(itemEl, val);
-      } else {
-        el.textContent = formatHMS(val);
-      }
-    });
-    localStorage.setItem(TASK_TIMERS_KEY, JSON.stringify(map));
-  }
-
   function renderTimerUI() {
     const bar = document.getElementById("focusTimerBar");
     const chipsContainer = document.getElementById("activeTaskChips");
-    const timersMap = getTaskTimersMap();
-    const activeIds = new Set(activeTasks.map((t) => String(t.id)));
+    const activeIds = new Set(activeTasks.map((id) => String(id)));
 
     if (activeTasks.length > 0) {
-      // 确保选中的显示任务仍在 activeTasks 中，否则默认选中最后一个
       if (!selectedDisplayTaskId || !activeIds.has(String(selectedDisplayTaskId))) {
-        setSelectedDisplayTask(activeTasks[activeTasks.length - 1].id);
+        setSelectedDisplayTask(activeTasks[activeTasks.length - 1]);
       }
 
       bar.classList.add("has-active-task");
-      const sig = activeTasks.map((t) => `${t.id}:${t.name}`).join("|");
+      const sig = activeTasks
+        .map((id) => {
+          const t = getTaskById(id);
+          return t ? `${t.id}:${t.title}` : id;
+        })
+        .join("|");
+
       if (sig !== lastRenderedChipSignature) {
         lastRenderedChipSignature = sig;
         chipsContainer.innerHTML = activeTasks
-          .map(
-            (t) => `
-            <span class="timer-task-chip ${String(t.id) === String(selectedDisplayTaskId) ? "is-displayed" : ""}" data-chip-id="${t.id}" onclick="selectDisplayChip('${t.id}')" title="Click to show on main timer">
-              <span>${t.name}</span>
-              <span class="chip-time" id="chip-time-${t.id}">${formatHMS(timersMap[t.id] || 0)}</span>
-              <button type="button" onclick="event.stopPropagation(); removeTaskFromTimer('${t.id}')" title="Remove from timer">
-                <i class="fa-solid fa-xmark"></i>
-              </button>
-            </span>`
-          )
+          .map((id) => {
+            const t = getTaskById(id);
+            if (!t) return "";
+            return `
+              <span class="timer-task-chip ${String(t.id) === String(selectedDisplayTaskId) ? "is-displayed" : ""}" data-chip-id="${t.id}" onclick="selectDisplayChip('${t.id}')" title="Click to show on main timer">
+                <span>${escapeHtml(t.title)}</span>
+                <span class="chip-time" id="chip-time-${t.id}">${formatHMS(t.seconds || 0)}</span>
+                <button type="button" onclick="event.stopPropagation(); removeTaskFromTimer('${t.id}')" title="Remove from timer">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </span>`;
+          })
           .join("");
       } else {
-        activeTasks.forEach((t) => {
+        activeTasks.forEach((id) => {
+          const t = getTaskById(id);
+          if (!t) return;
           const chipEl = chipsContainer.querySelector(`.timer-task-chip[data-chip-id="${t.id}"]`);
           if (chipEl) {
             chipEl.classList.toggle("is-displayed", String(t.id) === String(selectedDisplayTaskId));
           }
           const span = document.getElementById("chip-time-" + t.id);
-          if (span) span.textContent = formatHMS(timersMap[t.id] || 0);
+          if (span) span.textContent = formatHMS(t.seconds || 0);
         });
       }
     } else {
@@ -1511,42 +1592,44 @@
     }
 
     document.querySelectorAll(".kanban-item").forEach((el) => {
-      const shouldTrack = activeIds.has(String(el.dataset.id)) && el.dataset.status === "IN_PROGRESS";
+      const id = String(el.dataset.id);
+      const t = getTaskById(id);
+      const shouldTrack = activeIds.has(id) && t && t.status === "IN_PROGRESS";
       if (el.classList.contains("is-tracking") !== shouldTrack) {
         el.classList.toggle("is-tracking", shouldTrack);
       }
+      if (t) {
+        const timerSpan = document.getElementById("task-timer-" + id);
+        if (timerSpan) {
+          timerSpan.textContent = formatHMS(t.seconds || 0);
+          timerSpan.style.display = t.status !== "TODO" || t.seconds > 0 ? "inline" : "none";
+        }
+      }
     });
 
-    const primaryTask =
-      activeTasks.find((t) => String(t.id) === String(selectedDisplayTaskId)) ||
-      activeTasks[activeTasks.length - 1];
-    const mainSec = primaryTask ? timersMap[primaryTask.id] || 0 : 0;
+    const primaryTask = getTaskById(selectedDisplayTaskId) || getTaskById(activeTasks[activeTasks.length - 1]);
+    const mainSec = primaryTask ? Number(primaryTask.seconds) || 0 : 0;
     document.getElementById("timerDisplay").textContent = formatHMS(mainSec);
 
-    const totalWeek = getWeeklySeconds();
+    const totalWeek = getTotalWeeklySeconds();
     const wHrs = Math.floor(totalWeek / 3600);
     const wMins = Math.floor((totalWeek % 3600) / 60);
     document.getElementById("weeklyFocusLabel").textContent = `${wHrs} hrs ${wMins}min`;
     syncBoardViewportHeight();
   }
 
-  async function moveTaskToInProgress(itemEl) {
-    await transitionTaskToStatus(itemEl, "IN_PROGRESS");
-  }
-
   function selectTaskForTimer(e, itemEl) {
     if (e.target.closest("button, form, .lf-action-menu-wrap, .lf-action-dropdown")) return;
-    if (itemEl.dataset.status === "DONE") return;
-
     const id = String(itemEl.dataset.id);
-    const name = itemEl.dataset.rawTitle || itemEl.querySelector(".kanban-task-title").textContent.trim();
-    const existingIdx = activeTasks.findIndex((t) => String(t.id) === id);
+    const task = getTaskById(id);
+    if (!task || task.status === "DONE") return;
 
+    const existingIdx = activeTasks.findIndex((tid) => String(tid) === id);
     if (existingIdx !== -1) {
       activeTasks.splice(existingIdx, 1);
       saveActiveTasks();
       if (String(selectedDisplayTaskId) === id) {
-        setSelectedDisplayTask(activeTasks.length ? activeTasks[activeTasks.length - 1].id : null);
+        setSelectedDisplayTask(activeTasks.length ? activeTasks[activeTasks.length - 1] : null);
       }
       if (activeTasks.length === 0) {
         pauseTimerLoop();
@@ -1557,13 +1640,13 @@
       return;
     }
 
-    activeTasks.push({ id, name });
+    activeTasks.push(id);
     saveActiveTasks();
     setSelectedDisplayTask(id);
-    recordTaskStartTime(id);
+    if (!task.startTime) task.startTime = getNowHHMMSS();
 
-    if (itemEl.dataset.status === "TODO") {
-      moveTaskToInProgress(itemEl);
+    if (task.status === "TODO") {
+      transitionTaskToStatus(id, "IN_PROGRESS");
     }
 
     if (!isRunning) {
@@ -1574,10 +1657,10 @@
 
   function removeTaskFromTimer(taskId) {
     const idStr = String(taskId);
-    activeTasks = activeTasks.filter((t) => String(t.id) !== idStr);
+    activeTasks = activeTasks.filter((tid) => String(tid) !== idStr);
     saveActiveTasks();
     if (String(selectedDisplayTaskId) === idStr) {
-      setSelectedDisplayTask(activeTasks.length ? activeTasks[activeTasks.length - 1].id : null);
+      setSelectedDisplayTask(activeTasks.length ? activeTasks[activeTasks.length - 1] : null);
     }
     if (activeTasks.length === 0) {
       pauseTimerLoop();
@@ -1594,12 +1677,10 @@
     document.getElementById("timerPlayIcon").className = "fa-solid fa-pause";
     document.getElementById("timerResetBtn").style.display = "inline-flex";
 
-    activeTasks.forEach((t) => recordTaskStartTime(t.id));
-
     timerInterval = setInterval(() => {
-      activeTasks = activeTasks.filter((t) => {
-        const el = document.querySelector(`.kanban-item[data-id="${t.id}"]`);
-        return el && el.dataset.status === "IN_PROGRESS";
+      activeTasks = activeTasks.filter((id) => {
+        const t = getTaskById(id);
+        return t && t.status === "IN_PROGRESS";
       });
       saveActiveTasks();
 
@@ -1611,12 +1692,13 @@
         return;
       }
 
-      localStorage.setItem(WEEK_STORAGE_KEY, String(getWeeklySeconds() + 1));
-      const map = getTaskTimersMap();
-      activeTasks.forEach((t) => {
-        const nextSec = (map[t.id] || 0) + 1;
-        setTaskSeconds(t.id, nextSec);
+      activeTasks.forEach((id) => {
+        const t = getTaskById(id);
+        if (t) {
+          t.seconds = (Number(t.seconds) || 0) + 1;
+        }
       });
+      saveTasksStore();
       renderTimerUI();
     }, 1000);
   }
@@ -1637,17 +1719,15 @@
     } else {
       if (activeTasks.length === 0) {
         const candidate =
-          document.querySelector("#col-IN_PROGRESS .kanban-item") ||
-          document.querySelector("#col-TODO .kanban-item");
+          tasksData.find((t) => t.status === "IN_PROGRESS") ||
+          tasksData.find((t) => t.status === "TODO");
         if (candidate) {
-          const id = String(candidate.dataset.id);
-          const name = candidate.dataset.rawTitle || candidate.querySelector(".kanban-task-title").textContent.trim();
-          activeTasks.push({ id, name });
+          activeTasks.push(candidate.id);
           saveActiveTasks();
-          setSelectedDisplayTask(id);
-          recordTaskStartTime(id);
-          if (candidate.dataset.status === "TODO") {
-            moveTaskToInProgress(candidate);
+          setSelectedDisplayTask(candidate.id);
+          if (!candidate.startTime) candidate.startTime = getNowHHMMSS();
+          if (candidate.status === "TODO") {
+            transitionTaskToStatus(candidate.id, "IN_PROGRESS");
           }
         }
       }
@@ -1659,10 +1739,15 @@
   function resetFocusTimer() {
     pauseTimerLoop();
     if (selectedDisplayTaskId) {
-      setTaskSeconds(selectedDisplayTaskId, 0);
+      const t = getTaskById(selectedDisplayTaskId);
+      if (t) t.seconds = 0;
     } else {
-      activeTasks.forEach((t) => setTaskSeconds(t.id, 0));
+      activeTasks.forEach((id) => {
+        const t = getTaskById(id);
+        if (t) t.seconds = 0;
+      });
     }
+    saveTasksStore();
     document.getElementById("timerMainBtn").textContent = activeTasks.length ? "Resume" : "Start";
     if (!activeTasks.length) {
       document.getElementById("timerResetBtn").style.display = "none";
@@ -1680,105 +1765,14 @@
     renderTimerUI();
   }
 
-  /* Inject 10 Test To-Do Items with Random December 2026 Dates */
-  function seed10TestTodos() {
-    const colTodo = document.getElementById("col-TODO");
-    if (!colTodo) return;
-
-    const sampleTodos = [
-      { id: "mock-1", title: "Review DSA Trees & Graphs", subject: "DSA", prio: "HIGH", date: "2026-12-09", label: "9 Dec", desc: "Practice BFS, DFS, and Dijkstra past year questions" },
-      { id: "mock-2", title: "Submit FYP Progress Report", subject: "FYP", prio: "HIGH", date: "2026-12-12", label: "12 Dec", desc: "Upload Chapter 3 methodology draft to supervisor" },
-      { id: "mock-3", title: "Database Normalization Exercises", subject: "DBMS", prio: "MEDIUM", date: "2026-12-15", label: "15 Dec", desc: "Complete 1NF to BCNF worksheet" },
-      { id: "mock-4", title: "Prepare UI Presentation Slides", subject: "HCI", prio: "MEDIUM", date: "2026-12-18", label: "18 Dec", desc: "Export Figma prototype screenshots for demo" },
-      { id: "mock-5", title: "Buy Groceries & Meal Prep", subject: "Personal", prio: "LOW", date: "2026-12-10", label: "10 Dec", desc: "Chicken breast, oats, broccoli, eggs" },
-      { id: "mock-6", title: "Operating Systems Lab 5", subject: "OS", prio: "HIGH", date: "2026-12-14", label: "14 Dec", desc: "Implement round-robin CPU scheduler in C" },
-      { id: "mock-7", title: "Clean Up GitHub Repositories", subject: "Portfolio", prio: "LOW", date: "2026-12-22", label: "22 Dec", desc: "Add README screenshots and deployment links" },
-      { id: "mock-8", title: "Software Engineering UML Diagram", subject: "SE", prio: "MEDIUM", date: "2026-12-19", label: "19 Dec", desc: "Draw sequence and class diagrams for sprint 2" },
-      { id: "mock-9", title: "Morning 5km Jog & Stretch", subject: "Fitness", prio: "LOW", date: "2026-12-11", label: "11 Dec", desc: "Easy pace recovery run at park" },
-      { id: "mock-10", title: "Mock Final Exam Paper 2", subject: "DSA", prio: "HIGH", date: "2026-12-26", label: "26 Dec", desc: "Timed 2-hour full exam simulation" },
-    ];
-
-    const emptyEl = colTodo.querySelector(".kanban-empty");
-    if (emptyEl) emptyEl.style.display = "none";
-
-    sampleTodos.forEach((item) => {
-      if (document.querySelector(`.kanban-item[data-id="${item.id}"]`)) return;
-
-      const dotClass = item.prio === "HIGH" ? "dot-high" : item.prio === "LOW" ? "dot-low" : "dot-medium";
-      const prioRank = item.prio === "HIGH" ? "1" : item.prio === "MEDIUM" ? "2" : "3";
-
-      const card = document.createElement("div");
-      card.className = "kanban-item workout-item";
-      card.draggable = true;
-      card.dataset.id = item.id;
-      card.dataset.status = "TODO";
-      card.dataset.rawTitle = item.title;
-      card.dataset.title = item.title.toLowerCase();
-      card.dataset.subject = item.subject.toLowerCase();
-      card.dataset.date = item.date;
-      card.dataset.prio = prioRank;
-      card.setAttribute("onclick", "selectTaskForTimer(event, this)");
-      card.setAttribute("ondragstart", "handleItemDragStart(event, this)");
-      card.setAttribute("ondragend", "handleItemDragEnd(this)");
-
-      card.innerHTML = `
-        <div class="kanban-item-left">
-          <form method="post" action="#" onsubmit="handleCircleToggle(event, this)" style="margin: 0">
-            <button type="submit" class="kanban-circle-btn" title="Mark Completed"></button>
-          </form>
-          <div style="flex: 1; min-width: 0;">
-            <div class="kanban-title-row">
-              <span class="kanban-prio-dot ${dotClass}" title="${item.prio} Priority"></span>
-              <span class="kanban-task-title">${item.title}</span>
-            </div>
-            <div class="kanban-sub-row">
-              <span class="kanban-date-sub">${item.label} • ${item.subject}</span>
-              <span class="kanban-task-timer" id="task-timer-${item.id}" data-init-sec="0" style="display: none;">00:00:00</span>
-            </div>
-            <div class="kanban-desc-preview" title="${item.desc}">${item.desc}</div>
-          </div>
-        </div>
-        <div class="lf-action-menu-wrap">
-          <button type="button" class="more-icon-btn" onclick="openTaskCardMenu(event, this)" title="Options">
-            <i class="fa-solid fa-ellipsis"></i>
-          </button>
-          <div class="lf-action-dropdown">
-            <button
-              type="button"
-              class="lf-action-item"
-              data-id="${item.id}"
-              data-url="#"
-              data-title="${item.title}"
-              data-subject="${item.subject}"
-              data-description="${item.desc}"
-              data-priority="${item.prio}"
-              data-status="TODO"
-              data-deadline="${item.date}"
-              onclick="openTaskModal(this)"
-            >
-              <i class="fa-solid fa-pen"></i> Edit
-            </button>
-            <form method="post" action="#" onsubmit="handleTaskDelete(event, this, '${item.title}')">
-              <button type="submit" class="lf-action-item danger"><i class="fa-solid fa-trash"></i> Delete</button>
-            </form>
-          </div>
-        </div>
-      `;
-      colTodo.appendChild(card);
-    });
-
-    filterAndSortKanban();
-  }
-
-  (function initSavedFocusState() {
-    seed10TestTodos();
-    syncAllCardTimers();
+  (function initPage() {
+    loadTasksStore();
     try {
       const saved = JSON.parse(localStorage.getItem(ACTIVE_TASKS_KEY) || "[]");
       if (Array.isArray(saved)) {
-        activeTasks = saved.filter((t) => {
-          const el = document.querySelector(`.kanban-item[data-id="${t.id}"]`);
-          return el && el.dataset.status === "IN_PROGRESS";
+        activeTasks = saved.filter((id) => {
+          const t = getTaskById(id);
+          return t && t.status === "IN_PROGRESS";
         });
         saveActiveTasks();
         if (activeTasks.length > 0) {
@@ -1787,7 +1781,7 @@
         }
       }
     } catch {}
-    renderTimerUI();
+    filterAndSortKanban();
     syncBoardViewportHeight();
   })();
 </script>
