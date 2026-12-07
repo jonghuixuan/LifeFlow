@@ -95,7 +95,6 @@
     min-height: 410px;
     padding: 0;
     overflow: hidden;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
 
   .kanban-col.drag-over {
@@ -134,8 +133,9 @@
     gap: 10px;
     padding: 8px 10px;
     border-radius: 12px;
+    border: 1px solid transparent;
     cursor: grab;
-    transition: background 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+    user-select: none;
   }
 
   .kanban-item:hover {
@@ -153,7 +153,7 @@
 
   .kanban-item.is-tracking {
     background: rgba(56, 189, 248, 0.09);
-    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-color: rgba(56, 189, 248, 0.32);
   }
 
   .kanban-item-left {
@@ -178,12 +178,10 @@
     cursor: pointer;
     flex-shrink: 0;
     margin-top: 2px;
-    transition: all 0.18s ease;
   }
 
   .kanban-circle-btn:hover {
     border-color: #34d399;
-    transform: scale(1.06);
   }
 
   .kanban-circle-btn.in-progress {
@@ -226,12 +224,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 230px;
-  }
-
-  .kanban-date-inline {
-    font-size: 0.78rem;
-    color: var(--text-sub);
-    white-space: nowrap;
   }
 
   .kanban-sub-row {
@@ -279,7 +271,6 @@
     display: flex;
     flex-direction: column;
     gap: 0;
-    transition: padding 0.25s ease, border-color 0.25s ease;
   }
 
   .focus-timer-bar.has-active-task {
@@ -288,31 +279,15 @@
   }
 
   .timer-active-header {
-    max-height: 0;
-    opacity: 0;
-    overflow: hidden;
-    margin-bottom: 0;
-    display: flex;
+    display: none;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    transition: max-height 0.28s ease, opacity 0.22s ease, margin-bottom 0.25s ease;
-  }
-
-  .focus-timer-bar.has-active-task .timer-active-header {
-    max-height: 96px;
-    opacity: 1;
     margin-bottom: 14px;
   }
 
-  .timer-active-task-title {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--text-main);
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .focus-timer-bar.has-active-task .timer-active-header {
+    display: flex;
   }
 
   .timer-clear-task-btn {
@@ -323,7 +298,6 @@
     cursor: pointer;
     padding: 4px 8px;
     border-radius: 8px;
-    transition: color 0.15s ease, background 0.15s ease;
   }
 
   .timer-clear-task-btn:hover {
@@ -358,7 +332,6 @@
     justify-content: center;
     font-size: 1rem;
     cursor: pointer;
-    transition: all 0.2s ease;
   }
 
   .timer-play-circle:hover {
@@ -478,17 +451,20 @@
         ondragend="handleItemDragEnd(this)"
       >
         <div class="kanban-item-left">
-          <form method="post" action="{% url 'toggle_task_status' task.pk %}" style="margin: 0">
+          <form method="post" action="{% url 'toggle_task_status' task.pk %}" onsubmit="handleCircleToggle(event, this)" style="margin: 0">
             {% csrf_token %}
             <button type="submit" class="kanban-circle-btn" title="Mark Completed"></button>
           </form>
-          <div style="min-width: 0;">
+          <div style="flex: 1; min-width: 0;">
             <div class="kanban-title-row">
               <span class="kanban-prio-dot {{ task.dot_class }}" title="{{ task.get_priority_display }} Priority"></span>
               <span class="kanban-task-title">{{ task.title }}</span>
             </div>
-            <div class="kanban-date-sub">
-              {% if task.deadline %}{{ task.deadline|date:"j M" }}{% else %}No date{% endif %}{% if task.subject %} • {{ task.subject }}{% endif %}
+            <div class="kanban-sub-row">
+              <span class="kanban-date-sub">
+                {% if task.deadline %}{{ task.deadline|date:"j M" }}{% else %}No date{% endif %}{% if task.subject %} • {{ task.subject }}{% endif %}
+              </span>
+              <span class="kanban-task-timer" id="task-timer-{{ task.pk }}" data-init-sec="{{ task.total_focus_seconds|default:0 }}" style="display: none;">00:00:00</span>
             </div>
             {% if task.description %}
             <div class="kanban-desc-preview" title="{{ task.description }}">{{ task.description }}</div>
@@ -504,6 +480,7 @@
             <button
               type="button"
               class="lf-action-item"
+              data-id="{{ task.pk }}"
               data-url="{% url 'edit_task' task.pk %}"
               data-title="{{ task.title|escapejs }}"
               data-subject="{{ task.subject|default:''|escapejs }}"
@@ -515,7 +492,7 @@
             >
               <i class="fa-solid fa-pen"></i> Edit
             </button>
-            <form method="post" action="{% url 'delete_task' task.pk %}" onsubmit="return confirm('Delete {{ task.title|escapejs }}?');">
+            <form method="post" action="{% url 'delete_task' task.pk %}" onsubmit="handleTaskDelete(event, this, '{{ task.title|escapejs }}')">
               {% csrf_token %}
               <button type="submit" class="lf-action-item danger"><i class="fa-solid fa-trash"></i> Delete</button>
             </form>
@@ -550,7 +527,7 @@
         ondragend="handleItemDragEnd(this)"
       >
         <div class="kanban-item-left">
-          <form method="post" action="{% url 'toggle_task_status' task.pk %}" style="margin: 0">
+          <form method="post" action="{% url 'toggle_task_status' task.pk %}" onsubmit="handleCircleToggle(event, this)" style="margin: 0">
             {% csrf_token %}
             <button type="submit" class="kanban-circle-btn in-progress" title="Mark Completed"></button>
           </form>
@@ -579,6 +556,7 @@
             <button
               type="button"
               class="lf-action-item"
+              data-id="{{ task.pk }}"
               data-url="{% url 'edit_task' task.pk %}"
               data-title="{{ task.title|escapejs }}"
               data-subject="{{ task.subject|default:''|escapejs }}"
@@ -590,7 +568,7 @@
             >
               <i class="fa-solid fa-pen"></i> Edit
             </button>
-            <form method="post" action="{% url 'delete_task' task.pk %}" onsubmit="return confirm('Delete {{ task.title|escapejs }}?');">
+            <form method="post" action="{% url 'delete_task' task.pk %}" onsubmit="handleTaskDelete(event, this, '{{ task.title|escapejs }}')">
               {% csrf_token %}
               <button type="submit" class="lf-action-item danger"><i class="fa-solid fa-trash"></i> Delete</button>
             </form>
@@ -625,7 +603,7 @@
         ondragend="handleItemDragEnd(this)"
       >
         <div class="kanban-item-left">
-          <form method="post" action="{% url 'toggle_task_status' task.pk %}" style="margin: 0">
+          <form method="post" action="{% url 'toggle_task_status' task.pk %}" onsubmit="handleCircleToggle(event, this)" style="margin: 0">
             {% csrf_token %}
             <button type="submit" class="kanban-circle-btn done" title="Reopen Task">
               <i class="fa-solid fa-check"></i>
@@ -656,6 +634,7 @@
             <button
               type="button"
               class="lf-action-item"
+              data-id="{{ task.pk }}"
               data-url="{% url 'edit_task' task.pk %}"
               data-title="{{ task.title|escapejs }}"
               data-subject="{{ task.subject|default:''|escapejs }}"
@@ -667,7 +646,7 @@
             >
               <i class="fa-solid fa-pen"></i> Edit
             </button>
-            <form method="post" action="{% url 'delete_task' task.pk %}" onsubmit="return confirm('Delete {{ task.title|escapejs }}?');">
+            <form method="post" action="{% url 'delete_task' task.pk %}" onsubmit="handleTaskDelete(event, this, '{{ task.title|escapejs }}')">
               {% csrf_token %}
               <button type="submit" class="lf-action-item danger"><i class="fa-solid fa-trash"></i> Delete</button>
             </form>
@@ -716,8 +695,11 @@
 <div class="lf-modal-backdrop" id="taskModal">
   <div class="glass-card lf-modal-box">
     <div class="lf-modal-title" id="taskModalTitle">Add Task</div>
-    <form method="post" id="taskForm" action="{% url 'add_task' %}">
+    <form method="post" id="taskForm" action="{% url 'add_task' %}" onsubmit="handleTaskFormSubmit(event)">
       {% csrf_token %}
+      <input type="hidden" id="editingTaskId" value="" />
+      <input type="hidden" name="total_focus_seconds" id="editingFocusSeconds" value="0" />
+
       <div class="lf-form-group">
         <label for="taskTitle">Task Title</label>
         <input type="text" name="title" id="taskTitle" class="lf-input" placeholder="e.g., Revision Final Exam DSA" required />
@@ -742,7 +724,7 @@
       <div class="modal-two-col">
         <div class="lf-form-group">
           <label for="taskStatus">Column Status</label>
-          <select name="status" id="taskStatus" class="lf-input">
+          <select name="status" id="taskStatus" class="lf-input" onchange="toggleDoneTimeField()">
             <option value="TODO" selected>To-Do</option>
             <option value="IN_PROGRESS">In Progress</option>
             <option value="DONE">Done</option>
@@ -755,6 +737,19 @@
             <input type="text" name="deadline" id="taskDeadline" class="lf-input" value="{{ today_iso }}" placeholder="Select due date..." />
             <i class="fa-regular fa-calendar"></i>
           </div>
+        </div>
+      </div>
+
+      <!-- Manual End Time Field (24-Hour Format, Plain Text Input) -->
+      <div class="modal-two-col" id="doneManualTimeGroup" style="display: none;">
+        <div class="lf-form-group">
+          <label for="manualStartTime">Start Time (24h Auto-logged)</label>
+          <input type="text" id="manualStartTime" class="lf-input" readonly placeholder="--:--" style="opacity: 0.72;" />
+        </div>
+
+        <div class="lf-form-group">
+          <label for="manualEndTime">End Time (24h, e.g. 18:30)</label>
+          <input type="text" name="end_time" id="manualEndTime" class="lf-input" placeholder="e.g. 18:30" />
         </div>
       </div>
 
@@ -783,6 +778,68 @@
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
   const CSRF_TOKEN = "{{ csrf_token }}";
+  const TASK_TIMESTAMPS_KEY = "lifeflow_task_timestamps_map";
+
+  function getNowHHMMSS() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, "0");
+    const m = String(now.getMinutes()).padStart(2, "0");
+    const s = String(now.getSeconds()).padStart(2, "0");
+    return `${h}:${m}:${s}`;
+  }
+
+  function format24HourShort(hhmmss) {
+    if (!hhmmss) return "";
+    const parts = hhmmss.split(":");
+    return `${(parts[0] || "00").padStart(2, "0")}:${(parts[1] || "00").padStart(2, "0")}`;
+  }
+
+  // Parses 24-hour time ("18:30" or "18:30:15") into total seconds since midnight
+  function parse24HourToSeconds(input) {
+    if (!input) return null;
+    const match = input.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (!match) return null;
+
+    const hrs = parseInt(match[1], 10);
+    const mins = parseInt(match[2], 10);
+    const secs = parseInt(match[3] || "0", 10);
+
+    if (hrs > 23 || mins > 59 || secs > 59) return null;
+    return hrs * 3600 + mins * 60 + secs;
+  }
+
+  function secondsToHHMMSS(totalSec) {
+    const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+    const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+    const s = String(totalSec % 60).padStart(2, "0");
+    return `${h}:${m}:${s}`;
+  }
+
+  function getTaskTimestampsMap() {
+    try {
+      return JSON.parse(localStorage.getItem(TASK_TIMESTAMPS_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function recordTaskStartTime(taskId) {
+    if (!taskId) return;
+    const map = getTaskTimestampsMap();
+    if (!map[taskId]) map[taskId] = {};
+    if (!map[taskId].start) {
+      map[taskId].start = getNowHHMMSS();
+    }
+    localStorage.setItem(TASK_TIMESTAMPS_KEY, JSON.stringify(map));
+  }
+
+  function recordTaskEndTime(taskId) {
+    if (!taskId) return;
+    const map = getTaskTimestampsMap();
+    if (!map[taskId]) map[taskId] = {};
+    map[taskId].end = getNowHHMMSS();
+    localStorage.setItem(TASK_TIMESTAMPS_KEY, JSON.stringify(map));
+  }
 
   const taskDatePicker = flatpickr("#taskDeadline", {
     altInput: true,
@@ -797,18 +854,169 @@
     appendTo: document.getElementById("taskDeadlineWrap"),
   });
 
+  function toggleDoneTimeField() {
+    const statusVal = document.getElementById("taskStatus").value;
+    const group = document.getElementById("doneManualTimeGroup");
+    group.style.display = statusVal === "DONE" ? "grid" : "none";
+    const endInput = document.getElementById("manualEndTime");
+    if (statusVal === "DONE" && !endInput.value.trim()) {
+      endInput.value = format24HourShort(getNowHHMMSS());
+    }
+  }
+
   function openTaskModal(btn = null) {
     document.querySelectorAll(".lf-action-dropdown.open").forEach((m) => m.classList.remove("open"));
     const isEdit = Boolean(btn);
+    const itemEl = isEdit ? btn.closest(".kanban-item") : null;
+    const taskId = isEdit ? (btn.dataset.id || (itemEl ? itemEl.dataset.id : "")) : "";
+    const currentStatus = isEdit ? (itemEl ? itemEl.dataset.status : (btn.dataset.status || "TODO")) : "TODO";
+
     document.getElementById("taskModalTitle").textContent = isEdit ? "Edit Task" : "Add Task";
     document.getElementById("taskForm").action = isEdit ? btn.dataset.url : "{% url 'add_task' %}";
+    document.getElementById("editingTaskId").value = taskId;
     document.getElementById("taskTitle").value = isEdit ? btn.dataset.title : "";
     document.getElementById("taskSubject").value = isEdit ? btn.dataset.subject : "";
     document.getElementById("taskDescription").value = isEdit ? (btn.dataset.description || "") : "";
     document.getElementById("taskPriority").value = isEdit ? (btn.dataset.priority || "MEDIUM") : "MEDIUM";
-    document.getElementById("taskStatus").value = isEdit ? (btn.dataset.status || "TODO") : "TODO";
+    document.getElementById("taskStatus").value = currentStatus;
+
+    const ts = taskId ? (getTaskTimestampsMap()[taskId] || {}) : {};
+    document.getElementById("manualStartTime").dataset.raw24 = ts.start || "";
+    document.getElementById("manualStartTime").value = ts.start ? format24HourShort(ts.start) : "--:--";
+    const endVal24 = ts.end || (currentStatus === "DONE" ? getNowHHMMSS() : "");
+    document.getElementById("manualEndTime").value = endVal24 ? format24HourShort(endVal24) : "";
+    toggleDoneTimeField();
+
     taskDatePicker.setDate(isEdit && btn.dataset.deadline && btn.dataset.deadline !== "9999-12-31" ? btn.dataset.deadline : "{{ today_iso }}", true, "Y-m-d");
     openLfModal("taskModal");
+  }
+
+  /* Seamless Async Submit for Edit Task */
+  async function handleTaskFormSubmit(e) {
+    const formEl = document.getElementById("taskForm");
+    const taskId = document.getElementById("editingTaskId").value;
+    const statusVal = document.getElementById("taskStatus").value;
+    const titleVal = document.getElementById("taskTitle").value.trim();
+    const subjectVal = document.getElementById("taskSubject").value.trim();
+    const priorityVal = document.getElementById("taskPriority").value;
+    const deadlineVal = document.getElementById("taskDeadline").value;
+    const descVal = document.getElementById("taskDescription").value.trim();
+
+    if (statusVal === "DONE" && taskId) {
+      const startVal = document.getElementById("manualStartTime").dataset.raw24 || "";
+      const endRawInput = document.getElementById("manualEndTime").value.trim();
+      const endSec = parse24HourToSeconds(endRawInput);
+      const startSec = parse24HourToSeconds(startVal);
+
+      const tsMap = getTaskTimestampsMap();
+      if (!tsMap[taskId]) tsMap[taskId] = {};
+      if (startVal) tsMap[taskId].start = startVal;
+      if (endSec !== null) {
+        tsMap[taskId].end = secondsToHHMMSS(endSec);
+      }
+      localStorage.setItem(TASK_TIMESTAMPS_KEY, JSON.stringify(tsMap));
+
+      if (startSec !== null && endSec !== null && endSec >= startSec) {
+        const newTotalSec = endSec - startSec;
+        const oldSec = getTaskTimersMap()[taskId] || 0;
+        const diffSec = newTotalSec - oldSec;
+        if (diffSec !== 0) {
+          localStorage.setItem(WEEK_STORAGE_KEY, String(Math.max(0, getWeeklySeconds() + diffSec)));
+        }
+        setTaskSeconds(taskId, newTotalSec);
+        document.getElementById("editingFocusSeconds").value = String(newTotalSec);
+      }
+      removeTaskFromTimer(taskId);
+    }
+
+    if (taskId) {
+      e.preventDefault();
+      const itemEl = document.querySelector(`.kanban-item[data-id="${taskId}"]`);
+      if (itemEl) {
+        itemEl.dataset.rawTitle = titleVal;
+        itemEl.dataset.title = titleVal.toLowerCase();
+        itemEl.dataset.subject = subjectVal.toLowerCase();
+        itemEl.dataset.date = deadlineVal || "9999-12-31";
+        itemEl.dataset.prio = priorityVal === "HIGH" ? "1" : priorityVal === "MEDIUM" ? "2" : "3";
+
+        const titleSpan = itemEl.querySelector(".kanban-task-title");
+        if (titleSpan) titleSpan.textContent = titleVal;
+
+        const dotEl = itemEl.querySelector(".kanban-prio-dot");
+        if (dotEl) {
+          dotEl.className = "kanban-prio-dot " + (priorityVal === "HIGH" ? "dot-high" : priorityVal === "LOW" ? "dot-low" : "dot-medium");
+        }
+
+        const dateSubEl = itemEl.querySelector(".kanban-date-sub");
+        if (dateSubEl) {
+          let dateText = "No date";
+          if (deadlineVal) {
+            const dObj = new Date(deadlineVal + "T00:00:00");
+            if (!isNaN(dObj)) {
+              dateText = dObj.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+            }
+          }
+          dateSubEl.textContent = dateText + (subjectVal ? ` • ${subjectVal}` : "");
+        }
+
+        const editBtn = itemEl.querySelector(".lf-action-item[data-url]");
+        if (editBtn) {
+          editBtn.dataset.title = titleVal;
+          editBtn.dataset.subject = subjectVal;
+          editBtn.dataset.description = descVal;
+          editBtn.dataset.priority = priorityVal;
+          editBtn.dataset.status = statusVal;
+          editBtn.dataset.deadline = deadlineVal;
+        }
+
+        if (itemEl.dataset.status !== statusVal) {
+          await transitionTaskToStatus(itemEl, statusVal, true);
+        } else {
+          filterAndSortKanban();
+          renderTimerUI();
+        }
+      }
+
+      closeLfModal("taskModal");
+
+      try {
+        await fetch(formEl.action, {
+          method: "POST",
+          headers: { "X-CSRFToken": CSRF_TOKEN },
+          body: new FormData(formEl),
+        });
+      } catch (err) {
+        console.error("Failed to sync task edit:", err);
+      }
+    }
+  }
+
+  /* Seamless Async Delete */
+  async function handleTaskDelete(e, formEl, taskTitle) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!confirm(`Delete ${taskTitle}?`)) return;
+
+    const itemEl = formEl.closest(".kanban-item");
+    const taskId = itemEl ? itemEl.dataset.id : null;
+    if (taskId) {
+      removeTaskFromTimer(taskId);
+    }
+    if (itemEl) {
+      itemEl.remove();
+      filterAndSortKanban();
+      renderTimerUI();
+    }
+
+    try {
+      await fetch(formEl.action, {
+        method: "POST",
+        headers: { "X-CSRFToken": CSRF_TOKEN },
+        body: new FormData(formEl),
+      });
+    } catch (err) {
+      console.error("Failed to delete task:", err);
+    }
   }
 
   /* Live Search & Sort across all 3 Kanban columns */
@@ -849,6 +1057,72 @@
     });
   }
 
+  function updateCardTimerVisibility(itemEl, sec) {
+    const timerSpan = itemEl.querySelector(".kanban-task-timer");
+    if (!timerSpan) return;
+    timerSpan.textContent = formatHMS(sec);
+    if (itemEl.dataset.status === "TODO") {
+      timerSpan.style.display = sec > 0 ? "inline" : "none";
+    } else {
+      timerSpan.style.display = "inline";
+    }
+  }
+
+  /* Seamless Transition Between Columns */
+  async function transitionTaskToStatus(itemEl, targetStatus, skipNetwork = false) {
+    if (!itemEl || itemEl.dataset.status === targetStatus) return;
+
+    const taskId = itemEl.dataset.id;
+    const colBody = document.getElementById("col-" + targetStatus);
+    const emptyMsg = colBody.querySelector(".kanban-empty");
+    if (emptyMsg) emptyMsg.style.display = "none";
+
+    itemEl.dataset.status = targetStatus;
+    itemEl.classList.remove("is-tracking");
+    const circleBtn = itemEl.querySelector(".kanban-circle-btn");
+    circleBtn.className = "kanban-circle-btn" + (targetStatus === "DONE" ? " done" : targetStatus === "IN_PROGRESS" ? " in-progress" : "");
+    circleBtn.innerHTML = targetStatus === "DONE" ? '<i class="fa-solid fa-check"></i>' : "";
+    circleBtn.title = targetStatus === "DONE" ? "Reopen Task" : "Mark Completed";
+
+    if (targetStatus === "IN_PROGRESS") {
+      recordTaskStartTime(taskId);
+    } else if (targetStatus === "DONE") {
+      recordTaskEndTime(taskId);
+    }
+
+    const currentSec = getTaskTimersMap()[taskId] || 0;
+    updateCardTimerVisibility(itemEl, currentSec);
+
+    colBody.appendChild(itemEl);
+
+    if (targetStatus !== "IN_PROGRESS") {
+      removeTaskFromTimer(taskId);
+    }
+
+    filterAndSortKanban();
+    renderTimerUI();
+
+    if (!skipNetwork) {
+      await fetch(`/dashboard/tasks/${taskId}/move/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-CSRFToken": CSRF_TOKEN,
+        },
+        body: `status=${encodeURIComponent(targetStatus)}`,
+      });
+    }
+  }
+
+  function handleCircleToggle(e, formEl) {
+    e.preventDefault();
+    e.stopPropagation();
+    const itemEl = formEl.closest(".kanban-item");
+    if (!itemEl) return;
+    const nextStatus = itemEl.dataset.status === "DONE" ? "TODO" : "DONE";
+    transitionTaskToStatus(itemEl, nextStatus);
+  }
+
   /* Drag-and-Drop between Kanban Columns */
   let draggedItem = null;
 
@@ -879,46 +1153,7 @@
     col.classList.remove("drag-over");
     if (!draggedItem || draggedItem.dataset.status === targetStatus) return;
 
-    const taskId = draggedItem.dataset.id;
-    const colBody = document.getElementById("col-" + targetStatus);
-    const emptyMsg = colBody.querySelector(".kanban-empty");
-    if (emptyMsg) emptyMsg.remove();
-
-    draggedItem.dataset.status = targetStatus;
-    const circleBtn = draggedItem.querySelector(".kanban-circle-btn");
-    circleBtn.className = "kanban-circle-btn" + (targetStatus === "DONE" ? " done" : targetStatus === "IN_PROGRESS" ? " in-progress" : "");
-    circleBtn.innerHTML = targetStatus === "DONE" ? '<i class="fa-solid fa-check"></i>' : "";
-
-    // Ensure timer readout exists if moved from TODO into IN_PROGRESS or DONE
-    const subEl = draggedItem.querySelector(".kanban-date-sub");
-    if (subEl && !draggedItem.querySelector(".kanban-task-timer")) {
-      const wrap = document.createElement("div");
-      wrap.className = "kanban-sub-row";
-      subEl.parentNode.insertBefore(wrap, subEl);
-      wrap.appendChild(subEl);
-      const timerSpan = document.createElement("span");
-      timerSpan.className = "kanban-task-timer";
-      timerSpan.id = "task-timer-" + taskId;
-      timerSpan.textContent = formatHMS(getTaskTimersMap()[taskId] || 0);
-      wrap.appendChild(timerSpan);
-    }
-
-    // Stop active timer if dropped into DONE
-    if (targetStatus === "DONE" && typeof removeTaskFromTimer === "function") {
-      removeTaskFromTimer(taskId);
-    }
-
-    colBody.appendChild(draggedItem);
-    filterAndSortKanban();
-
-    await fetch(`/dashboard/tasks/${taskId}/move/`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "X-CSRFToken": CSRF_TOKEN,
-      },
-      body: `status=${encodeURIComponent(targetStatus)}`,
-    });
+    await transitionTaskToStatus(draggedItem, targetStatus);
   }
   
   /* Dynamic Task Focus Timer & Weekly Accumulated Time */
@@ -929,6 +1164,7 @@
   let activeTasks = []; // Array of { id, name }
   let isRunning = false;
   let timerInterval = null;
+  let lastRenderedChipSignature = "";
 
   function formatHMS(totalSec) {
     const hrs = String(Math.floor(totalSec / 3600)).padStart(2, "0");
@@ -957,8 +1193,10 @@
     const map = getTaskTimersMap();
     map[taskId] = sec;
     localStorage.setItem(TASK_TIMERS_KEY, JSON.stringify(map));
-    const cardTimer = document.getElementById("task-timer-" + taskId);
-    if (cardTimer) cardTimer.textContent = formatHMS(sec);
+    const itemEl = document.querySelector(`.kanban-item[data-id="${taskId}"]`);
+    if (itemEl) {
+      updateCardTimerVisibility(itemEl, sec);
+    }
   }
 
   function syncAllCardTimers() {
@@ -968,7 +1206,12 @@
       const dbSec = parseInt(el.dataset.initSec || "0", 10) || 0;
       const val = Math.max(map[id] || 0, dbSec);
       map[id] = val;
-      el.textContent = formatHMS(val);
+      const itemEl = el.closest(".kanban-item");
+      if (itemEl) {
+        updateCardTimerVisibility(itemEl, val);
+      } else {
+        el.textContent = formatHMS(val);
+      }
     });
     localStorage.setItem(TASK_TIMERS_KEY, JSON.stringify(map));
   }
@@ -981,28 +1224,42 @@
 
     if (activeTasks.length > 0) {
       bar.classList.add("has-active-task");
-      chipsContainer.innerHTML = activeTasks
-        .map(
-          (t) => `
-          <span class="timer-task-chip">
-            <span>${t.name}</span>
-            <span class="chip-time">${formatHMS(timersMap[t.id] || 0)}</span>
-            <button type="button" onclick="removeTaskFromTimer('${t.id}')" title="Remove from timer">
-              <i class="fa-solid fa-xmark"></i>
-            </button>
-          </span>`
-        )
-        .join("");
+      const sig = activeTasks.map((t) => `${t.id}:${t.name}`).join("|");
+      if (sig !== lastRenderedChipSignature) {
+        lastRenderedChipSignature = sig;
+        chipsContainer.innerHTML = activeTasks
+          .map(
+            (t) => `
+            <span class="timer-task-chip" data-chip-id="${t.id}">
+              <span>${t.name}</span>
+              <span class="chip-time" id="chip-time-${t.id}">${formatHMS(timersMap[t.id] || 0)}</span>
+              <button type="button" onclick="removeTaskFromTimer('${t.id}')" title="Remove from timer">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </span>`
+          )
+          .join("");
+      } else {
+        activeTasks.forEach((t) => {
+          const span = document.getElementById("chip-time-" + t.id);
+          if (span) span.textContent = formatHMS(timersMap[t.id] || 0);
+        });
+      }
     } else {
       bar.classList.remove("has-active-task");
-      chipsContainer.innerHTML = "";
+      if (lastRenderedChipSignature !== "") {
+        lastRenderedChipSignature = "";
+        chipsContainer.innerHTML = "";
+      }
     }
 
     document.querySelectorAll(".kanban-item").forEach((el) => {
-      el.classList.toggle("is-tracking", activeIds.has(el.dataset.id));
+      const shouldTrack = activeIds.has(el.dataset.id) && el.dataset.status === "IN_PROGRESS";
+      if (el.classList.contains("is-tracking") !== shouldTrack) {
+        el.classList.toggle("is-tracking", shouldTrack);
+      }
     });
 
-    // Main clock shows the most recently added active task's timer (or 00:00:00)
     const primaryTask = activeTasks[activeTasks.length - 1];
     const mainSec = primaryTask ? timersMap[primaryTask.id] || 0 : 0;
     document.getElementById("timerDisplay").textContent = formatHMS(mainSec);
@@ -1014,41 +1271,7 @@
   }
 
   async function moveTaskToInProgress(itemEl) {
-    if (!itemEl || itemEl.dataset.status === "IN_PROGRESS") return;
-    const taskId = itemEl.dataset.id;
-    const colBody = document.getElementById("col-IN_PROGRESS");
-    const emptyMsg = colBody.querySelector(".kanban-empty");
-    if (emptyMsg) emptyMsg.remove();
-
-    itemEl.dataset.status = "IN_PROGRESS";
-    const circleBtn = itemEl.querySelector(".kanban-circle-btn");
-    circleBtn.className = "kanban-circle-btn in-progress";
-    circleBtn.innerHTML = "";
-
-    const subEl = itemEl.querySelector(".kanban-date-sub");
-    if (subEl && !itemEl.querySelector(".kanban-task-timer")) {
-      const wrap = document.createElement("div");
-      wrap.className = "kanban-sub-row";
-      subEl.parentNode.insertBefore(wrap, subEl);
-      wrap.appendChild(subEl);
-      const timerSpan = document.createElement("span");
-      timerSpan.className = "kanban-task-timer";
-      timerSpan.id = "task-timer-" + taskId;
-      timerSpan.textContent = formatHMS(getTaskTimersMap()[taskId] || 0);
-      wrap.appendChild(timerSpan);
-    }
-
-    colBody.appendChild(itemEl);
-    filterAndSortKanban();
-
-    await fetch(`/dashboard/tasks/${taskId}/move/`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "X-CSRFToken": CSRF_TOKEN,
-      },
-      body: `status=IN_PROGRESS`,
-    });
+    await transitionTaskToStatus(itemEl, "IN_PROGRESS");
   }
 
   function selectTaskForTimer(e, itemEl) {
@@ -1060,7 +1283,6 @@
     const existingIdx = activeTasks.findIndex((t) => t.id === id);
 
     if (existingIdx !== -1) {
-      // Clicking an already-active card toggles it off
       activeTasks.splice(existingIdx, 1);
       saveActiveTasks();
       if (activeTasks.length === 0) {
@@ -1074,6 +1296,7 @@
 
     activeTasks.push({ id, name });
     saveActiveTasks();
+    recordTaskStartTime(id);
 
     if (itemEl.dataset.status === "TODO") {
       moveTaskToInProgress(itemEl);
@@ -1086,7 +1309,7 @@
   }
 
   function removeTaskFromTimer(taskId) {
-    activeTasks = activeTasks.filter((t) => t.id !== taskId);
+    activeTasks = activeTasks.filter((t) => String(t.id) !== String(taskId));
     saveActiveTasks();
     if (activeTasks.length === 0) {
       pauseTimerLoop();
@@ -1103,7 +1326,23 @@
     document.getElementById("timerPlayIcon").className = "fa-solid fa-pause";
     document.getElementById("timerResetBtn").style.display = "inline-flex";
 
+    activeTasks.forEach((t) => recordTaskStartTime(t.id));
+
     timerInterval = setInterval(() => {
+      activeTasks = activeTasks.filter((t) => {
+        const el = document.querySelector(`.kanban-item[data-id="${t.id}"]`);
+        return el && el.dataset.status === "IN_PROGRESS";
+      });
+      saveActiveTasks();
+
+      if (activeTasks.length === 0) {
+        pauseTimerLoop();
+        document.getElementById("timerMainBtn").textContent = "Start";
+        document.getElementById("timerResetBtn").style.display = "none";
+        renderTimerUI();
+        return;
+      }
+
       localStorage.setItem(WEEK_STORAGE_KEY, String(getWeeklySeconds() + 1));
       const map = getTaskTimersMap();
       activeTasks.forEach((t) => {
@@ -1137,6 +1376,7 @@
           const name = candidate.dataset.rawTitle || candidate.querySelector(".kanban-task-title").textContent.trim();
           activeTasks.push({ id, name });
           saveActiveTasks();
+          recordTaskStartTime(id);
           if (candidate.dataset.status === "TODO") {
             moveTaskToInProgress(candidate);
           }
@@ -1171,7 +1411,7 @@
       if (Array.isArray(saved)) {
         activeTasks = saved.filter((t) => {
           const el = document.querySelector(`.kanban-item[data-id="${t.id}"]`);
-          return el && el.dataset.status !== "DONE";
+          return el && el.dataset.status === "IN_PROGRESS";
         });
         saveActiveTasks();
         if (activeTasks.length > 0) {
