@@ -315,6 +315,21 @@
 
       <!-- Real Page Content (Revealed on Load) -->
       <div id="pageRealContent" style="display: none">
+        {% if messages %}
+          <div style="margin-bottom: 18px; display: flex; flex-direction: column; gap: 8px;">
+            {% for message in messages %}
+              <div class="glass-card" style="padding: 12px 16px; border-radius: 12px; font-size: 0.88rem; font-weight: 500;
+                  {% if message.tags == 'error' %}
+                    background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.45); color: #fca5a5;
+                  {% else %}
+                    background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.45); color: #6ee7b7;
+                  {% endif %}">
+                <i class="fa-solid {% if message.tags == 'error' %}fa-circle-exclamation{% else %}fa-circle-check{% endif %}" style="margin-right: 8px;"></i>
+                {{ message }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
         {% block app_content %}{% endblock %}
       </div>
     </main>
@@ -396,6 +411,38 @@
 
   checkDueHabitReminders();
   setInterval(checkDueHabitReminders, 10000);
+
+  function checkDueSubscriptionReminders() {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+  const subs = JSON.parse(localStorage.getItem("lifeflow_sub_reminders") || "[]");
+  if (!subs.length) return;
+
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const todayDate = new Date(todayStr + "T00:00:00");
+  let updated = false;
+
+  subs.forEach((sub) => {
+    const billDate = new Date(sub.nextDate + "T00:00:00");
+    const diffDays = Math.round((billDate - todayDate) / (1000 * 60 * 60 * 24));
+
+    if (diffDays >= 0 && diffDays <= 3 && sub.lastNotifiedDate !== todayStr) {
+      const whenText = diffDays === 0 ? "today" : diffDays === 1 ? "tomorrow" : `in ${diffDays} days`;
+      new Notification(`Upcoming Payment: ${sub.name}`, {
+        body: `${sub.cost} is due ${whenText} (${sub.nextDate}).`,
+      });
+      sub.lastNotifiedDate = todayStr;
+      updated = true;
+    }
+  });
+
+  if (updated) {
+    localStorage.setItem("lifeflow_sub_reminders", JSON.stringify(subs));
+  }
+}
+
+document.addEventListener("DOMContentLoaded", checkDueSubscriptionReminders);
 
   function toggleDesktopSidebar() {
     const layout = document.getElementById("appLayout");
@@ -557,10 +604,30 @@
     });
 
     if (!isOpen) {
+      const btnRect = btn.getBoundingClientRect();
+      // Find nearest ancestor with backdrop-filter/transform (e.g., .glass-card)
+      const containingCard = btn.closest(".glass-card");
+      const offsetRect = containingCard
+        ? containingCard.getBoundingClientRect()
+        : { top: 0, left: 0 };
+
+      dropdown.style.position = "fixed";
+      dropdown.style.right = "auto";
+      dropdown.style.bottom = "auto";
+      dropdown.style.left = `${Math.max(12, btnRect.right - offsetRect.left - 140)}px`;
+
+      if (window.innerHeight - btnRect.bottom < 110) {
+        dropdown.style.top = `${btnRect.top - offsetRect.top - 92}px`;
+      } else {
+        dropdown.style.top = `${btnRect.bottom - offsetRect.top + 6}px`;
+      }
+
       dropdown.classList.add("open");
       row?.classList.add("menu-open");
     }
   };
+
+  window.toggleWorkoutMenu = window.toggleLfActionMenu;
 
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".lf-action-menu-wrap")) {
@@ -570,6 +637,15 @@
       });
     }
   });
+
+  document.addEventListener("scroll", (e) => {
+    if (e.target !== document) {
+      document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
+        menu.classList.remove("open");
+        menu.closest(".habit-row, .workout-item")?.classList.remove("menu-open");
+      });
+    }
+  }, true);
 
   document.addEventListener("DOMContentLoaded", () => {
     // Auto-bind clicks for pill bars that don't use inline onclick=""

@@ -557,7 +557,7 @@
     const themeIcon = document.getElementById("themeIcon");
     const htmlElement = document.documentElement;
 
-    const savedTheme = localStorage.getItem("lifeflow-theme") || "light";
+    const savedTheme = localStorage.getItem("lifeflow_theme") || "light";
     htmlElement.setAttribute("data-theme", savedTheme);
     updateThemeIcon(savedTheme);
 
