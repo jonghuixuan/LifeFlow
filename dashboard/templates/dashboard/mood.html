@@ -292,6 +292,21 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: linear-gradient(
+      135deg,
+      rgba(38, 41, 49, 0.94) 0%,
+      rgba(31, 34, 41, 0.92) 100%
+    );
+  }
+
+  html:not([data-theme="dark"]) .mood-entry-card {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(248, 250, 252, 0.82) 100%
+    );
   }
 
   .mood-form-top-row {
