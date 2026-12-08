@@ -449,18 +449,21 @@
               <i class="fa-solid fa-check"></i> Paid
             </button>
 
-            <form
-              method="post"
-              action="{% url 'delete_subscription' sub.pk %}"
-              onsubmit="return confirm('Cancel and remove {{ sub.service_name|escapejs }}?');"
-              style="margin: 0;"
-            >
-              {% csrf_token %}
-              <button type="submit" class="sub-quick-btn cancel" title="Cancel subscription">
-                <i class="fa-solid fa-xmark"></i> Cancel
-              </button>
-            </form>
-          </div>
+            <button
+            type="button"
+            class="sub-quick-btn cancel"
+            title="Cancel subscription"
+            onclick="openDeleteConfirmModal({
+              title: 'Cancel Subscription',
+              prefix: 'Are you sure you want to cancel and remove',
+              btnLabel: 'Cancel Subscription',
+              name: '{{ sub.service_name|escapejs }}',
+              url: '{% url 'delete_subscription' sub.pk %}'
+            })"
+          >
+            <i class="fa-solid fa-xmark"></i> Cancel
+          </button>
+        </div>
           {% endif %}
         </div>
       </div>
@@ -482,22 +485,19 @@
           <img src="{% static 'dashboard/images/edit_button.png' %}" alt="Edit" />
         </button>
 
-        <form
-          method="post"
-          action="{% url 'delete_subscription' sub.pk %}"
-          onsubmit="return confirm('Delete {{ sub.service_name|escapejs }}?');"
-          style="margin: 0;"
+        <button
+          type="button"
+          class="sub-icon-action-btn"
+          title="Delete Subscription"
+          aria-label="Delete Subscription"
+          onclick="openDeleteConfirmModal({
+            title: 'Delete Subscription',
+            name: '{{ sub.service_name|escapejs }}',
+            url: '{% url 'delete_subscription' sub.pk %}'
+          })"
         >
-          {% csrf_token %}
-          <button
-            type="submit"
-            class="sub-icon-action-btn"
-            title="Delete Subscription"
-            aria-label="Delete Subscription"
-          >
-            <img src="{% static 'dashboard/images/delete_button.png' %}" alt="Delete" />
-          </button>
-        </form>
+          <img src="{% static 'dashboard/images/delete_button.png' %}" alt="Delete" />
+        </button>
       </div>
     </div>
     {% empty %}
@@ -543,7 +543,7 @@
           name="cost"
           id="subCost"
           class="lf-input"
-          placeholder="28.85"
+          placeholder="0.00"
           pattern="^\d+(\.\d{1,2})?$"
           oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/^(\d*\.\d{2}).*$/, '$1');"
           required

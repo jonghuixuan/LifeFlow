@@ -597,14 +597,24 @@
               <span>Edit</span>
             </button>
 
-            <form method="post" action="{% url 'delete_habit' habit.pk %}" style="margin: 0;"
-                  onsubmit="return confirm('Delete this habit?');">
-              {% csrf_token %}
-              <button type="submit" class="lf-action-item danger">
-                <i class="fa-regular fa-trash-can"></i>
-                <span>Delete</span>
-              </button>
-            </form>
+            <button
+              type="button"
+              class="lf-action-item danger"
+              onclick="
+                document.querySelectorAll('.lf-action-dropdown.open').forEach(m => {
+                  m.classList.remove('open');
+                  m.closest('.habit-row')?.classList.remove('menu-open');
+                });
+                openDeleteConfirmModal({
+                  title: 'Delete Habit',
+                  name: '{{ habit.name|escapejs }}',
+                  url: '{% url 'delete_habit' habit.pk %}'
+                });
+              "
+            >
+              <i class="fa-regular fa-trash-can"></i>
+              <span>Delete</span>
+            </button>
           </div>
         </div>
       </div>
