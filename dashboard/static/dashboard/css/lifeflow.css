@@ -190,6 +190,10 @@ body {
   border-radius: 16px;
   color: var(--card-text);
   box-shadow: var(--glass-shadow);
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  isolation: isolate;
   transition:
     transform 0.25s ease,
     border-color 0.25s ease,
@@ -255,6 +259,8 @@ body {
   left: 0;
   bottom: 0;
   z-index: 1040;
+  transform: translateZ(0);
+  contain: paint;
   transition:
     width 0.25s ease,
     transform 0.3s ease,
@@ -1783,7 +1789,8 @@ select.lf-select-arrow option {
   white-space: nowrap;
 }
 
-.lf-delete-modal-box {
+.lf-delete-modal-box,
+#globalDeleteModal .lf-modal-box {
   max-width: 400px;
   padding: 0;
 }
@@ -1799,7 +1806,8 @@ select.lf-select-arrow option {
   color: var(--text-main);
 }
 
-.lf-btn-danger {
+.lf-btn-danger,
+#globalDeleteConfirmBtn {
   background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
   color: #ffffff;
   border: 1px solid rgba(248, 113, 113, 0.45);
@@ -1816,75 +1824,9 @@ select.lf-select-arrow option {
   white-space: nowrap;
 }
 
-.lf-btn-danger:hover {
+.lf-btn-danger:hover,
+#globalDeleteConfirmBtn:hover {
   transform: translateY(-1px);
   box-shadow: 0 6px 22px rgba(239, 68, 68, 0.48);
   filter: brightness(1.06);
-}
-
-/* Global Delete Confirmation Modal */
-#globalDeleteModal .lf-modal-box {
-  max-width: 400px;
-  padding: 0;
-}
-
-#globalDeleteModal .lf-modal-header-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px 24px;
-  border-bottom: 1px solid var(--divider-line);
-}
-
-#globalDeleteModal .lf-modal-header-bar h3 {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--text-main);
-  margin: 0;
-}
-
-#globalDeleteModal .lf-modal-close-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-sub);
-  font-size: 1.1rem;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-
-#globalDeleteModal .lf-modal-close-btn:hover {
-  background: var(--nav-hover-bg);
-  color: var(--text-main);
-}
-
-#globalDeleteModal .lf-modal-body-pad {
-  padding: 20px 24px 10px;
-}
-
-#globalDeleteModal .lf-modal-footer-bar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 16px 24px 20px;
-  border-top: 1px solid var(--divider-line);
-  margin-top: 8px;
-}
-
-#globalDeleteConfirmBtn {
-  background: #ef4444;
-  border-color: #ef4444;
-  color: #ffffff;
-  white-space: nowrap;
-}
-
-#globalDeleteConfirmBtn:hover {
-  background: #dc2626;
-  border-color: #dc2626;
 }
