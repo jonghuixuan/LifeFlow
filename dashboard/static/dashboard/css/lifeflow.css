@@ -1710,11 +1710,12 @@ select.lf-select-arrow option {
 
 .lf-scroll-thin::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 
 .lf-scroll-thin::-webkit-scrollbar-track {
   background: transparent;
-  margin: 6px 0;
+  margin: 6px;
 }
 
 .lf-scroll-thin::-webkit-scrollbar-thumb {
