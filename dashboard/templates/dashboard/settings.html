@@ -384,24 +384,9 @@
     <h1>Settings</h1>
     <p>Configure workspace defaults, automation rules, security, and data backups.</p>
   </div>
-
-  {% if messages %}
-    {% for message in messages %}
-      <div class="lf-alert {% if 'error' in message.tags %}lf-alert-error{% else %}lf-alert-success{% endif %}">
-        <div class="d-flex align-items-center gap-2">
-          <i class="fa-solid {% if 'error' in message.tags %}fa-circle-exclamation{% else %}fa-circle-check{% endif %}"></i>
-          <span>{{ message }}</span>
-        </div>
-        <button type="button" class="lf-alert-close" onclick="this.parentElement.remove()" aria-label="Close">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-    {% endfor %}
-  {% endif %}
-
   <div class="settings-shell">
     <!-- Left Vertical Navigation Rail -->
-    <aside class="glass-card settings-nav">
+    <aside class="glass-card settings-nav lf-scroll-thin">
       <button type="button" class="settings-tab-btn active" onclick="switchTab('workspace', this)">
         <i class="fa-solid fa-sliders"></i>
         <span>Workspace Rules</span>

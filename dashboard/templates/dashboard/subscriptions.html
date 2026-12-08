@@ -98,16 +98,99 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 16px;
   }
+
   .sub-item-card {
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .sub-card-main {
+    width: 100%;
     padding: 16px 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 14px;
+    border-radius: inherit;
+    background: transparent;
+    transform: translateX(0);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
   }
-  .sub-item-card.menu-open {
-    z-index: 20;
+
+  .sub-item-card:hover .sub-card-main,
+  .sub-item-card.actions-revealed .sub-card-main {
+    background: var(--nav-hover-bg);
   }
+
+  .sub-item-card.actions-revealed .sub-card-main {
+    transform: translateX(-126px);
+  }
+
+  .sub-hover-actions {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    transform: translate(24px, -50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.26s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sub-hover-actions form {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    line-height: 0;
+  }
+
+  .sub-item-card.actions-revealed .sub-hover-actions {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+  }
+
+  .sub-icon-action-btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.18s ease, filter 0.18s ease;
+  }
+
+  .sub-icon-action-btn:hover {
+    transform: scale(1.07);
+    filter: brightness(1.12);
+  }
+
+  .sub-icon-action-btn img {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+
+  @media (hover: none) {
+    .sub-item-card .sub-card-main {
+      transform: translateX(-126px);
+    }
+    .sub-hover-actions {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(0, -50%);
+    }
+  }
+
   .sub-left {
     display: flex;
     align-items: center;
@@ -176,6 +259,49 @@
     border-color: rgba(217, 119, 6, 0.45);
     color: #b45309;
   }
+
+  .sub-due-actions-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sub-quick-btn {
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: transform 0.15s ease, filter 0.15s ease, background 0.15s ease;
+    white-space: nowrap;
+  }
+  .sub-quick-btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+  }
+  .sub-quick-btn.paid {
+    background: rgba(74, 222, 128, 0.16);
+    border: 1px solid rgba(74, 222, 128, 0.45);
+    color: #4ade80;
+  }
+  html[data-theme="light"] .sub-quick-btn.paid {
+    background: rgba(22, 163, 74, 0.14);
+    border-color: rgba(22, 163, 74, 0.4);
+    color: #15803d;
+  }
+  .sub-quick-btn.cancel {
+    background: rgba(248, 113, 113, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.4);
+    color: #f87171;
+  }
+  html[data-theme="light"] .sub-quick-btn.cancel {
+    background: rgba(220, 38, 38, 0.12);
+    border-color: rgba(220, 38, 38, 0.35);
+    color: #b91c1c;
+  }
+
   .sub-empty-state {
     grid-column: 1 / -1;
     text-align: center;
@@ -204,12 +330,6 @@
   .preset-chip:hover {
     border-color: #38bdf8;
     color: var(--text-main);
-  }
-
-  .cost-currency-row {
-    display: grid;
-    grid-template-columns: 110px 1fr;
-    gap: 10px;
   }
 
   @media (max-width: 820px) {
@@ -283,58 +403,101 @@
   <div class="sub-grid" id="subscriptionGrid">
     {% for sub in subscriptions %}
     <div class="glass-card glass-card-hover sub-item-card workout-item" data-bucket="{{ sub.filter_bucket }}">
-      <div class="sub-left">
-        <div class="sub-brand-avatar" style="background: {{ sub.brand.bg }}; color: {{ sub.brand.color }};">
-          {% if sub.brand.logo_url %}
-          <img
-            src="{{ sub.brand.logo_url }}"
-            alt="{{ sub.service_name }}"
-            class="sub-brand-logo"
-            loading="lazy"
-            onload="if (this.naturalWidth <= 16) { this.style.display = 'none'; this.nextElementSibling.style.display = 'inline'; }"
-            onerror="this.style.display = 'none'; this.nextElementSibling.style.display = 'inline';"
-          />
-          <span style="display: none; font-size: {% if sub.brand.label|length > 3 %}0.78rem{% elif sub.brand.label|length > 2 %}0.92rem{% else %}1.2rem{% endif %}; letter-spacing: -0.02em;">{{ sub.brand.label }}</span>
-          {% else %}
-          <span style="font-size: {% if sub.brand.label|length > 3 %}0.78rem{% elif sub.brand.label|length > 2 %}0.92rem{% else %}1.2rem{% endif %}; letter-spacing: -0.02em;">{{ sub.brand.label }}</span>
+      <div class="sub-card-main">
+        <div class="sub-left">
+          <div class="sub-brand-avatar" style="background: {{ sub.brand.bg }}; color: {{ sub.brand.color }};">
+            {% if sub.brand.logo_url %}
+            <img
+              src="{{ sub.brand.logo_url }}"
+              alt="{{ sub.service_name }}"
+              class="sub-brand-logo"
+              loading="lazy"
+              onload="if (this.naturalWidth <= 16) { this.style.display = 'none'; this.nextElementSibling.style.display = 'inline'; }"
+              onerror="this.style.display = 'none'; this.nextElementSibling.style.display = 'inline';"
+            />
+            <span style="display: none; font-size: {% if sub.brand.label|length > 3 %}0.78rem{% elif sub.brand.label|length > 2 %}0.92rem{% else %}1.2rem{% endif %}; letter-spacing: -0.02em;">{{ sub.brand.label }}</span>
+            {% else %}
+            <span style="font-size: {% if sub.brand.label|length > 3 %}0.78rem{% elif sub.brand.label|length > 2 %}0.92rem{% else %}1.2rem{% endif %}; letter-spacing: -0.02em;">{{ sub.brand.label }}</span>
+            {% endif %}
+          </div>
+          <div>
+            <div class="sub-name">{{ sub.service_name }}</div>
+            <div class="sub-price">{{ sub.display_symbol }} {{ sub.cost|floatformat:2 }} / {{ sub.cycle_label }}</div>
+            <div class="sub-next">Next: {{ sub.next_billing_date|date:"M j, Y" }}</div>
+          </div>
+        </div>
+
+        <div class="sub-right">
+          {% if sub.warning_label %}
+          <span class="sub-warn-badge"><i class="fa-solid fa-triangle-exclamation"></i> {{ sub.warning_label }}</span>
           {% endif %}
-        </div>
-        <div>
-          <div class="sub-name">{{ sub.service_name }}</div>
-          <div class="sub-price">{{ sub.display_symbol }} {{ sub.cost|floatformat:2 }} / {{ sub.cycle_label }}</div>
-          <div class="sub-next">Next: {{ sub.next_billing_date|date:"M j, Y" }}</div>
-        </div>
-      </div>
 
-      <div class="sub-right">
-        {% if sub.warning_label %}
-        <span class="sub-warn-badge"><i class="fa-solid fa-triangle-exclamation"></i> {{ sub.warning_label }}</span>
-        {% endif %}
-
-        <div class="lf-action-menu-wrap">
-          <button type="button" class="more-icon-btn" onclick="toggleLfActionMenu(event, this)" title="Options">
-            <i class="fa-solid fa-ellipsis"></i>
-          </button>
-          <div class="lf-action-dropdown">
+          {% if sub.filter_bucket == 'today' or sub.next_billing_date|date:'Y-m-d' <= today_iso %}
+          <div class="sub-due-actions-row">
             <button
               type="button"
-              class="lf-action-item"
+              class="sub-quick-btn paid"
               data-url="{% url 'edit_subscription' sub.pk %}"
               data-name="{{ sub.service_name|escapejs }}"
               data-cost="{{ sub.cost }}"
               data-currency="{{ sub.currency_code }}"
               data-cycle="{{ sub.billing_cycle }}"
               data-date="{{ sub.next_billing_date|date:'Y-m-d' }}"
-              onclick="openSubModal(this)"
+              onclick="markSubscriptionPaid(this)"
+              title="Mark as paid and advance next billing date"
             >
-              <i class="fa-solid fa-pen"></i> Edit
+              <i class="fa-solid fa-check"></i> Paid
             </button>
-            <form method="post" action="{% url 'delete_subscription' sub.pk %}" onsubmit="return confirm('Delete {{ sub.service_name|escapejs }}?');">
+
+            <form
+              method="post"
+              action="{% url 'delete_subscription' sub.pk %}"
+              onsubmit="return confirm('Cancel and remove {{ sub.service_name|escapejs }}?');"
+              style="margin: 0;"
+            >
               {% csrf_token %}
-              <button type="submit" class="lf-action-item danger"><i class="fa-solid fa-trash"></i> Delete</button>
+              <button type="submit" class="sub-quick-btn cancel" title="Cancel subscription">
+                <i class="fa-solid fa-xmark"></i> Cancel
+              </button>
             </form>
           </div>
+          {% endif %}
         </div>
+      </div>
+
+      <div class="sub-hover-actions">
+        <button
+          type="button"
+          class="sub-icon-action-btn"
+          data-url="{% url 'edit_subscription' sub.pk %}"
+          data-name="{{ sub.service_name|escapejs }}"
+          data-cost="{{ sub.cost }}"
+          data-currency="{{ sub.currency_code }}"
+          data-cycle="{{ sub.billing_cycle }}"
+          data-date="{{ sub.next_billing_date|date:'Y-m-d' }}"
+          onclick="openSubModal(this)"
+          title="Edit Subscription"
+          aria-label="Edit Subscription"
+        >
+          <img src="{% static 'dashboard/images/edit_button.png' %}" alt="Edit" />
+        </button>
+
+        <form
+          method="post"
+          action="{% url 'delete_subscription' sub.pk %}"
+          onsubmit="return confirm('Delete {{ sub.service_name|escapejs }}?');"
+          style="margin: 0;"
+        >
+          {% csrf_token %}
+          <button
+            type="submit"
+            class="sub-icon-action-btn"
+            title="Delete Subscription"
+            aria-label="Delete Subscription"
+          >
+            <img src="{% static 'dashboard/images/delete_button.png' %}" alt="Delete" />
+          </button>
+        </form>
       </div>
     </div>
     {% empty %}
@@ -372,21 +535,19 @@
       </div>
 
       <div class="lf-form-group">
-        <label for="subCost">Currency &amp; Cost</label>
-        <div class="cost-currency-row">
-          <select name="currency" id="subCurrency" class="lf-input">
-            {% for code in currency_choices %}
-            <option value="{{ code }}" {% if code == default_currency %}selected{% endif %}>{{ code }}</option>
-            {% endfor %}
-          </select>
-          <div class="lf-num-wrap">
-            <input type="number" step="0.01" min="0.01" name="cost" id="subCost" class="lf-input" placeholder="28.85" required />
-            <div class="lf-num-spinners">
-              <button type="button" class="lf-num-spin-btn" onclick="stepModalNumber('subCost', 1)"><i class="fa-solid fa-chevron-up"></i></button>
-              <button type="button" class="lf-num-spin-btn" onclick="stepModalNumber('subCost', -1)"><i class="fa-solid fa-chevron-down"></i></button>
-            </div>
-          </div>
-        </div>
+        <label for="subCost">Cost ({{ currency_symbol }})</label>
+        <input type="hidden" name="currency" id="subCurrency" value="{{ default_currency }}" />
+        <input
+          type="text"
+          inputmode="decimal"
+          name="cost"
+          id="subCost"
+          class="lf-input"
+          placeholder="28.85"
+          pattern="^\d+(\.\d{1,2})?$"
+          oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/^(\d*\.\d{2}).*$/, '$1');"
+          required
+        />
       </div>
 
       <div class="lf-form-group">
@@ -469,17 +630,62 @@
     });
   });
 
+  const subCards = document.querySelectorAll("#subscriptionGrid .sub-item-card");
+  subCards.forEach((card) => {
+    let hoverTimer = null;
+
+    card.addEventListener("mouseenter", () => {
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => {
+        subCards.forEach((c) => {
+          if (c !== card) c.classList.remove("actions-revealed");
+        });
+        card.classList.add("actions-revealed");
+      }, 600);
+    });
+
+    card.addEventListener("mouseleave", () => {
+      clearTimeout(hoverTimer);
+      card.classList.remove("actions-revealed");
+    });
+  });
+
   function openSubModal(btn = null) {
-    document.querySelectorAll(".lf-action-dropdown.open").forEach((m) => m.classList.remove("open"));
     const isEdit = Boolean(btn);
     document.getElementById("modalTitle").textContent = isEdit ? "Edit Subscription" : "Add Subscription";
     document.getElementById("subForm").action = isEdit ? btn.dataset.url : "{% url 'add_subscription' %}";
     document.getElementById("subName").value = isEdit ? btn.dataset.name : "";
-    document.getElementById("subCurrency").value = isEdit ? (btn.dataset.currency || DEFAULT_CURRENCY) : DEFAULT_CURRENCY;
+    document.getElementById("subCurrency").value = DEFAULT_CURRENCY;
     document.getElementById("subCost").value = isEdit ? btn.dataset.cost : "";
     document.getElementById("subCycle").value = isEdit ? btn.dataset.cycle : "MONTHLY";
     subDatePicker.setDate(isEdit ? btn.dataset.date : "{{ today_iso }}", true, "Y-m-d");
     openLfModal("subModal");
+  }
+
+  function advanceBillingDate(dateStr, cycle) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const targetYear = cycle === "YEARLY" ? y + 1 : y;
+    const targetMonthIndex = cycle === "YEARLY" ? m - 1 : m;
+    const lastDayOfTargetMonth = new Date(targetYear, targetMonthIndex + 1, 0).getDate();
+    const clampedDay = Math.min(d, lastDayOfTargetMonth);
+    const nextDate = new Date(targetYear, targetMonthIndex, clampedDay);
+
+    const yyyy = nextDate.getFullYear();
+    const mm = String(nextDate.getMonth() + 1).padStart(2, "0");
+    const dd = String(nextDate.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  function markSubscriptionPaid(btn) {
+    const nextDate = advanceBillingDate(btn.dataset.date, btn.dataset.cycle);
+    const form = document.getElementById("subForm");
+    form.action = btn.dataset.url;
+    document.getElementById("subName").value = btn.dataset.name;
+    document.getElementById("subCurrency").value = btn.dataset.currency || DEFAULT_CURRENCY;
+    document.getElementById("subCost").value = btn.dataset.cost;
+    document.getElementById("subCycle").value = btn.dataset.cycle;
+    subDatePicker.setDate(nextDate, true, "Y-m-d");
+    form.submit();
   }
 
   (function syncSubscriptionNotifications() {
@@ -495,12 +701,16 @@
       {% endfor %}
     ];
 
-    const dueList = [];
+    const dueItems = [];
     subs.forEach((sub) => {
       const diffDays = Math.round((new Date(sub.nextDate + "T00:00:00") - todayDate) / 86400000);
       if (diffDays >= 0 && diffDays <= REMINDER_WINDOW) {
         const whenText = diffDays === 0 ? "today" : diffDays === 1 ? "tomorrow" : `in ${diffDays} days`;
-        dueList.push(`<strong>${sub.name}</strong> (${sub.cost} — due ${whenText})`);
+        dueItems.push({
+          diffDays,
+          html: `<strong>${sub.name}</strong> (${sub.cost} — due ${whenText})`,
+        });
+
         if ("Notification" in window && Notification.permission === "granted" && sub.lastNotifiedDate !== todayStr) {
           new Notification(`Upcoming Payment: ${sub.name}`, { body: `${sub.cost} is due ${whenText} (${sub.nextDate}).` });
           sub.lastNotifiedDate = todayStr;
@@ -510,8 +720,18 @@
 
     localStorage.setItem("lifeflow_sub_reminders", JSON.stringify(subs));
 
-    if (dueList.length) {
-      document.getElementById("subDueBannerText").innerHTML = `Upcoming bill reminder: ${dueList.join(", ")}`;
+    if (dueItems.length) {
+      dueItems.sort((a, b) => a.diffDays - b.diffDays);
+      const topThree = dueItems.slice(0, 3).map(item => item.html);
+      const extraCount = dueItems.length - 3;
+      const suffix = extraCount > 0
+        ? `<div style="margin-top: 2px; font-size: 0.82rem; color: var(--text-sub);"><strong>+${extraCount} more</strong></div>`
+        : "";
+
+      document.getElementById("subDueBannerText").innerHTML =
+        `<div style="font-weight: 700; margin-bottom: 3px;">Upcoming bill reminder</div>` +
+        `<div>${topThree.join(", ")}</div>` +
+        suffix;
       document.getElementById("subDueBanner").style.display = "flex";
       if ("Notification" in window && Notification.permission === "default") {
         document.getElementById("enableSubNotifBtn").style.display = "inline-flex";
