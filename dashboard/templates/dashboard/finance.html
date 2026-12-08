@@ -176,6 +176,75 @@
     margin-bottom: 20px;
   }
 
+  .tx-toolbar-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+
+  .tx-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .tx-search-wrap .tx-search-icon {
+    position: absolute;
+    left: 12px;
+    color: var(--text-sub);
+    font-size: 0.84rem;
+    pointer-events: none;
+  }
+
+  .tx-search-input {
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    color: var(--text-main);
+    border-radius: 12px;
+    padding: 7px 32px 7px 34px;
+    font-size: 0.85rem;
+    min-width: 210px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .tx-search-input::placeholder {
+    color: var(--text-sub);
+    opacity: 0.8;
+  }
+
+  .tx-search-input:focus {
+    outline: none;
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  }
+
+  .tx-search-clear {
+    position: absolute;
+    right: 8px;
+    background: transparent;
+    border: none;
+    color: var(--text-sub);
+    font-size: 0.8rem;
+    padding: 4px;
+    cursor: pointer;
+    display: none;
+    line-height: 1;
+  }
+
+  .tx-search-clear:hover {
+    color: var(--text-main);
+  }
+
+  @media (max-width: 640px) {
+    .tx-toolbar-controls,
+    .tx-search-wrap,
+    .tx-search-input {
+      width: 100%;
+    }
+  }
+
   .tx-filter-wrap {
     position: relative;
   }
@@ -1556,11 +1625,18 @@
 
         <!-- 2. Amount -->
         <div class="lf-form-group">
-          <label>Amount</label>
-          <input type="text" inputmode="decimal" name="amount" class="lf-input" placeholder="e.g., 500, 1000.00"
+          <label for="recordAmountInput">Amount ({{ currency_symbol }})</label>
+          <input
+            type="text"
+            inputmode="decimal"
+            name="amount"
+            id="recordAmountInput"
+            class="lf-input"
+            placeholder="28.85"
             pattern="^\d+(\.\d{1,2})?$"
             oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/^(\d*\.\d{2}).*$/, '$1');"
-            required />
+            required
+          />
         </div>
 
         <!-- 3. Title / Merchant Name -->
@@ -1866,27 +1942,65 @@
 
     let activeType = "all";
     let activeCategory = "all";
+    let searchQuery = "";
 
     const rows = document.querySelectorAll("#transactionList .tx-row");
     const tabBtns = document.querySelectorAll("#txFilterPills .lf-filter-pill");
     const budgetFill = document.getElementById("budgetFill");
     const filterEmpty = document.getElementById("txFilterEmpty");
+    const topSearchInput = document.querySelector('input[placeholder*="Search anything"]');
+
     if (budgetFill) {
       budgetFill.style.width = (budgetFill.dataset.progress || 0) + "%";
     }
 
     function filterTransactions() {
       let visibleCount = 0;
+      const q = searchQuery.trim().toLowerCase();
+
       rows.forEach((row) => {
         const matchType = activeType === "all" || row.dataset.type === activeType;
         const matchCat = activeCategory === "all" || row.dataset.category === activeCategory;
-        const isVisible = matchType && matchCat;
+
+        const title = (row.dataset.title || "").toLowerCase();
+        const category = (row.dataset.category || "").toLowerCase();
+        const amount = (row.dataset.amount || "").toLowerCase();
+        const rawDate = (row.dataset.date || "").toLowerCase();
+        const dateText = (row.querySelector(".tx-date")?.textContent || "").toLowerCase();
+
+        const matchSearch =
+          !q ||
+          title.includes(q) ||
+          category.includes(q) ||
+          amount.includes(q) ||
+          rawDate.includes(q) ||
+          dateText.includes(q);
+
+        const isVisible = matchType && matchCat && matchSearch;
         row.style.display = isVisible ? "block" : "none";
         if (isVisible) visibleCount++;
       });
+
       if (filterEmpty && rows.length > 0) {
         filterEmpty.style.display = visibleCount === 0 ? "flex" : "none";
       }
+    }
+
+    if (topSearchInput) {
+      topSearchInput.placeholder = "Search transactions (title, category, amount)...";
+
+      topSearchInput.addEventListener("input", () => {
+        searchQuery = topSearchInput.value;
+        filterTransactions();
+      });
+
+      topSearchInput.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && searchQuery) {
+          topSearchInput.value = "";
+          searchQuery = "";
+          filterTransactions();
+        }
+      });
     }
 
     tabBtns.forEach((btn) => {
