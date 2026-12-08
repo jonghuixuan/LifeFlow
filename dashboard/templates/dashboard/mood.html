@@ -112,27 +112,28 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 34px;
+    height: 36px;
   }
 
   .mood-day-btn {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     border: 1.5px solid transparent;
     background: transparent;
     color: var(--text-main);
     font-size: 0.85rem;
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.18s ease;
+    transition: transform 0.15s ease, box-shadow 0.18s ease, background 0.18s ease;
   }
 
   .mood-day-btn:hover {
     background: var(--nav-hover-bg);
+    transform: scale(1.06);
   }
 
   .mood-day-btn.other-month {
@@ -140,41 +141,89 @@
     opacity: 0.42;
   }
 
+  /* High-Contrast Mood Pills — Light Mode Default */
   .mood-day-btn.mood-1 {
-    background: rgba(239, 68, 68, 0.22);
-    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(220, 38, 38, 0.45);
+    color: #b91c1c;
+    font-weight: 700;
   }
 
   .mood-day-btn.mood-2 {
     background: rgba(249, 115, 22, 0.22);
-    color: #fdba74;
+    border-color: rgba(234, 88, 12, 0.48);
+    color: #c2410c;
+    font-weight: 700;
   }
 
   .mood-day-btn.mood-3 {
-    background: rgba(234, 179, 8, 0.22);
-    color: #fde047;
+    background: rgba(234, 179, 8, 0.26);
+    border-color: rgba(202, 138, 4, 0.55);
+    color: #854d0e;
+    font-weight: 700;
   }
 
   .mood-day-btn.mood-4 {
-    background: rgba(163, 230, 53, 0.2);
-    color: #bef264;
+    background: rgba(132, 204, 22, 0.24);
+    border-color: rgba(101, 163, 13, 0.5);
+    color: #3f6212;
+    font-weight: 700;
   }
 
   .mood-day-btn.mood-5 {
-    background: rgba(34, 197, 94, 0.22);
-    color: #86efac;
+    background: rgba(16, 185, 129, 0.22);
+    border-color: rgba(5, 150, 105, 0.5);
+    color: #065f46;
+    font-weight: 700;
   }
 
+  /* Dark Mode Mood Pills */
+  html[data-theme="dark"] .mood-day-btn.mood-1 {
+    background: rgba(239, 68, 68, 0.28);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+  }
+
+  html[data-theme="dark"] .mood-day-btn.mood-2 {
+    background: rgba(249, 115, 22, 0.28);
+    border-color: rgba(251, 146, 60, 0.45);
+    color: #fed7aa;
+  }
+
+  html[data-theme="dark"] .mood-day-btn.mood-3 {
+    background: rgba(234, 179, 8, 0.28);
+    border-color: rgba(250, 204, 21, 0.45);
+    color: #fef08a;
+  }
+
+  html[data-theme="dark"] .mood-day-btn.mood-4 {
+    background: rgba(163, 230, 53, 0.26);
+    border-color: rgba(190, 242, 100, 0.45);
+    color: #ecfccb;
+  }
+
+  html[data-theme="dark"] .mood-day-btn.mood-5 {
+    background: rgba(34, 197, 94, 0.28);
+    border-color: rgba(74, 222, 128, 0.45);
+    color: #bbf7d0;
+  }
+
+  /* Selected Date Indicator (Crisp Ring in Both Light & Dark Modes) */
   .mood-day-btn.selected {
-    border-color: #eab308;
-    box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.22);
-    font-weight: 700;
+    border: 2px solid #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.24);
+    font-weight: 800;
+  }
+
+  html[data-theme="dark"] .mood-day-btn.selected {
+    border: 2px solid #facc15;
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.26);
   }
 
   /* Future dates (not over yet) cannot be selected */
   .mood-day-btn.future-day {
     color: var(--text-sub);
-    opacity: 0.28;
+    opacity: 0.34;
     cursor: not-allowed;
     pointer-events: none;
   }
@@ -207,8 +256,8 @@
 
   .mood-gauge-wrap {
     position: relative;
-    width: 164px;
-    height: 164px;
+    width: 170px;
+    height: 170px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -216,9 +265,19 @@
   }
 
   .mood-gauge-svg {
-    width: 164px;
-    height: 164px;
+    width: 170px;
+    height: 170px;
     transform: rotate(-90deg);
+    filter: drop-shadow(0 4px 10px rgba(16, 185, 129, 0.22));
+  }
+
+  /* Visible Background Ring Track in Light & Dark Mode */
+  .mood-gauge-track {
+    stroke: rgba(15, 23, 42, 0.12);
+  }
+
+  html[data-theme="dark"] .mood-gauge-track {
+    stroke: rgba(255, 255, 255, 0.12);
   }
 
   .mood-gauge-center {
@@ -231,8 +290,8 @@
   }
 
   .mood-gauge-score {
-    font-size: 2.3rem;
-    font-weight: 700;
+    font-size: 2.35rem;
+    font-weight: 800;
     line-height: 1.05;
     color: var(--text-main);
     letter-spacing: -0.02em;
@@ -240,7 +299,7 @@
 
   .mood-gauge-max {
     font-size: 0.96rem;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--text-sub);
     margin-top: 2px;
   }
@@ -252,7 +311,7 @@
     margin-top: 8px;
   }
 
-  /* VADER NLP Sentiment Pill */
+  /* VADER NLP Sentiment Pill — High Contrast in Both Modes */
   .nlp-badge {
     display: inline-flex;
     align-items: center;
@@ -263,24 +322,48 @@
     font-size: 0.76rem;
     font-weight: 600;
     line-height: 1.2;
-    background: rgba(56, 189, 248, 0.14);
-    color: #38bdf8;
-    border: 1px solid rgba(56, 189, 248, 0.25);
+    background: rgba(2, 132, 199, 0.14);
+    color: #0369a1;
+    border: 1px solid rgba(2, 132, 199, 0.3);
   }
 
   .nlp-badge.Positive {
+    background: rgba(16, 185, 129, 0.16);
+    color: #047857;
+    border-color: rgba(16, 185, 129, 0.35);
+  }
+
+  .nlp-badge.Negative {
+    background: rgba(239, 68, 68, 0.15);
+    color: #b91c1c;
+    border-color: rgba(239, 68, 68, 0.34);
+  }
+
+  .nlp-badge.Neutral {
+    background: rgba(234, 179, 8, 0.2);
+    color: #854d0e;
+    border-color: rgba(202, 138, 4, 0.4);
+  }
+
+  html[data-theme="dark"] .nlp-badge {
+    background: rgba(56, 189, 248, 0.14);
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.25);
+  }
+
+  html[data-theme="dark"] .nlp-badge.Positive {
     background: rgba(52, 211, 153, 0.15);
     color: #34d399;
     border-color: rgba(52, 211, 153, 0.28);
   }
 
-  .nlp-badge.Negative {
+  html[data-theme="dark"] .nlp-badge.Negative {
     background: rgba(248, 113, 113, 0.15);
     color: #f87171;
     border-color: rgba(248, 113, 113, 0.28);
   }
 
-  .nlp-badge.Neutral {
+  html[data-theme="dark"] .nlp-badge.Neutral {
     background: rgba(250, 204, 21, 0.14);
     color: #facc15;
     border-color: rgba(250, 204, 21, 0.25);
@@ -541,9 +624,9 @@
     border-radius: 999px;
     font-size: 0.9rem;
     font-weight: 600;
-    border: 1px solid rgba(248, 113, 113, 0.35);
-    background: rgba(248, 113, 113, 0.12);
-    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    background: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -552,9 +635,15 @@
     transition: background 0.18s ease, border-color 0.18s ease;
   }
 
+  html[data-theme="dark"] .mood-delete-btn {
+    border-color: rgba(248, 113, 113, 0.35);
+    background: rgba(248, 113, 113, 0.12);
+    color: #f87171;
+  }
+
   .mood-delete-btn:hover {
-    background: rgba(248, 113, 113, 0.22);
-    border-color: rgba(248, 113, 113, 0.55);
+    background: rgba(239, 68, 68, 0.24);
+    border-color: rgba(239, 68, 68, 0.6);
   }
 
   /* Custom Delete Confirmation Modal */
@@ -728,11 +817,11 @@
         <svg class="mood-gauge-svg" viewBox="0 0 160 160">
           <defs>
             <linearGradient id="moodRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#34d399" />
-              <stop offset="100%" stop-color="#2dd4bf" />
+              <stop offset="0%" stop-color="#10b981" />
+              <stop offset="100%" stop-color="#06b6d4" />
             </linearGradient>
           </defs>
-          <circle cx="80" cy="80" r="66" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14" />
+          <circle class="mood-gauge-track" cx="80" cy="80" r="66" fill="none" stroke-width="15" />
           <circle
             id="moodInsightArc"
             cx="80"
@@ -740,7 +829,7 @@
             r="66"
             fill="none"
             stroke="url(#moodRingGrad)"
-            stroke-width="14"
+            stroke-width="15"
             stroke-linecap="round"
             stroke-dasharray="414.69"
             stroke-dashoffset="414.69"
@@ -934,12 +1023,28 @@
   (function () {
     const entriesMap = JSON.parse(document.getElementById("moodEntriesData")?.textContent || "{}");
 
-    // 1. Mood Insight Ring Progress
+    // 1. Mood Insight Ring Progress & Score-Based Color
     const arc = document.getElementById("moodInsightArc");
+    const gradStart = document.querySelector("#moodRingGrad stop:first-child");
+    const gradEnd = document.querySelector("#moodRingGrad stop:last-child");
     if (arc) {
       const score = Math.max(0, Math.min(5, parseFloat(arc.dataset.score) || 0));
       const circumference = 414.69;
       const offset = circumference * (1 - score / 5);
+
+      if (gradStart && gradEnd && score > 0) {
+        if (score < 2.5) {
+          gradStart.setAttribute("stop-color", "#ef4444");
+          gradEnd.setAttribute("stop-color", "#f97316");
+        } else if (score < 3.5) {
+          gradStart.setAttribute("stop-color", "#f59e0b");
+          gradEnd.setAttribute("stop-color", "#eab308");
+        } else {
+          gradStart.setAttribute("stop-color", "#10b981");
+          gradEnd.setAttribute("stop-color", "#06b6d4");
+        }
+      }
+
       requestAnimationFrame(() => {
         arc.style.transition = "stroke-dashoffset 0.65s ease";
         arc.style.strokeDashoffset = offset.toFixed(2);
