@@ -521,13 +521,28 @@
     font-size: 0.95rem;
   }
 
+  /* 可点击的 This Week 统计胶囊按钮 */
   .timer-weekly-stats {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 12px;
     font-size: 0.95rem;
     font-weight: 700;
     color: var(--text-main);
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    padding: 8px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+  }
+
+  .timer-weekly-stats:hover {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.55);
+    box-shadow: 0 4px 16px rgba(56, 189, 248, 0.18);
+    transform: translateY(-1px);
   }
 
   .sync-status-dot {
@@ -570,6 +585,315 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* =========================================================
+     Centered Modal with Rich Completed Tasks Summary Content
+     ========================================================= */
+  .weekly-summary-modal-box {
+    max-width: 720px !important;
+    width: 100%;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+  }
+
+  .weekly-summary-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-shrink: 0;
+  }
+
+  .weekly-summary-subtitle {
+    font-size: 0.8rem;
+    color: var(--text-sub);
+    margin: 3px 0 0 16px;
+  }
+
+  .weekly-modal-scroll {
+    overflow-y: auto;
+    padding-right: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Top 3 KPI Cards inside Modal */
+  .weekly-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .weekly-kpi-card {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .weekly-kpi-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .weekly-kpi-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+  }
+
+  .weekly-kpi-icon.icon-green {
+    color: #34d399;
+    border: 1.8px solid rgba(52, 211, 153, 0.55);
+    background: rgba(52, 211, 153, 0.12);
+  }
+
+  .weekly-kpi-icon.icon-blue {
+    color: #60a5fa;
+    border: 1.8px solid rgba(96, 165, 250, 0.55);
+    background: rgba(96, 165, 250, 0.12);
+  }
+
+  .weekly-kpi-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 28px;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+
+  .weekly-kpi-bars span {
+    width: 5px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #60a5fa 0%, #818cf8 100%);
+  }
+  .weekly-kpi-bars span:nth-child(1) { height: 11px; }
+  .weekly-kpi-bars span:nth-child(2) { height: 19px; }
+  .weekly-kpi-bars span:nth-child(3) { height: 27px; }
+
+  .weekly-kpi-label {
+    font-size: 0.76rem;
+    color: var(--text-sub);
+    font-weight: 500;
+  }
+
+  .weekly-kpi-value {
+    font-size: 1.28rem;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.15;
+    margin: 2px 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .weekly-kpi-sub {
+    font-size: 0.72rem;
+    color: var(--text-sub);
+  }
+
+  .weekly-rate-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.22);
+    overflow: hidden;
+  }
+
+  .weekly-rate-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #34d399 0%, #38bdf8 100%);
+    transition: width 0.35s ease;
+  }
+
+  /* Sub-panels inside Modal */
+  .weekly-sub-panel {
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+  }
+
+  .weekly-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .weekly-panel-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin: 0;
+  }
+
+  .weekly-filter-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .weekly-tab-btn {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--ctrl-border);
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .weekly-tab-btn.active {
+    background: rgba(52, 211, 153, 0.18);
+    border-color: #34d399;
+    color: var(--text-main);
+  }
+
+  /* History Table */
+  .modal-history-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .modal-history-table th {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-sub);
+    padding: 8px 6px;
+    border-bottom: 1px solid var(--ctrl-border);
+  }
+
+  .modal-history-table td {
+    padding: 10px 6px;
+    font-size: 0.86rem;
+    color: var(--text-main);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  }
+
+  .modal-history-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .history-task-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .history-check-badge {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #34d399;
+    color: #064e3b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.68rem;
+    flex-shrink: 0;
+  }
+
+  .history-check-badge.in-prog {
+    background: rgba(56, 189, 248, 0.22);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+  }
+
+  .history-title-main {
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  .history-title-sub {
+    font-size: 0.73rem;
+    color: var(--text-sub);
+    margin-top: 1px;
+  }
+
+  .history-date-cell {
+    color: var(--text-sub);
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .history-dur-cell {
+    font-weight: 700;
+    color: #34d399;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* Time Spent on Tasks Horizontal Bars */
+  .modal-time-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .modal-bar-row {
+    display: grid;
+    grid-template-columns: 165px 1fr 74px;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .modal-bar-label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .modal-bar-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.2);
+    overflow: hidden;
+  }
+
+  .modal-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #34d399 0%, #38bdf8 100%);
+    transition: width 0.35s ease;
+  }
+
+  .modal-bar-val {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-main);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
   @media (max-width: 960px) {
     .mobile-kanban-tabs {
       display: flex;
@@ -586,6 +910,14 @@
     }
     .timer-weekly-stats {
       font-size: 0.84rem;
+      padding: 6px 12px;
+    }
+    .weekly-kpi-strip {
+      grid-template-columns: 1fr;
+    }
+    .modal-bar-row {
+      grid-template-columns: 115px 1fr 64px;
+      gap: 8px;
     }
   }
 </style>
@@ -627,7 +959,7 @@
   </button>
 </div>
 
-<!-- 3-Column Kanban Board (17 Complete Tasks Data: 11 in To-Do, 6 in In Progress, Done empty until user action) -->
+<!-- 3-Column Kanban Board -->
 <section class="kanban-board" id="kanbanBoard">
   <!-- Column 1: To-Do -->
   <div class="glass-card kanban-col mobile-active" data-status="TODO" ondragover="handleColDragOver(event)" ondragleave="handleColDragLeave(event)" ondrop="handleColDrop(event, 'TODO')">
@@ -682,15 +1014,141 @@
       <button type="button" class="glass-pill-btn" id="timerResetBtn" style="display: none;" onclick="resetFocusTimer()">Reset</button>
     </div>
 
-    <div class="timer-weekly-stats">
+    <!-- Clickable This Week Summary Pill -> Opens Centered Summary Modal -->
+    <button
+      type="button"
+      class="timer-weekly-stats"
+      onclick="openWeeklyBreakdownModal()"
+      title="Click to view Completed Tasks Summary & Hours"
+    >
       <span class="sync-status-dot" title="Synced"></span>
       <span>This Week : <span id="weeklyFocusLabel">0 hrs 0min</span></span>
       <div class="signal-bars" aria-hidden="true">
         <span></span><span></span><span></span><span></span>
       </div>
-    </div>
+    </button>
   </div>
 </section>
+
+<!-- =========================================================
+     CENTERED GLASS MODAL: COMPLETED TASKS SUMMARY & HOURS
+     ========================================================= -->
+<div class="lf-modal-backdrop" id="weeklyBreakdownModal">
+  <div class="glass-card lf-modal-box weekly-summary-modal-box">
+    <div class="weekly-summary-header">
+      <div>
+        <div class="lf-modal-title" style="margin: 0; display: flex; align-items: center; gap: 8px;">
+          <span class="sync-status-dot"></span>
+          <span>This Week — Completed Tasks Summary</span>
+        </div>
+        <div class="weekly-summary-subtitle">Overview of your completed tasks &amp; time spent</div>
+      </div>
+      <button
+        type="button"
+        class="more-icon-btn"
+        onclick="closeLfModal('weeklyBreakdownModal')"
+        title="Close"
+        style="font-size: 1rem;"
+      >
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="weekly-modal-scroll lf-scroll-thin">
+      <!-- Top 3 KPI Cards: Completed | Time Spent | Completion Rate -->
+      <div class="weekly-kpi-strip">
+        <div class="weekly-kpi-card">
+          <div class="weekly-kpi-top">
+            <div class="weekly-kpi-icon icon-green">
+              <i class="fa-solid fa-check"></i>
+            </div>
+            <div>
+              <div class="weekly-kpi-label">Completed</div>
+              <div class="weekly-kpi-value" id="wkCompletedCount">0</div>
+              <div class="weekly-kpi-sub">Tasks</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="weekly-kpi-card">
+          <div class="weekly-kpi-top">
+            <div class="weekly-kpi-icon icon-blue">
+              <i class="fa-regular fa-clock"></i>
+            </div>
+            <div>
+              <div class="weekly-kpi-label">Time Spent</div>
+              <div class="weekly-kpi-value" style="color: #34d399;" id="wkDoneHoursValue">0h 00m</div>
+              <div class="weekly-kpi-sub" id="wkTotalWeekSub">Week total: 0h 00m</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="weekly-kpi-card">
+          <div class="weekly-kpi-top">
+            <div class="weekly-kpi-bars" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div>
+              <div class="weekly-kpi-label">Completion Rate</div>
+              <div class="weekly-kpi-value" id="wkCompletionRate">0%</div>
+            </div>
+          </div>
+          <div class="weekly-rate-track">
+            <div class="weekly-rate-fill" id="wkCompletionRateFill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Middle Panel: Completed Task History Table -->
+      <div class="weekly-sub-panel">
+        <div class="weekly-panel-header">
+          <div class="weekly-filter-tabs">
+            <button type="button" class="weekly-tab-btn active" id="wkTabDone" onclick="switchWeeklyModalTab('DONE')">
+              Done Only (<span id="wkTabDoneCount">0</span>)
+            </button>
+            <button type="button" class="weekly-tab-btn" id="wkTabAll" onclick="switchWeeklyModalTab('ALL_TRACKED')">
+              All Tracked Time (<span id="wkTabAllCount">0</span>)
+            </button>
+          </div>
+
+          <div class="task-sort-pill" style="padding: 4px 12px; font-size: 0.8rem;">
+            <span>Sort by:</span>
+            <select id="wkModalSortSelect" class="task-sort-select" style="font-size: 0.8rem;" onchange="renderWeeklyBreakdownModal()">
+              <option value="date" selected>Date</option>
+              <option value="duration">Duration</option>
+              <option value="name">Name</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table class="modal-history-table">
+            <thead>
+              <tr>
+                <th>Task Name</th>
+                <th>Completed Date</th>
+                <th style="text-align: right;">Duration</th>
+              </tr>
+            </thead>
+            <tbody id="wkHistoryTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bottom Panel: Time Spent on Tasks Horizontal Bars -->
+      <div class="weekly-sub-panel">
+        <div class="weekly-panel-header" style="margin-bottom: 10px;">
+          <h3 class="weekly-panel-title">Time Spent on Tasks</h3>
+        </div>
+        <div class="modal-time-bars" id="wkTimeBarsList"></div>
+      </div>
+    </div>
+
+    <div class="lf-modal-actions" style="margin-top: 14px; flex-shrink: 0;">
+      <button type="button" class="lf-btn-primary" onclick="closeLfModal('weeklyBreakdownModal')">Close</button>
+    </div>
+  </div>
+</div>
 
 <!-- Add / Edit Task Modal -->
 <div class="lf-modal-backdrop" id="taskModal">
@@ -777,7 +1235,7 @@
 {% block page_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
-  /* 完整的 17 条任务数据：To-Do 共 11 条（含新增 7 条），In Progress 共 6 条，Done 初始为空 */
+  /* 完整的 17 条任务数据：To-Do 共 11 条，In Progress 共 6 条，Done 初始为空 */
   const DEFAULT_TASKS_DATA = [
     {
       id: "task-101",
@@ -995,6 +1453,7 @@
   let isRunning = false;
   let timerInterval = null;
   let lastRenderedChipSignature = "";
+  let weeklyModalFilter = "DONE";
 
   function loadTasksStore() {
     try {
@@ -1021,6 +1480,21 @@
 
   function getTotalWeeklySeconds() {
     return tasksData.reduce((sum, t) => sum + (Number(t.seconds) || 0), 0);
+  }
+
+  function formatHrsMin(totalSec) {
+    const safeSec = Math.max(0, Math.floor(totalSec));
+    const hrs = Math.floor(safeSec / 3600);
+    const mins = Math.floor((safeSec % 3600) / 60);
+    return `${hrs} hrs ${mins}min`;
+  }
+
+  function formatCompactDuration(totalSec) {
+    const safeSec = Math.max(0, Math.floor(totalSec));
+    const hrs = Math.floor(safeSec / 3600);
+    const mins = Math.floor((safeSec % 3600) / 60);
+    if (hrs === 0) return `${mins} min`;
+    return `${hrs}h ${String(mins).padStart(2, "0")}m`;
   }
 
   /* 时间格式化与解析工具 */
@@ -1083,6 +1557,124 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  /* =========================================================
+     居中弹窗：Completed Tasks Summary & Time Spent Breakdown
+     ========================================================= */
+  function openWeeklyBreakdownModal() {
+    closeAllTaskActionMenus();
+    renderWeeklyBreakdownModal();
+    openLfModal("weeklyBreakdownModal");
+  }
+
+  function switchWeeklyModalTab(mode) {
+    weeklyModalFilter = mode;
+    document.getElementById("wkTabDone").classList.toggle("active", mode === "DONE");
+    document.getElementById("wkTabAll").classList.toggle("active", mode === "ALL_TRACKED");
+    renderWeeklyBreakdownModal();
+  }
+
+  function renderWeeklyBreakdownModal() {
+    const doneTasks = tasksData.filter((t) => t.status === "DONE");
+    const trackedTasks = tasksData.filter((t) => t.status === "DONE" || (Number(t.seconds) || 0) > 0);
+    const totalTasksCount = tasksData.length;
+
+    const doneSeconds = doneTasks.reduce((sum, t) => sum + (Number(t.seconds) || 0), 0);
+    const allSeconds = getTotalWeeklySeconds();
+    const completionRate = totalTasksCount > 0 ? Math.round((doneTasks.length / totalTasksCount) * 100) : 0;
+
+    // 1. 顶部 3 张 KPI 卡片
+    document.getElementById("wkCompletedCount").textContent = doneTasks.length;
+    document.getElementById("wkDoneHoursValue").textContent = formatCompactDuration(doneSeconds);
+    document.getElementById("wkTotalWeekSub").textContent = `Week total: ${formatCompactDuration(allSeconds)}`;
+    document.getElementById("wkCompletionRate").textContent = `${completionRate}%`;
+    document.getElementById("wkCompletionRateFill").style.width = `${completionRate}%`;
+
+    document.getElementById("wkTabDoneCount").textContent = doneTasks.length;
+    document.getElementById("wkTabAllCount").textContent = trackedTasks.length;
+
+    // 2. 筛选并排序任务列表
+    const sortBy = document.getElementById("wkModalSortSelect").value;
+    const baseList = weeklyModalFilter === "DONE" ? doneTasks : trackedTasks;
+    const sortedList = [...baseList].sort((a, b) => {
+      if (sortBy === "duration") return (Number(b.seconds) || 0) - (Number(a.seconds) || 0);
+      if (sortBy === "name") return a.title.localeCompare(b.title);
+      return (b.deadline || "").localeCompare(a.deadline || "");
+    });
+
+    const tbody = document.getElementById("wkHistoryTbody");
+    const barsContainer = document.getElementById("wkTimeBarsList");
+
+    if (sortedList.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="3" style="text-align: center; color: var(--text-sub); padding: 22px 8px;">
+            ${
+              weeklyModalFilter === "DONE"
+                ? "No completed tasks in Done yet. Move a task to Done to record its hours here."
+                : "No tracked focus hours recorded yet."
+            }
+          </td>
+        </tr>
+      `;
+      barsContainer.innerHTML = `
+        <div style="text-align: center; color: var(--text-sub); font-size: 0.82rem; padding: 10px 0;">
+          Complete or track a task to view duration comparison bars.
+        </div>
+      `;
+      return;
+    }
+
+    // 渲染 Completed Task History 表格
+    tbody.innerHTML = sortedList
+      .map((t) => {
+        const sec = Number(t.seconds) || 0;
+        const isDone = t.status === "DONE";
+        const timeRange =
+          t.startTime && t.endTime
+            ? ` • ${format24HourShort(t.startTime)} - ${format24HourShort(t.endTime)}`
+            : t.startTime
+            ? ` • Started ${format24HourShort(t.startTime)}`
+            : "";
+
+        return `
+          <tr>
+            <td>
+              <div class="history-task-cell">
+                <span class="history-check-badge ${isDone ? "" : "in-prog"}">
+                  <i class="fa-solid ${isDone ? "fa-check" : "fa-clock"}"></i>
+                </span>
+                <div style="min-width: 0;">
+                  <div class="history-title-main">${escapeHtml(t.title)}</div>
+                  <div class="history-title-sub">${escapeHtml(t.subject || "General")}${timeRange}</div>
+                </div>
+              </div>
+            </td>
+            <td class="history-date-cell">${formatDisplayDate(t.deadline)}</td>
+            <td class="history-dur-cell">${formatCompactDuration(sec)}</td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    // 渲染底部 Time Spent on Tasks 水平进度条对比图
+    const maxSeconds = Math.max(...sortedList.map((t) => Number(t.seconds) || 0), 1);
+    barsContainer.innerHTML = sortedList
+      .map((t) => {
+        const sec = Number(t.seconds) || 0;
+        const pct = sec > 0 ? Math.max(8, Math.round((sec / maxSeconds) * 100)) : 4;
+        return `
+          <div class="modal-bar-row">
+            <div class="modal-bar-label" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</div>
+            <div class="modal-bar-track">
+              <div class="modal-bar-fill" style="width: ${pct}%;"></div>
+            </div>
+            <div class="modal-bar-val">${formatCompactDuration(sec)}</div>
+          </div>
+        `;
+      })
+      .join("");
   }
 
   /* 渲染单个任务卡片 DOM */
@@ -1193,6 +1785,9 @@
     });
 
     renderTimerUI();
+    if (document.getElementById("weeklyBreakdownModal").style.display === "flex") {
+      renderWeeklyBreakdownModal();
+    }
   }
 
   /* 移动端三列标签切换 */
@@ -1611,10 +2206,7 @@
     const mainSec = primaryTask ? Number(primaryTask.seconds) || 0 : 0;
     document.getElementById("timerDisplay").textContent = formatHMS(mainSec);
 
-    const totalWeek = getTotalWeeklySeconds();
-    const wHrs = Math.floor(totalWeek / 3600);
-    const wMins = Math.floor((totalWeek % 3600) / 60);
-    document.getElementById("weeklyFocusLabel").textContent = `${wHrs} hrs ${wMins}min`;
+    document.getElementById("weeklyFocusLabel").textContent = formatHrsMin(getTotalWeeklySeconds());
     syncBoardViewportHeight();
   }
 
@@ -1700,6 +2292,9 @@
       });
       saveTasksStore();
       renderTimerUI();
+      if (document.getElementById("weeklyBreakdownModal").style.display === "flex") {
+        renderWeeklyBreakdownModal();
+      }
     }, 1000);
   }
 
