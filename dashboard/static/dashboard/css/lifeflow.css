@@ -181,33 +181,43 @@ body {
 /* Reusable Frosted Glass Panel / Card */
 .glass-card {
   position: relative;
-  background: var(--glass-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: transparent;
   border: 1px solid var(--glass-border-edge);
   border-top: 1px solid var(--glass-border);
   border-left: 1px solid var(--glass-border);
   border-radius: 16px;
   color: var(--card-text);
   box-shadow: var(--glass-shadow);
-  transform: translateZ(0);
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
   isolation: isolate;
   transition:
     transform 0.25s ease,
     border-color 0.25s ease,
-    background 0.25s ease,
     box-shadow 0.25s ease,
     color 0.25s ease;
 }
 
+.glass-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  z-index: -1;
+  pointer-events: none;
+  transition: background 0.25s ease;
+}
+
 .glass-card-hover:hover {
   transform: translateY(-4px);
-  background: var(--glass-hover-bg);
   border-color: rgba(56, 189, 248, 0.55);
   color: var(--text-main);
   box-shadow: var(--glass-hover-shadow);
+}
+
+.glass-card-hover:hover::before {
+  background: var(--glass-hover-bg);
 }
 
 /* Reusable Glass Pill Button */
@@ -260,7 +270,6 @@ body {
   bottom: 0;
   z-index: 1040;
   transform: translateZ(0);
-  contain: paint;
   transition:
     width 0.25s ease,
     transform 0.3s ease,
@@ -1580,6 +1589,11 @@ html[data-theme="dark"] .lf-badge-pill {
   z-index: 2000;
 }
 
+.lf-action-dropdown.drop-up {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
 html[data-theme="dark"] .lf-action-dropdown {
   background: #1b222c;
   border-color: rgba(255, 255, 255, 0.14);
@@ -1829,4 +1843,57 @@ select.lf-select-arrow option {
   transform: translateY(-1px);
   box-shadow: 0 6px 22px rgba(239, 68, 68, 0.48);
   filter: brightness(1.06);
+}
+
+/* Global 1.3s Glassmorphic Validation Toast */
+.lf-val-toast {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translate(-50%, -18px);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 18px;
+  border-radius: 14px;
+  background: rgba(24, 30, 38, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38);
+  color: var(--text-main);
+  font-size: 0.88rem;
+  font-weight: 500;
+  z-index: 2500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+html:not([data-theme="dark"]) .lf-val-toast {
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+}
+
+.lf-val-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.lf-val-toast-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  flex-shrink: 0;
+}
+
+.lf-input.lf-input-error {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22) !important;
 }
