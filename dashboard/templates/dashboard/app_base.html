@@ -345,6 +345,50 @@
     </main>
   </div>
 </div>
+
+<!-- Global Delete Confirmation Modal (Shared across Finance, Subscriptions, Tasks, Habits, Fitness, etc.) -->
+<div id="globalDeleteModal" class="lf-modal-backdrop">
+  <div class="glass-card lf-modal-box">
+    <div class="lf-modal-header-bar">
+      <h3 id="globalDeleteTitle">Delete Item</h3>
+      <button
+        type="button"
+        class="lf-modal-close-btn"
+        onclick="closeLfModal('globalDeleteModal')"
+        aria-label="Close"
+      >
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <form method="post" id="globalDeleteForm">
+      {% csrf_token %}
+      <input type="hidden" id="globalDeleteAction" value="" />
+      <input type="hidden" id="globalDeleteIdInput" value="" />
+
+      <div class="lf-modal-body-pad">
+        <p style="color: var(--text-sub); font-size: 0.92rem; margin: 0;">
+          <span id="globalDeletePrefix">Are you sure you want to delete</span>
+          <strong id="globalDeleteItemName" style="color: var(--text-main);"></strong>?
+        </p>
+      </div>
+
+      <div class="lf-modal-footer-bar">
+        <button
+          type="button"
+          class="glass-pill-btn"
+          onclick="closeLfModal('globalDeleteModal')"
+        >
+          Cancel
+        </button>
+        <button type="submit" id="globalDeleteConfirmBtn" class="lf-btn-primary">
+          <i class="fa-solid fa-trash"></i>
+          <span id="globalDeleteBtnLabel">Delete</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %} {% block extra_js %}
 <script>
   // Dismiss & auto-hide Django flash messages after 3.5 seconds
@@ -499,6 +543,39 @@
     const el = document.getElementById(modalId);
     if (el) el.style.display = "none";
   }
+
+  // Shared Delete Confirmation Modal Helper
+  window.openDeleteConfirmModal = function (opts = {}) {
+    const form = document.getElementById("globalDeleteForm");
+    const actionInput = document.getElementById("globalDeleteAction");
+    const idInput = document.getElementById("globalDeleteIdInput");
+    if (!form) return;
+
+    document.getElementById("globalDeleteTitle").textContent = opts.title || "Delete Record";
+    document.getElementById("globalDeletePrefix").textContent = opts.prefix || "Are you sure you want to delete";
+    document.getElementById("globalDeleteItemName").textContent = opts.name || "this item";
+    document.getElementById("globalDeleteBtnLabel").textContent = opts.btnLabel || "Delete";
+
+    form.action = opts.url || window.location.pathname;
+
+    if (opts.action) {
+      actionInput.name = "action";
+      actionInput.value = opts.action;
+    } else {
+      actionInput.removeAttribute("name");
+      actionInput.value = "";
+    }
+
+    if (opts.idValue !== undefined && opts.idValue !== "") {
+      idInput.name = opts.idField || "id";
+      idInput.value = opts.idValue;
+    } else {
+      idInput.removeAttribute("name");
+      idInput.value = "";
+    }
+
+    openLfModal("globalDeleteModal");
+  };
 
   document.addEventListener("click", (e) => {
     if (e.target.classList.contains("lf-modal-backdrop")) {

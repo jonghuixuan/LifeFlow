@@ -855,14 +855,25 @@
                 <span>Edit</span>
               </button>
 
-              <form method="post" action="{% url 'delete_fitness_log' workout.pk %}" style="margin: 0;"
-                    onsubmit="return confirm('Delete this workout log?');">
-                {% csrf_token %}
-                <button type="submit" class="lf-action-item danger">
-                  <i class="fa-regular fa-trash-can"></i>
-                  <span>Delete</span>
-                </button>
-              </form>
+              <button
+                type="button"
+                class="lf-action-item danger"
+                onclick="
+                  document.querySelectorAll('.lf-action-dropdown.open').forEach(m => {
+                    m.classList.remove('open');
+                    m.closest('.workout-item')?.classList.remove('menu-open');
+                  });
+                  closeLfModal('historyModal');
+                  openDeleteConfirmModal({
+                    title: 'Delete Workout Log',
+                    name: '{{ workout.activity_name|escapejs }} ({{ workout.date|date:"M d, Y" }})',
+                    url: '{% url 'delete_fitness_log' workout.pk %}'
+                  });
+                "
+              >
+                <i class="fa-regular fa-trash-can"></i>
+                <span>Delete</span>
+              </button>
             </div>
           </div>
         </div>
@@ -1211,12 +1222,23 @@
                 <span>Edit</span>
               </button>
 
-              <form method="post" action="{% url 'delete_fitness_log' workout.pk %}" style="margin: 0;"
-                    onsubmit="return confirm('Delete this workout log?');">
-                {% csrf_token %}
-                <button type="submit" class="lf-action-item danger">
-                  <i class="fa-regular fa-trash-can"></i>
-                  <span>Delete</span>
+              <button
+                type="button"
+                class="lf-action-item danger"
+                onclick="
+                  document.querySelectorAll('.lf-action-dropdown.open').forEach(m => {
+                    m.classList.remove('open');
+                    m.closest('.workout-item')?.classList.remove('menu-open');
+                  });
+                  openDeleteConfirmModal({
+                    title: 'Delete Workout Log',
+                    name: '{{ workout.activity_name|escapejs }} ({{ workout.date|date:"M d" }})',
+                    url: '{% url 'delete_fitness_log' workout.pk %}'
+                  });
+                "
+              >
+                <i class="fa-regular fa-trash-can"></i>
+                <span>Delete</span>
                 </button>
               </form>
             </div>
