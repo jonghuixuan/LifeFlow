@@ -892,11 +892,6 @@
   <div class="glass-card lf-modal-box">
     <div class="lf-modal-title">Add Workout Log</div>
 
-    <div id="addLogErrorBox" style="display: none; padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 0.84rem; font-weight: 500; background: rgba(248, 113, 113, 0.16); border: 1px solid rgba(248, 113, 113, 0.45); color: #fca5a5;">
-      <i class="fa-solid fa-circle-exclamation" style="margin-right: 6px;"></i>
-      <span id="addLogErrorText"></span>
-    </div>
-
     <form method="post" action="{% url 'add_fitness_log' %}" id="addLogForm">
       {% csrf_token %}
       <div class="lf-form-group">
@@ -1205,7 +1200,7 @@
           <span class="workout-kcal">{{ workout.calories_burned }}kcal</span>
 
           <div class="lf-action-menu-wrap">
-            <button type="button" class="more-icon-btn" title="Workout options" onclick="toggleWorkoutMenu(event, this)">
+            <button type="button" class="more-icon-btn" title="Workout options" onclick="toggleLfActionMenu(event, this)">
               <i class="fa-solid fa-ellipsis-vertical"></i>
             </button>
 
@@ -1239,8 +1234,7 @@
               >
                 <i class="fa-regular fa-trash-can"></i>
                 <span>Delete</span>
-                </button>
-              </form>
+              </button>
             </div>
           </div>
         </div>
@@ -1254,7 +1248,7 @@
 
     <div class="lf-modal-actions" style="margin-top: 16px;">
       <button type="button" class="glass-pill-btn" onclick="closeLfModal('historyModal')">Close</button>
-      <button type="button" class="lf-btn-primary" onclick="document.getElementById('addLogErrorBox').style.display='none'; openLfModal('addLogModal'); recalcAddCalories();">
+      <button type="button" class="lf-btn-primary" onclick="openLfModal('addLogModal'); recalcAddCalories();">
         <i class="fa-solid fa-plus"></i>
         <span>Add Workout</span>
       </button>
@@ -1268,7 +1262,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
   // Flatpickr Date Pickers
-  flatpickr("#logDatePicker", {
+  const logDatePicker = flatpickr("#logDatePicker", {
     altInput: true,
     altFormat: "d M Y",
     altInputClass: "lf-input",
@@ -1281,18 +1275,12 @@
   });
 
   const addLogForm = document.getElementById("addLogForm");
-  const addLogErrorBox = document.getElementById("addLogErrorBox");
-  const addLogErrorText = document.getElementById("addLogErrorText");
-
   if (addLogForm) {
     addLogForm.addEventListener("submit", (e) => {
       const pickedDate = document.getElementById("logDatePicker").value;
       if (pickedDate && pickedDate > "{{ today_iso }}") {
         e.preventDefault();
-        addLogErrorText.textContent = "Log date cannot be in the future.";
-        addLogErrorBox.style.display = "block";
-      } else {
-        addLogErrorBox.style.display = "none";
+        showLfValidationToast("Log date cannot be in the future.", logDatePicker.altInput || document.getElementById("logDatePicker"));
       }
     });
   }
@@ -1310,9 +1298,7 @@
 
   // MET Calorie Auto-Calculation Engine
   const USER_DEFAULT_WEIGHT = parseFloat("{{ effective_weight }}") || 65.0;
-
   const MET_TABLE = {{ activity_mets_json|safe }};
-
   const INTENSITY_MULT = {
     low: 0.80,
     moderate: 1.00,
@@ -1369,7 +1355,7 @@
 
   // Water Stepper, AJAX Quick Add & Quick Undo
   const waterIncrements = [100, 250, 500, 750, 1000];
-  let waterStepIdx = 1; // Defaults to 250ml
+  let waterStepIdx = 1;
 
   function stepWaterAmount(dir) {
     waterStepIdx = (waterStepIdx + dir + waterIncrements.length) % waterIncrements.length;
@@ -1605,7 +1591,7 @@
       },
     },
   });
-  
+
   const chartWrapEl = document.querySelector(".chart-canvas-wrap");
   if (chartWrapEl && "ResizeObserver" in window) {
     new ResizeObserver(() => {
