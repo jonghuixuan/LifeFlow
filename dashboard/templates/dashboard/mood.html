@@ -24,7 +24,7 @@
 
   .mood-grid {
     display: grid;
-    grid-template-columns: minmax(290px, 340px) minmax(0, 1fr);
+    grid-template-columns: minmax(275px, 330px) minmax(0, 1fr);
     gap: 22px;
     align-items: stretch;
   }
@@ -33,6 +33,7 @@
     display: flex;
     flex-direction: column;
     gap: 22px;
+    min-width: 0;
   }
 
   /* Calendar Card */
@@ -322,6 +323,7 @@
     font-size: 0.76rem;
     font-weight: 600;
     line-height: 1.2;
+    max-width: 100%;
     background: rgba(2, 132, 199, 0.14);
     color: #0369a1;
     border: 1px solid rgba(2, 132, 199, 0.3);
@@ -371,17 +373,20 @@
 
   /* Right Panel: Mood Entry Form */
   .mood-entry-card {
-    padding: 26px 30px;
+    padding: 26px 28px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    min-width: 0;
+    overflow: hidden;
   }
 
   .mood-form-top-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 10px 12px;
     min-height: 30px;
     margin-bottom: 22px;
   }
@@ -398,19 +403,22 @@
     margin: 0;
   }
 
-  /* 5 Mood Face Buttons */
+  /* 5 Mood Face Buttons — Responsive 5-Column Grid so none clip outside card */
   .mood-faces-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: center;
-    justify-content: space-between;
+    justify-items: center;
+    width: 100%;
     max-width: 560px;
-    gap: 14px;
+    gap: clamp(6px, 1.5vw, 14px);
     margin-bottom: 30px;
   }
 
   .mood-face-btn {
-    width: 60px;
-    height: 60px;
+    width: min(58px, 100%);
+    aspect-ratio: 1 / 1;
+    height: auto;
     padding: 0;
     border: none;
     border-radius: 50%;
@@ -423,16 +431,16 @@
   }
 
   .mood-face-btn:hover {
-    transform: translateY(-3px) scale(1.07);
+    transform: translateY(-3px) scale(1.06);
   }
 
   .mood-face-btn.active {
-    transform: scale(1.1);
+    transform: scale(1.08);
   }
 
   .mood-face-btn img {
-    width: 56px;
-    height: 56px;
+    width: 100%;
+    height: 100%;
     border-radius: 50%;
     object-fit: cover;
     display: block;
@@ -454,7 +462,7 @@
   .mood-sliders-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px;
+    gap: 24px;
     margin-bottom: 30px;
   }
 
@@ -469,13 +477,14 @@
   .mood-slider-control {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
   }
 
   .mood-range {
     -webkit-appearance: none;
     appearance: none;
     width: 100%;
+    min-width: 0;
     height: 7px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.12);
@@ -534,11 +543,11 @@
   }
 
   .mood-slider-val {
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     font-weight: 500;
     color: var(--text-sub);
     white-space: nowrap;
-    min-width: 34px;
+    min-width: 32px;
   }
 
   /* Journal Textarea */
@@ -576,53 +585,58 @@
     box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
   }
 
+  /* Bottom Action Row — Wraps cleanly so buttons never overflow card */
   .mood-submit-row {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 12px 16px;
     margin-top: 20px;
   }
 
   .mood-left-actions {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    min-width: 0;
   }
 
   .mood-selected-date-hint {
     font-size: 0.84rem;
     color: var(--text-sub);
+    white-space: nowrap;
   }
 
   .mood-right-actions {
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 10px;
     margin-left: auto;
   }
 
   .mood-submit-btn {
-    padding: 11px 28px;
+    padding: 10px 22px;
     border-radius: 999px;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     font-weight: 600;
     white-space: nowrap;
   }
 
   .mood-back-btn {
     border-radius: 999px;
-    padding: 8px 16px;
-    font-size: 0.85rem;
+    padding: 7px 14px;
+    font-size: 0.82rem;
     white-space: nowrap;
   }
 
   .mood-delete-btn {
-    padding: 10px 18px;
+    padding: 9px 16px;
     border-radius: 999px;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     font-weight: 600;
     border: 1px solid rgba(239, 68, 68, 0.4);
     background: rgba(239, 68, 68, 0.14);
@@ -747,26 +761,27 @@
     background: #dc2626;
   }
 
-  @media (max-width: 900px) {
-    .mood-grid {
-      grid-template-columns: 1fr;
+  @media (max-width: 1120px) {
+    .mood-entry-card {
+      padding: 22px 20px;
     }
 
     .mood-sliders-grid {
       grid-template-columns: 1fr;
-      gap: 20px;
+      gap: 18px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .mood-grid {
+      grid-template-columns: 1fr;
     }
   }
 
   @media (max-width: 480px) {
-    .mood-face-btn {
-      width: 48px;
-      height: 48px;
-    }
-
-    .mood-face-btn img {
-      width: 46px;
-      height: 46px;
+    .mood-right-actions {
+      width: 100%;
+      justify-content: flex-end;
     }
   }
 </style>
