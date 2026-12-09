@@ -1866,35 +1866,38 @@ def habit_page(request):
 
     cal = calendar.Calendar(firstweekday=6)
     month_weeks = []
-    for week in cal.monthdatescalendar(year, month):
-        week_cells = []
-        for cell_date in week:
-            if cell_date.month != month:
-                week_cells.append({'day': '', 'status': 'empty'})
-                continue
 
-            status = 'future'
-            if cell_date <= today:
-                active = [h for h in habits if is_habit_active_on(h, cell_date)]
-                if active:
-                    done_ids = completed_map.get(cell_date, set())
+    for week in cal.monthdatescalendar(year, month):
+        row = []
+        for d in week:
+            is_other_month = d.month != month
+            is_future = d > today
+            if is_other_month or is_future:
+                status = ""
+            else:
+                active = [h for h in habits if is_habit_active_on(h, d)]
+                if not active:
+                    status = ""
+                else:
+                    done_ids = completed_map.get(d, set())
                     done_count = sum(1 for h in active if h.pk in done_ids)
                     if done_count == len(active):
-                        status = 'all-done'
+                        status = "all-done"
                     elif done_count > 0:
-                        status = 'partial'
+                        status = "partial"
+                    elif d < today:
+                        status = "none-done"
                     else:
-                        status = 'none-done' if cell_date < today else 'in-progress-zero'
-                else:
-                    status = 'no-habits'
+                        status = ""
 
-            week_cells.append({
-                'day': cell_date.day,
-                'date_str': cell_date.isoformat(),
-                'is_today': cell_date == today,
-                'status': status,
+            row.append({
+                "day": d.day,
+                "is_other_month": is_other_month,
+                "is_today": d == today,
+                "is_future": is_future,
+                "status": status,
             })
-        month_weeks.append(week_cells)
+        month_weeks.append(row)
 
     context = {
         'module_title': 'Module 5: Habits',

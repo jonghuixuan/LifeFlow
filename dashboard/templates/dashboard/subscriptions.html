@@ -90,6 +90,20 @@
     margin-bottom: 14px;
     flex-shrink: 0;
   }
+  #subBreakdownPane,
+  #subForecastPane {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .sub-insights-box .lf-modal-actions {
+    flex-shrink: 0;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ctrl-border);
+  }
   .sub-insight-stat {
     min-width: 0;
     padding: 10px 12px;
@@ -262,113 +276,158 @@
     }
   }
 
-  /* 12-Month Forecast Grid */
-  .forecast-chart-wrap {
-    padding: 14px 14px 12px;
-    border-radius: 14px;
-    background: var(--ctrl-bg);
-    border: 1px solid var(--ctrl-border);
+  /* Upcoming Billing Schedule */
+  .schedule-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
-  .forecast-chart-detail {
+  .schedule-month-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .schedule-month-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding-bottom: 12px;
-    margin-bottom: 14px;
-    border-bottom: 1px solid var(--ctrl-border);
-    min-height: 42px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.25);
   }
-  .forecast-detail-month {
-    font-size: 0.92rem;
+  .schedule-month-header.later {
+    background: var(--ctrl-bg);
+    border-color: var(--ctrl-border);
+  }
+  .schedule-month-title {
+    font-size: 0.85rem;
     font-weight: 700;
     color: var(--text-main);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
   }
-  .forecast-detail-services {
-    font-size: 0.78rem;
+  .schedule-month-count {
+    font-size: 0.74rem;
+    font-weight: 600;
     color: var(--text-sub);
-    margin-top: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 380px;
   }
-  .forecast-detail-amount {
-    font-size: 1.05rem;
+  .schedule-month-total {
+    font-size: 0.92rem;
     font-weight: 700;
     color: #38bdf8;
     white-space: nowrap;
   }
-  .forecast-detail-amount.is-peak {
-    color: #fbbf24;
+  .schedule-month-header.later .schedule-month-total {
+    color: var(--text-main);
   }
-  .forecast-peak-tag {
-    font-size: 0.68rem;
+  .schedule-highlight {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 16px;
+    border-radius: 13px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+  }
+  .schedule-highlight-title {
+    font-size: 0.88rem;
     font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: rgba(245, 158, 11, 0.2);
-    color: #fbbf24;
+    color: var(--text-main);
   }
-
-  .forecast-bars-row {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    align-items: flex-end;
-    gap: clamp(4px, 1.2vw, 8px);
-    height: 160px;
-    padding-top: 10px;
+  .schedule-highlight-sub {
+    font-size: 0.76rem;
+    color: var(--text-sub);
+    margin-top: 2px;
   }
-  .forecast-bar-col {
-    height: 100%;
+  .schedule-highlight-val {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: #38bdf8;
+    white-space: nowrap;
+  }
+  .schedule-list {
     display: flex;
     flex-direction: column;
+    gap: 8px;
+  }
+  .schedule-row {
+    display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
-    cursor: pointer;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+  }
+  .schedule-row-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     min-width: 0;
   }
-  .forecast-bar-track {
-    width: 100%;
-    max-width: 26px;
-    height: 132px;
-    border-radius: 8px;
-    background: rgba(148, 163, 184, 0.12);
-    display: flex;
-    align-items: flex-end;
-    padding: 2px;
-    transition: background 0.18s ease;
+  .schedule-date-badge {
+    min-width: 48px;
+    padding: 5px 8px;
+    border-radius: 10px;
+    background: var(--nav-hover-bg);
+    border: 1px solid var(--ctrl-border);
+    text-align: center;
+    line-height: 1.15;
+    flex-shrink: 0;
   }
-  .forecast-bar-col:hover .forecast-bar-track,
-  .forecast-bar-col.active .forecast-bar-track {
-    background: rgba(56, 189, 248, 0.18);
+  .schedule-date-month {
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #38bdf8;
   }
-  .forecast-bar-fill {
-    width: 100%;
-    border-radius: 6px;
-    background: linear-gradient(180deg, #38bdf8 0%, #6366f1 100%);
-    transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
-  }
-  .forecast-bar-fill.is-peak {
-    background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
-  }
-  .forecast-bar-col:hover .forecast-bar-fill,
-  .forecast-bar-col.active .forecast-bar-fill {
-    filter: brightness(1.15);
-  }
-  .forecast-bar-label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--text-sub);
-    transition: color 0.18s ease;
-  }
-  .forecast-bar-col:hover .forecast-bar-label,
-  .forecast-bar-col.active .forecast-bar-label {
+  .schedule-date-day {
+    font-size: 0.92rem;
+    font-weight: 700;
     color: var(--text-main);
+  }
+  .schedule-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .schedule-meta {
+    font-size: 0.75rem;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+  .schedule-row-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .schedule-cycle-tag {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--text-sub);
+  }
+  .schedule-cycle-tag.yearly {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+  }
+  .schedule-cost {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-main);
+    min-width: 82px;
+    text-align: right;
   }
   .sub-due-banner {
     display: none;
@@ -1038,16 +1097,16 @@
     <div class="sub-insights-summary" id="subInsightsSummary"></div>
 
     <!-- Tab 1: Cost Breakdown -->
-    <div id="subBreakdownPane">
+    <div id="subBreakdownPane" class="lf-scroll-thin">
       <div class="breakdown-list" id="subBreakdownList"></div>
     </div>
 
     <!-- Tab 2: 12-Month Bar Chart -->
-    <div id="subForecastPane" style="display: none">
+    <div id="subForecastPane" class="lf-scroll-thin" style="display: none">
       <div class="forecast-chart-wrap" id="subForecastChart"></div>
     </div>
 
-    <div class="lf-modal-actions" style="margin-top: 18px">
+    <div class="lf-modal-actions">
       <button type="button" class="glass-pill-btn" onclick="closeLfModal('subInsightsModal')">
         Close
       </button>
@@ -1481,69 +1540,101 @@
       </div>
     `;
 
-    // Render Upcoming 12 Months Bar Chart
-    const baseDate = new Date("{{ today_iso }}T00:00:00");
-    const months = [];
+    // Render Upcoming Billing Schedule Grouped by Month
+    const todayD = new Date("{{ today_iso }}T00:00:00");
+    const currentMonthKey = `${todayD.getFullYear()}-${String(todayD.getMonth() + 1).padStart(2, "0")}`;
 
-    for (let offset = 0; offset < 12; offset++) {
-      const d = new Date(baseDate.getFullYear(), baseDate.getMonth() + offset, 1);
-      const monthIdx = d.getMonth();
-      const shortMonth = d.toLocaleDateString("en-US", { month: "short" });
-      const fullLabel = d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    const upcomingItems = SUB_INSIGHTS_DATA.map((sub) => {
+      const dObj = new Date(sub.nextDate + "T00:00:00");
+      const diffDays = Math.round((dObj - todayD) / 86400000);
+      const monthKey = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, "0")}`;
 
-      let monthTotal = 0;
-      const billedNames = [];
+      const dueLabel =
+        diffDays < 0
+          ? `Overdue by ${Math.abs(diffDays)}d`
+          : diffDays === 0
+          ? "Due today"
+          : diffDays === 1
+          ? "Due tomorrow"
+          : `In ${diffDays} days`;
 
-      SUB_INSIGHTS_DATA.forEach((sub) => {
-        const [, nextM] = sub.nextDate.split("-").map(Number);
-        if (sub.cycle === "MONTHLY") {
-          monthTotal += sub.cost;
-          billedNames.push(sub.name);
-        } else if (sub.cycle === "YEARLY" && nextM - 1 === monthIdx) {
-          monthTotal += sub.cost;
-          billedNames.push(`${sub.name} (Yearly)`);
-        }
-      });
+      return {
+        ...sub,
+        dObj,
+        monthKey,
+        monthYearLabel: dObj.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
+        monthShort: dObj.toLocaleDateString("en-US", { month: "short" }),
+        dayNum: dObj.getDate(),
+        fullDate: dObj.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+        dueLabel,
+      };
+    }).sort((a, b) => a.dObj - b.dObj);
 
-      months.push({ shortMonth, fullLabel, monthTotal, billedNames });
-    }
+    // Group chronologically by YYYY-MM
+    const monthGroups = [];
+    const groupLookup = {};
 
-    const maxMonthTotal = Math.max(...months.map((m) => m.monthTotal), 0);
-    const minMonthTotal = Math.min(...months.map((m) => m.monthTotal), 0);
-    const hasSpike = maxMonthTotal > minMonthTotal;
-    const defaultIdx = hasSpike
-      ? months.findIndex((m) => m.monthTotal === maxMonthTotal)
-      : 0;
-
-    window._forecastMonthsData = months;
-    window._forecastHasSpike = hasSpike;
-    window._forecastMaxTotal = maxMonthTotal;
+    upcomingItems.forEach((item) => {
+      if (!groupLookup[item.monthKey]) {
+        groupLookup[item.monthKey] = {
+          key: item.monthKey,
+          label: item.monthYearLabel,
+          isCurrentMonth: item.monthKey === currentMonthKey,
+          total: 0,
+          items: [],
+        };
+        monthGroups.push(groupLookup[item.monthKey]);
+      }
+      groupLookup[item.monthKey].total += item.cost;
+      groupLookup[item.monthKey].items.push(item);
+    });
 
     forecastChart.innerHTML = `
-      <div class="forecast-chart-detail" id="forecastChartDetail"></div>
-      <div class="forecast-bars-row">
-        ${months
-          .map((m, idx) => {
-            const isPeak = hasSpike && m.monthTotal === maxMonthTotal;
-            const heightPct = maxMonthTotal > 0 ? Math.max(Math.round((m.monthTotal / maxMonthTotal) * 100), 8) : 8;
-            return `
-              <div
-                class="forecast-bar-col ${idx === defaultIdx ? "active" : ""}"
-                onmouseenter="selectForecastBar(${idx}, this)"
-                onclick="selectForecastBar(${idx}, this)"
-              >
-                <div class="forecast-bar-track">
-                  <div class="forecast-bar-fill ${isPeak ? "is-peak" : ""}" style="height: ${heightPct}%;"></div>
+      <div class="schedule-wrap">
+        ${monthGroups
+          .map(
+            (grp) => `
+            <div class="schedule-month-group">
+              <div class="schedule-month-header ${grp.isCurrentMonth ? "" : "later"}">
+                <div class="schedule-month-title">
+                  <span>${grp.label}</span>
+                  <span class="schedule-month-count">(${grp.items.length} bill${grp.items.length === 1 ? "" : "s"})</span>
                 </div>
-                <span class="forecast-bar-label">${m.shortMonth}</span>
+                <div class="schedule-month-total">${CURRENCY_SYM} ${grp.total.toFixed(2)}</div>
               </div>
-            `;
-          })
+
+              <div class="schedule-list">
+                ${grp.items
+                  .map(
+                    (item) => `
+                    <div class="schedule-row">
+                      <div class="schedule-row-left">
+                        <div class="schedule-date-badge">
+                          <div class="schedule-date-month">${item.monthShort}</div>
+                          <div class="schedule-date-day">${item.dayNum}</div>
+                        </div>
+                        <div style="min-width: 0;">
+                          <div class="schedule-name">${item.name}</div>
+                          <div class="schedule-meta">${item.fullDate} &middot; ${item.dueLabel}</div>
+                        </div>
+                      </div>
+                      <div class="schedule-row-right">
+                        <span class="schedule-cycle-tag ${item.cycle === "YEARLY" ? "yearly" : ""}">
+                          ${item.cycle === "YEARLY" ? "Yearly" : "Monthly"}
+                        </span>
+                        <span class="schedule-cost">${CURRENCY_SYM} ${item.cost.toFixed(2)}</span>
+                      </div>
+                    </div>
+                  `
+                  )
+                  .join("")}
+              </div>
+            </div>
+          `
+          )
           .join("")}
       </div>
     `;
-
-    selectForecastBar(defaultIdx);
   }
 
   function selectForecastBar(idx, colEl = null) {
