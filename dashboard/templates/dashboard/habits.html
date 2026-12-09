@@ -236,48 +236,72 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
   }
 
   .cal-title {
-    font-size: 1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.95rem;
     font-weight: 600;
     color: var(--text-main);
+    text-decoration: none;
+    cursor: pointer;
   }
 
   .cal-nav {
     display: flex;
+    align-items: center;
     gap: 10px;
   }
 
   .cal-arrow {
-    color: var(--text-sub);
-    text-decoration: none;
-    font-size: 1.2rem;
-    padding: 2px 8px;
+    width: 28px;
+    height: 28px;
     border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-main);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease;
   }
 
   .cal-arrow:hover {
-    background: var(--ctrl-bg);
-    color: var(--text-main);
+    background: var(--nav-hover-bg);
+    color: #38bdf8;
+  }
+
+  .cal-arrow.disabled,
+  .cal-arrow:disabled {
+    opacity: 0.28;
+    cursor: not-allowed;
+    pointer-events: none;
   }
 
   .cal-table {
     width: 100%;
     border-collapse: collapse;
     text-align: center;
+    table-layout: fixed;
   }
 
   .cal-table th {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     font-weight: 600;
+    letter-spacing: 0.04em;
     color: var(--text-sub);
     padding-bottom: 10px;
   }
 
   .cal-table td {
-    padding: 4px 0;
+    height: 34px;
+    padding: 2px 0;
   }
 
   .cal-day {
@@ -287,35 +311,49 @@
     width: 30px;
     height: 30px;
     border-radius: 50%;
+    border: 1.5px solid transparent;
     font-size: 0.85rem;
     font-weight: 500;
     color: var(--text-main);
-    transition: all 0.25s ease;
+    transition: all 0.2s ease;
+  }
+
+  .cal-day.other-month {
+    color: var(--text-sub);
+    opacity: 0.42;
+  }
+
+  .cal-day.future-day {
+    color: var(--text-sub);
+    opacity: 0.28;
+    cursor: not-allowed;
+    pointer-events: none;
   }
 
   .cal-day.all-done {
     background: rgba(37, 99, 235, 0.18);
     color: #1d4ed8;
-    border: 1px solid rgba(37, 99, 235, 0.5);
+    border-color: rgba(37, 99, 235, 0.5);
     font-weight: 700;
   }
 
   .cal-day.partial {
     background: rgba(245, 158, 11, 0.28);
     color: #92400e;
-    border: 1px solid rgba(217, 119, 6, 0.65);
+    border-color: rgba(217, 119, 6, 0.65);
     font-weight: 700;
   }
 
   .cal-day.none-done {
     background: rgba(220, 38, 38, 0.18);
     color: #b91c1c;
-    border: 1px solid rgba(220, 38, 38, 0.5);
+    border-color: rgba(220, 38, 38, 0.5);
     font-weight: 700;
   }
 
   .cal-day.is-today {
-    box-shadow: 0 0 0 2px #ffffff;
+    border-color: #eab308;
+    box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.22);
     font-weight: 700;
   }
 
@@ -499,10 +537,17 @@
   <!-- Card 3: Habit Calendar -->
   <div class="glass-card habit-card" id="habitCalendarCard">
     <div class="cal-header">
-      <span class="cal-title">{{ month_label }} &#8250;</span>
+      <a href="?" class="cal-title" title="Jump to Current Month">
+        <span>{{ month_label }}</span>
+        <i class="fa-solid fa-chevron-right" style="font-size: 0.72rem; opacity: 0.8;"></i>
+      </a>
       <div class="cal-nav">
-        <a href="?year={{ prev_year }}&month={{ prev_month }}" class="cal-arrow">&#8249;</a>
-        <a href="?year={{ next_year }}&month={{ next_month }}" class="cal-arrow">&#8250;</a>
+        <a href="?year={{ prev_year }}&month={{ prev_month }}" class="cal-arrow" id="habitPrevMonth" aria-label="Previous Month">
+          <i class="fa-solid fa-chevron-left"></i>
+        </a>
+        <a href="?year={{ next_year }}&month={{ next_month }}" class="cal-arrow" id="habitNextMonth" aria-label="Next Month">
+          <i class="fa-solid fa-chevron-right"></i>
+        </a>
       </div>
     </div>
 
@@ -517,11 +562,12 @@
         <tr>
           {% for cell in week %}
           <td>
-            {% if cell.day %}
-              <span class="cal-day {{ cell.status }} {% if cell.is_today %}is-today{% endif %}">
-                {{ cell.day }}
-              </span>
-            {% endif %}
+            <span
+              class="cal-day {{ cell.status }} {% if cell.is_other_month %}other-month{% endif %} {% if cell.is_today %}is-today{% endif %} {% if cell.is_future %}future-day{% endif %}"
+              {% if not cell.is_other_month %}data-day="{{ cell.day }}"{% endif %}
+            >
+              {{ cell.day }}
+            </span>
           </td>
           {% endfor %}
         </tr>
@@ -1273,18 +1319,65 @@
     }
   });
 
+  const HABIT_MONTH_MAP = {
+    january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
+    july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
+  };
+
+  function enhanceHabitCalendar() {
+    const calCard = document.getElementById("habitCalendarCard");
+    if (!calCard) return;
+
+    const todayIso = "{{ today_iso }}";
+    const [todayY, todayM, todayD] = todayIso.split("-").map(Number);
+
+    const titleSpan = calCard.querySelector(".cal-title span");
+    const nextArrow = document.getElementById("habitNextMonth");
+    if (!titleSpan) return;
+
+    const parts = titleSpan.textContent.trim().split(/\s+/);
+    const viewM = HABIT_MONTH_MAP[(parts[0] || "").toLowerCase()] || todayM;
+    const viewY = parseInt(parts[1], 10) || todayY;
+
+    const isCurrentOrFutureMonth =
+      viewY > todayY || (viewY === todayY && viewM >= todayM);
+
+    if (nextArrow) {
+      nextArrow.classList.toggle("disabled", isCurrentOrFutureMonth);
+      nextArrow.setAttribute("aria-disabled", isCurrentOrFutureMonth ? "true" : "false");
+    }
+
+    calCard.querySelectorAll(".cal-day").forEach((el) => {
+      if (el.classList.contains("future-day")) return;
+      if (!el.dataset.day) return;
+
+      const dayNum = parseInt(el.dataset.day, 10);
+      const isFuture =
+        viewY > todayY ||
+        (viewY === todayY && viewM > todayM) ||
+        (viewY === todayY && viewM === todayM && dayNum > todayD);
+
+      el.classList.toggle("future-day", isFuture);
+    });
+  }
+
+  enhanceHabitCalendar();
+
   // Instant AJAX month switching without full-page refresh
   document.addEventListener("click", async function (e) {
-    const arrow = e.target.closest("#habitCalendarCard .cal-arrow");
-    if (!arrow) return;
+    const navLink = e.target.closest("#habitCalendarCard .cal-arrow, #habitCalendarCard .cal-title");
+    if (!navLink) return;
 
     e.preventDefault();
-    const url = arrow.getAttribute("href");
+    if (navLink.classList.contains("disabled")) return;
+
+    const href = navLink.getAttribute("href");
+    const targetUrl = href === "?" ? window.location.pathname : href;
     const calCard = document.getElementById("habitCalendarCard");
     calCard.style.opacity = "0.6";
 
     try {
-      const response = await fetch(url, {
+      const response = await fetch(targetUrl, {
         headers: { "X-Requested-With": "XMLHttpRequest" },
       });
       const html = await response.text();
@@ -1293,7 +1386,8 @@
 
       if (newCalCard) {
         calCard.innerHTML = newCalCard.innerHTML;
-        window.history.replaceState({}, "", url);
+        window.history.replaceState({}, "", targetUrl);
+        enhanceHabitCalendar();
       }
     } finally {
       calCard.style.opacity = "1";
