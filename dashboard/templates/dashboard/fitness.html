@@ -1450,6 +1450,31 @@
       if (pickedDate && pickedDate > "{{ today_iso }}") {
         e.preventDefault();
         showLfValidationToast("Log date cannot be in the future.", logDatePicker.altInput || document.getElementById("logDatePicker"));
+        return;
+      }
+
+      const rawWeight = (logWeightInput?.value || "").trim();
+      if (logWeightInput?.validity.badInput) {
+        e.preventDefault();
+        showLfValidationToast("Please enter a valid number for weight.", logWeightInput);
+        return;
+      }
+
+      if (rawWeight !== "") {
+        const w = Number(rawWeight);
+        if (!Number.isFinite(w) || w < 20 || w > 350) {
+          e.preventDefault();
+          showLfValidationToast("Weight must be between 20 and 350 kg.", logWeightInput);
+        }
+      }
+    });
+  }
+
+  const logWeightInput = document.getElementById("logWeightInput");
+  if (logWeightInput) {
+    logWeightInput.addEventListener("keydown", (e) => {
+      if (["e", "E", "+", "-"].includes(e.key)) {
+        e.preventDefault();
       }
     });
   }
