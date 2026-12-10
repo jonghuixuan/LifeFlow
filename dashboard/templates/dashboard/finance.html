@@ -1998,6 +1998,7 @@
     const tabBtns = document.querySelectorAll("#txFilterPills .lf-filter-pill");
     const budgetFill = document.getElementById("budgetFill");
     const filterEmpty = document.getElementById("txFilterEmpty");
+    const topSearchInput = document.querySelector('input[placeholder*="Search anything"]');
 
     if (budgetFill) {
       budgetFill.style.width = (budgetFill.dataset.progress || 0) + "%";
