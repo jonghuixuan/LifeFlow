@@ -170,6 +170,11 @@
     overflow: hidden;
   }
 
+  .transactions-panel {
+    z-index: 20;
+    overflow: visible !important;
+  }
+
   /* Filter Tabs & Custom Icon Dropdown */
   .tx-toolbar {
     display: flex;
@@ -1993,11 +1998,28 @@
     const tabBtns = document.querySelectorAll("#txFilterPills .lf-filter-pill");
     const budgetFill = document.getElementById("budgetFill");
     const filterEmpty = document.getElementById("txFilterEmpty");
-    const topSearchInput = document.querySelector('input[placeholder*="Search anything"]');
 
     if (budgetFill) {
       budgetFill.style.width = (budgetFill.dataset.progress || 0) + "%";
     }
+
+    const budgetLimitInput = document.getElementById("budgetLimitInput");
+    const budgetIncomeHint = document.getElementById("budgetIncomeHint");
+
+    function updateBudgetIncomeHint() {
+      if (!budgetLimitInput || !budgetIncomeHint) return;
+      const entered = parseFloat(budgetLimitInput.value) || 0;
+      const income = parseFloat(budgetIncomeHint.dataset.monthlyIncome) || 0;
+      budgetIncomeHint.style.display = entered > income ? "flex" : "none";
+    }
+
+    if (budgetLimitInput && budgetIncomeHint) {
+      budgetLimitInput.addEventListener("input", updateBudgetIncomeHint);
+      document.querySelector('[onclick*="budgetModal"]')?.addEventListener("click", updateBudgetIncomeHint);
+      updateBudgetIncomeHint();
+    }
+
+    const topSearchInput = document.getElementById("topSearchInput") || window.topSearchInput;
 
     function filterTransactions() {
       let visibleCount = 0;
