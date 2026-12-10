@@ -1513,13 +1513,16 @@ def add_fitness_log(request):
     if weight_raw:
         try:
             weight_val = round(float(weight_raw), 2)
-            if weight_val > 0:
-                metric, _ = HealthMetric.objects.get_or_create(user=request.user, date=log_date)
-                metric.weight_kg = weight_val
-                metric.save(update_fields=['weight_kg'])
-                active_weight = weight_val
+            if not (20 <= weight_val <= 350):
+                messages.error(request, 'Weight must be between 20 and 350 kg.')
+                return redirect('fitness_page')
+            metric, _ = HealthMetric.objects.get_or_create(user=request.user, date=log_date)
+            metric.weight_kg = weight_val
+            metric.save(update_fields=['weight_kg'])
+            active_weight = weight_val
         except ValueError:
-            pass
+            messages.error(request, 'Please enter a valid number for weight.')
+            return redirect('fitness_page')
 
     calories_burned = calculate_calories_burned(
         activity_name=activity_name,
