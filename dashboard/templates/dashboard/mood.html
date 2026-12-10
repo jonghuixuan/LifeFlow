@@ -209,7 +209,7 @@
     color: #bbf7d0;
   }
 
-  /* Selected Date Indicator (Crisp Ring in Both Light & Dark Modes) */
+  /* Selected Date Indicator */
   .mood-day-btn.selected {
     border: 2px solid #2563eb;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.24);
@@ -221,7 +221,7 @@
     box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.26);
   }
 
-  /* Future dates (not over yet) cannot be selected */
+  /* Future dates cannot be selected */
   .mood-day-btn.future-day {
     color: var(--text-sub);
     opacity: 0.34;
@@ -272,7 +272,6 @@
     filter: drop-shadow(0 4px 10px rgba(16, 185, 129, 0.22));
   }
 
-  /* Visible Background Ring Track in Light & Dark Mode */
   .mood-gauge-track {
     stroke: rgba(15, 23, 42, 0.12);
   }
@@ -312,7 +311,7 @@
     margin-top: 8px;
   }
 
-  /* VADER NLP Sentiment Pill — High Contrast in Both Modes */
+  /* Multimodal NLP Sentiment Pill */
   .nlp-badge {
     display: inline-flex;
     align-items: center;
@@ -347,6 +346,12 @@
     border-color: rgba(202, 138, 4, 0.4);
   }
 
+  .nlp-badge.Sarcastic {
+    background: rgba(249, 115, 22, 0.16);
+    color: #c2410c;
+    border-color: rgba(234, 88, 12, 0.38);
+  }
+
   html[data-theme="dark"] .nlp-badge {
     background: rgba(56, 189, 248, 0.14);
     color: #38bdf8;
@@ -369,6 +374,12 @@
     background: rgba(250, 204, 21, 0.14);
     color: #facc15;
     border-color: rgba(250, 204, 21, 0.25);
+  }
+
+  html[data-theme="dark"] .nlp-badge.Sarcastic {
+    background: rgba(251, 146, 60, 0.16);
+    color: #fb923c;
+    border-color: rgba(251, 146, 60, 0.32);
   }
 
   /* Right Panel: Mood Entry Form */
@@ -403,7 +414,7 @@
     margin: 0;
   }
 
-  /* 5 Mood Face Buttons — Responsive 5-Column Grid so none clip outside card */
+  /* 5 Mood Face Buttons */
   .mood-faces-row {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -585,7 +596,7 @@
     box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
   }
 
-  /* Bottom Action Row — Wraps cleanly so buttons never overflow card */
+  /* Bottom Action Row */
   .mood-submit-row {
     display: flex;
     align-items: center;
@@ -593,11 +604,6 @@
     flex-wrap: wrap;
     gap: 12px 16px;
     margin-top: 20px;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 12px;
   }
 
   .mood-left-actions {
@@ -788,44 +794,10 @@
       width: 100%;
       justify-content: flex-end;
     }
-  @media (max-width: 480px) {
-    .mood-faces-row { gap: 6px; }
-    .mood-face-btn { width: 42px; height: 42px; }
-    .mood-face-btn img { width: 40px; height: 40px; }
-  }
-  html:not([data-theme="dark"]) .mood-day-btn.mood-1 {
-    background: rgba(239, 68, 68, 0.22);
-    color: #b91c1c;
-    font-weight: 600;
-  }
 
-  html:not([data-theme="dark"]) .mood-day-btn.mood-2 {
-    background: rgba(249, 115, 22, 0.24);
-    color: #c2410c;
-    font-weight: 600;
-  }
-
-  html:not([data-theme="dark"]) .mood-day-btn.mood-3 {
-    background: rgba(234, 179, 8, 0.26);
-    color: #854d0e;
-    font-weight: 600;
-  }
-
-  html:not([data-theme="dark"]) .mood-day-btn.mood-4 {
-    background: rgba(132, 204, 22, 0.25);
-    color: #3f6212;
-    font-weight: 600;
-  }
-
-  html:not([data-theme="dark"]) .mood-day-btn.mood-5 {
-    background: rgba(34, 197, 94, 0.24);
-    color: #15803d;
-    font-weight: 600;
-  }
-
-  html:not([data-theme="dark"]) .mood-day-btn.selected {
-    border-color: #ca8a04;
-    box-shadow: 0 0 0 2px rgba(202, 138, 4, 0.28);
+    .mood-faces-row {
+      gap: 6px;
+    }
   }
 </style>
 {% endblock %}
@@ -880,7 +852,6 @@
             </linearGradient>
           </defs>
           <circle class="mood-gauge-track" cx="80" cy="80" r="66" fill="none" stroke-width="15" />
-          <circle cx="80" cy="80" r="66" fill="none" stroke="var(--ctrl-border)" stroke-width="14" />
           <circle
             id="moodInsightArc"
             cx="80"
@@ -889,8 +860,6 @@
             fill="none"
             stroke="url(#moodRingGrad)"
             stroke-width="15"
-            stroke="#34d399"
-            stroke-width="14"
             stroke-linecap="round"
             stroke-dasharray="414.69"
             stroke-dashoffset="414.69"
@@ -919,10 +888,10 @@
 
         {% if entries %}
         <div class="nlp-badge {% if avg_polarity >= 0.05 %}Positive{% elif avg_polarity <= -0.05 %}Negative{% else %}Neutral{% endif %}"
-          title="VADER NLP Journal Sentiment Score">
+          title="Multimodal Well-being & Journal Sentiment Score">
           <i class="fa-solid fa-wand-magic-sparkles"></i>
           <span>
-            Journal Tone:
+            Overall Tone:
             {% if avg_polarity >= 0.05 %}Positive{% elif avg_polarity <= -0.05 %}Negative{% else %}Neutral{% endif %}
             ({{ avg_polarity }})
           </span>
@@ -932,7 +901,7 @@
     </div>
   </div>
 
-  <!-- Right Column: Mood Entry Form (Today & Past Dates Editable/Deletable) -->
+  <!-- Right Column: Mood Entry Form -->
   <form method="post" class="glass-card mood-entry-card" id="moodEntryForm">
     {% csrf_token %}
     <input type="hidden" name="date" id="moodDateInput" value="{{ selected_date|default:today_iso }}" />
@@ -942,7 +911,7 @@
       <div class="mood-form-top-row">
         <h2 class="mood-section-heading" id="moodFormHeading">Today's Mood</h2>
         <span id="entryNlpBadge" class="nlp-badge {{ selected_entry.sentiment_label|default:'' }}"
-          style="{% if not selected_entry or not selected_entry.journal_text %}display: none;{% endif %}">
+          style="{% if not selected_entry %}display: none;{% endif %}">
           <i class="fa-solid fa-brain"></i>
           <span id="entryNlpText">
             {% if selected_entry %}
@@ -1209,7 +1178,6 @@
       selectedIso = iso;
       dateInput.value = iso;
 
-      // Keep URL clean so browser reload always opens Today
       if (window.location.search) {
         window.history.replaceState({}, "", window.location.pathname);
       }
@@ -1251,13 +1219,11 @@
         if (anxietySlider) anxietySlider.value = existing.anxiety_level ?? 0;
         if (journalInput) journalInput.value = existing.journal_text || "";
 
-        if (entryNlpBadge && entryNlpText && existing.journal_text) {
+        if (entryNlpBadge && entryNlpText) {
           const sign = existing.sentiment_polarity > 0 ? "+" : "";
           entryNlpBadge.className = `nlp-badge ${existing.sentiment_label}`;
           entryNlpText.textContent = `NLP: ${existing.sentiment_label} (${sign}${existing.sentiment_polarity})`;
           entryNlpBadge.style.display = "inline-flex";
-        } else if (entryNlpBadge) {
-          entryNlpBadge.style.display = "none";
         }
       } else {
         setSelectedMood(3);

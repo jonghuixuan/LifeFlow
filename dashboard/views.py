@@ -1884,16 +1884,52 @@ def delete_task(request, pk):
 _vader_analyzer = SentimentIntensityAnalyzer()
 
 
-def analyze_mood_sentiment(journal_text):
+def analyze_mood_sentiment(journal_text, mood_rating=3, stress_level=0, anxiety_level=0):
     """
-    Computes VADER compound sentiment polarity (-1.0 to 1.0)
-    and categorical label ('Positive', 'Neutral', 'Negative').
+    Multimodal sentiment analysis combining VADER journal text polarity
+    with self-reported mood rating (1-5), stress (0-5), and anxiety (0-5)
+    to catch sarcasm / emotional masking.
+    Returns (polarity: float, label: str).
     """
     cleaned = (journal_text or '').strip()
-    if not cleaned:
-        return 0.0, 'Neutral'
+    mood = max(1, min(5, int(mood_rating or 3)))
+    stress = max(0, min(5, int(stress_level or 0)))
+    anxiety = max(0, min(5, int(anxiety_level or 0)))
 
-    polarity = round(_vader_analyzer.polarity_scores(cleaned)['compound'], 3)
+    # Normalize self-reported signals to [-1.0, +1.0]
+    mood_score = (mood - 3) / 2.0               # 1 -> -1.0, 3 -> 0.0, 5 -> +1.0
+    stress_score = 1.0 - (stress / 2.5)         # 0 -> +1.0, 2.5 -> 0.0, 5 -> -1.0
+    anxiety_score = 1.0 - (anxiety / 2.5)       # 0 -> +1.0, 2.5 -> 0.0, 5 -> -1.0
+    state_score = (mood_score * 0.50) + (stress_score * 0.25) + (anxiety_score * 0.25)
+
+    if not cleaned:
+        polarity = round(state_score, 3)
+        if polarity >= 0.05:
+            label = 'Positive'
+        elif polarity <= -0.05:
+            label = 'Negative'
+        else:
+            label = 'Neutral'
+        return polarity, label
+
+    text_score = _vader_analyzer.polarity_scores(cleaned)['compound']
+
+    # Detect sarcasm / emotional masking:
+    # 1. Positive text while mood is low (<= 2) or stress/anxiety is high (>= 4)
+    # 2. Clearly negative text while mood is very high (5) and stress/anxiety are low (<= 1)
+    is_sarcastic_or_masked = (
+        (text_score >= 0.25 and (mood <= 2 or stress >= 4 or anxiety >= 4))
+        or (text_score <= -0.35 and mood == 5 and stress <= 1 and anxiety <= 1)
+    )
+
+    if is_sarcastic_or_masked:
+        # Weight actual emotional state heavily (80%) and invert/cap misleading text
+        adjusted_text = min(text_score, -0.20) if text_score >= 0.25 else text_score
+        polarity = round((state_score * 0.80) + (adjusted_text * 0.20), 3)
+        return polarity, 'Sarcastic / Masked'
+
+    # Standard multimodal blend: 45% journal text + 55% mood/stress/anxiety state
+    polarity = round((text_score * 0.45) + (state_score * 0.55), 3)
     if polarity >= 0.05:
         label = 'Positive'
     elif polarity <= -0.05:
@@ -1934,7 +1970,12 @@ def mood_page(request):
             anxiety_level = 0
 
         journal_text = request.POST.get('journal_text', '').strip()
-        polarity, label = analyze_mood_sentiment(journal_text)
+        polarity, label = analyze_mood_sentiment(
+            journal_text,
+            mood_rating=mood_rating,
+            stress_level=stress_level,
+            anxiety_level=anxiety_level,
+        )
 
         MoodEntry.objects.update_or_create(
             user=request.user,
@@ -2001,7 +2042,7 @@ def mood_page(request):
         'avg_polarity': avg_polarity,
         'positive_count': sum(1 for e in recent_entries if e.sentiment_label == 'Positive'),
         'neutral_count': sum(1 for e in recent_entries if e.sentiment_label == 'Neutral'),
-        'negative_count': sum(1 for e in recent_entries if e.sentiment_label == 'Negative'),
+        'negative_count': sum(1 for e in recent_entries if e.sentiment_label in ('Negative', 'Sarcastic / Masked')),
         'mood_entries_json': mood_entries_json,
     }
     return render(request, 'dashboard/mood.html', context)
@@ -2039,7 +2080,12 @@ def edit_mood_entry(request, pk):
 
     journal_text = request.POST.get('journal_text', '').strip()
     entry.journal_text = journal_text
-    entry.sentiment_polarity, entry.sentiment_label = analyze_mood_sentiment(journal_text)
+    entry.sentiment_polarity, entry.sentiment_label = analyze_mood_sentiment(
+        journal_text,
+        mood_rating=entry.mood_rating,
+        stress_level=entry.stress_level,
+        anxiety_level=entry.anxiety_level,
+    )
     entry.save()
 
     messages.success(request, 'Mood entry updated.')
