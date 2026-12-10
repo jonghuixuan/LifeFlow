@@ -919,6 +919,14 @@
 {% endblock %}
 
 {% block app_content %}
+<!-- 账号上下文识别（不删账号原有数据，按当前登录账号隔离保存） -->
+<div
+  id="accountTasksContext"
+  data-user-id="{{ request.user.id|default:'guest' }}"
+  data-username="{{ request.user.username|default:'guest' }}"
+  style="display: none;"
+></div>
+
 <!-- Header -->
 <div class="dashboard-header" style="flex-shrink: 0;">
   <div class="greeting-header">
@@ -1187,7 +1195,7 @@
         <div class="lf-form-group">
           <label for="taskDeadline">Due Date</label>
           <div class="lf-date-wrap" id="taskDeadlineWrap">
-            <input type="text" id="taskDeadline" class="lf-input" value="2026-12-07" placeholder="Select due date..." />
+            <input type="text" id="taskDeadline" class="lf-input" placeholder="Select due date..." />
             <i class="fa-regular fa-calendar"></i>
           </div>
         </div>
@@ -1231,217 +1239,18 @@
 {% block page_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
-  /* 完整的 17 条任务数据：To-Do 共 11 条，In Progress 共 6 条，Done 初始为空 */
-  const DEFAULT_TASKS_DATA = [
-    {
-      id: "task-101",
-      title: "FYP Chapter 3 Methodology Draft",
-      subject: "FYP",
-      priority: "HIGH",
-      status: "TODO",
-      deadline: "2026-12-10",
-      description: "Complete system architecture diagram and evaluation metrics.",
-      seconds: 0,
-      startTime: "",
-      endTime: ""
-    },
-    {
-      id: "task-102",
-      title: "DSA Past Year Paper 2024",
-      subject: "DSA",
-      priority: "MEDIUM",
-      status: "TODO",
-      deadline: "2026-12-12",
-      description: "Practice Graph traversal and Dynamic Programming questions.",
-      seconds: 0,
-      startTime: "",
-      endTime: ""
-    },
-    {
-      id: "task-103",
-      title: "Database Normalization Lab",
-      subject: "DB",
-      priority: "LOW",
-      status: "TODO",
-      deadline: "2026-12-15",
-      description: "Convert ER diagram into 3NF relational schema.",
-      seconds: 0,
-      startTime: "",
-      endTime: ""
-    },
-    {
-      id: "task-104",
-      title: "Computer Networks Socket Assignment",
-      subject: "CN",
-      priority: "HIGH",
-      status: "TODO",
-      deadline: "2026-12-18",
-      description: "Implement multi-threaded TCP client-server file transfer.",
-      seconds: 0,
-      startTime: "",
-      endTime: ""
-    },
-    {
-      id: "task-111",
-      title: "Cloud Computing AWS EC2 Lab",
-      subject: "Cloud",
-      priority: "MEDIUM",
-      status: "TODO",
-      deadline: "2026-12-19",
-      description: "Deploy Dockerized web service and configure security groups.",
-      seconds: 0,
-      startTime: "",
-      endTime: ""
-    },
-    {
-      id: "task-112",
-      title: "Cybersecurity Penetration Testing Report",
-      subject: "Sec",
-      priority: "HIGH",
-      status: "TODO",
-      deadline: "2026-12-20",
-      description: "Document OWASP Top 10 vulnerability assessment findings.",
-      seconds: 0,
-      startTime: "",
-      endTime: ""
-    },
-    {
-      id: "task-113",
-      title: "Linear Algebra Eigenvalues Problem Set",
-      subject: "Math",
-      priority: "LOW",
-      status: "TODO",
-      deadline: "2026-12-21",
-      description: "Solve tutorial exercises 1 to 15 on matrix diagonalization.",
-      seconds: 0,
-      startTime: "",
-      endTime: ""
-    },
-    {
-      id: "task-114",
-      title: "Compiler Design Lexical Analyzer",
-      subject: "Compiler",
-      priority: "HIGH",
-      status: "TODO",
-      deadline: "2026-12-22",
-      description: "Build regex tokenizer and symbol table in Python.",
-      seconds: 0,
-      startTime: "",
-      endTime: ""
-    },
-    {
-      id: "task-115",
-      title: "Distributed Systems Consensus Slides",
-      subject: "DS",
-      priority: "MEDIUM",
-      status: "TODO",
-      deadline: "2026-12-23",
-      description: "Prepare Raft vs Paxos comparison presentation deck.",
-      seconds: 0,
-      startTime: "",
-      endTime: ""
-    },
-    {
-      id: "task-116",
-      title: "Web Security OAuth2 Integration",
-      subject: "Web",
-      priority: "MEDIUM",
-      status: "TODO",
-      deadline: "2026-12-24",
-      description: "Add JWT refresh token rotation and role-based guards.",
-      seconds: 0,
-      startTime: "",
-      endTime: ""
-    },
-    {
-      id: "task-117",
-      title: "Technical Writing Literature Review",
-      subject: "Research",
-      priority: "LOW",
-      status: "TODO",
-      deadline: "2026-12-26",
-      description: "Summarize 12 IEEE papers with IEEE citation formatting.",
-      seconds: 0,
-      startTime: "",
-      endTime: ""
-    },
-    {
-      id: "task-105",
-      title: "Mobile App UI Prototype",
-      subject: "HCI",
-      priority: "HIGH",
-      status: "IN_PROGRESS",
-      deadline: "2026-12-08",
-      description: "Finish glassmorphism dark mode screens and interactive flow.",
-      seconds: 5400, // 01:30:00
-      startTime: "14:00:00",
-      endTime: ""
-    },
-    {
-      id: "task-106",
-      title: "Software Engineering SRS Review",
-      subject: "SE",
-      priority: "MEDIUM",
-      status: "IN_PROGRESS",
-      deadline: "2026-12-09",
-      description: "Verify functional requirements and use case specifications.",
-      seconds: 2700, // 00:45:00
-      startTime: "10:15:00",
-      endTime: ""
-    },
-    {
-      id: "task-107",
-      title: "Operating Systems Deadlock Lab",
-      subject: "OS",
-      priority: "MEDIUM",
-      status: "IN_PROGRESS",
-      deadline: "2026-12-11",
-      description: "Simulate Banker's algorithm and resource allocation graph.",
-      seconds: 3600, // 01:00:00
-      startTime: "09:00:00",
-      endTime: ""
-    },
-    {
-      id: "task-108",
-      title: "Revision",
-      subject: "MP",
-      priority: "HIGH",
-      status: "IN_PROGRESS",
-      deadline: "2026-12-07",
-      description: "Microprocessor assembly interrupts & timer registers revision.",
-      seconds: 7200, // 02:00:00
-      startTime: "16:00:00",
-      endTime: ""
-    },
-    {
-      id: "task-109",
-      title: "Schedule exam",
-      subject: "Academic",
-      priority: "MEDIUM",
-      status: "IN_PROGRESS",
-      deadline: "2026-11-17",
-      description: "Confirm final examination timetable and venue seating.",
-      seconds: 18000, // 05:00:00
-      startTime: "13:00:00",
-      endTime: ""
-    },
-    {
-      id: "task-110",
-      title: "AI Machine Learning Quiz Prep",
-      subject: "AI",
-      priority: "LOW",
-      status: "IN_PROGRESS",
-      deadline: "2026-12-05",
-      description: "Review Decision Trees, SVM, and backpropagation notes.",
-      seconds: 4500, // 01:15:00
-      startTime: "20:00:00",
-      endTime: ""
-    }
-  ];
+  /* 按当前登录账号隔离 Key，确保切换账号/重新登录时保留各自真实数据 */
+  const accountEl = document.getElementById("accountTasksContext");
+  const CURRENT_ACCOUNT_KEY =
+    accountEl && accountEl.dataset.userId && accountEl.dataset.userId !== "guest"
+      ? `user_${accountEl.dataset.userId}`
+      : accountEl && accountEl.dataset.username && accountEl.dataset.username !== "guest"
+      ? `user_${accountEl.dataset.username}`
+      : "default_account";
 
-  const TASKS_STORE_KEY = "lifeflow_standalone_tasks_v4";
-  const ACTIVE_TASKS_KEY = "lifeflow_active_focus_tasks_v4";
-  const SELECTED_TIMER_TASK_KEY = "lifeflow_selected_timer_task_v4";
+  const TASKS_STORE_KEY = `lifeflow_account_tasks_${CURRENT_ACCOUNT_KEY}`;
+  const ACTIVE_TASKS_KEY = `lifeflow_account_active_focus_${CURRENT_ACCOUNT_KEY}`;
+  const SELECTED_TIMER_TASK_KEY = `lifeflow_account_selected_timer_${CURRENT_ACCOUNT_KEY}`;
 
   let tasksData = [];
   let activeTasks = [];
@@ -1451,23 +1260,85 @@
   let lastRenderedChipSignature = "";
   let weeklyModalFilter = "DONE";
 
+  function getTodayISO() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function getCsrfToken() {
+    const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+
+  /* 优先加载账号专属持久化数据（含后端注入数据），无硬编码演示任务 */
   function loadTasksStore() {
+    // 1. 若后端视图注入了当前登录用户的 tasks_json，优先使用
+    if (Array.isArray(window.SERVER_USER_TASKS)) {
+      tasksData = window.SERVER_USER_TASKS;
+      localStorage.setItem(TASKS_STORE_KEY, JSON.stringify(tasksData));
+      return;
+    }
+
+    // 2. 读取当前登录账号下保存的本地持久化任务
     try {
       const saved = localStorage.getItem(TASKS_STORE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           tasksData = parsed;
           return;
         }
       }
     } catch {}
-    tasksData = JSON.parse(JSON.stringify(DEFAULT_TASKS_DATA));
-    saveTasksStore();
+
+    // 3. 兼容旧版存储迁移（不丢失你之前自己建过的任务，同时过滤掉旧版硬编码演示 ID）
+    const legacyKeys = ["lifeflow_tasks_store_v1", "lifeflow_standalone_tasks_v4"];
+    const demoIds = new Set([
+      "task-101","task-102","task-103","task-104","task-105","task-106","task-107",
+      "task-108","task-109","task-110","task-111","task-112","task-113","task-114",
+      "task-115","task-116","task-117"
+    ]);
+    for (const key of legacyKeys) {
+      try {
+        const legacyRaw = localStorage.getItem(key);
+        if (legacyRaw) {
+          const parsed = JSON.parse(legacyRaw);
+          if (Array.isArray(parsed)) {
+            const userCreatedOnly = parsed.filter((t) => !demoIds.has(String(t.id)));
+            if (userCreatedOnly.length > 0) {
+              tasksData = userCreatedOnly;
+              localStorage.setItem(TASKS_STORE_KEY, JSON.stringify(tasksData));
+              return;
+            }
+          }
+        }
+      } catch {}
+    }
+
+    tasksData = [];
+    localStorage.setItem(TASKS_STORE_KEY, JSON.stringify(tasksData));
   }
 
-  function saveTasksStore() {
+  let syncDebounceTimer = null;
+  function saveTasksStore(immediateSync = true) {
     localStorage.setItem(TASKS_STORE_KEY, JSON.stringify(tasksData));
+
+    // 若后端存在任务同步接口，自动静默同步到当前登录账号数据库
+    if (!immediateSync) return;
+    clearTimeout(syncDebounceTimer);
+    syncDebounceTimer = setTimeout(() => {
+      fetch("/api/tasks/sync/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCsrfToken(),
+        },
+        body: JSON.stringify({ tasks: tasksData }),
+      }).catch(() => {});
+    }, 500);
   }
 
   function getTaskById(id) {
@@ -1876,7 +1747,7 @@
     altFormat: "d M Y",
     altInputClass: "lf-input",
     dateFormat: "Y-m-d",
-    defaultDate: "2026-12-07",
+    defaultDate: getTodayISO(),
     disableMobile: true,
     static: true,
     position: "above",
@@ -1940,7 +1811,7 @@
     toggleDoneTimeField();
     updateManualTimePreview();
 
-    taskDatePicker.setDate(isEdit && task.deadline ? task.deadline : "2026-12-07", true, "Y-m-d");
+    taskDatePicker.setDate(isEdit && task.deadline ? task.deadline : getTodayISO(), true, "Y-m-d");
     openLfModal("taskModal");
   }
 
@@ -1963,7 +1834,7 @@
     const subjectVal = document.getElementById("taskSubject").value.trim();
     const priorityVal = document.getElementById("taskPriority").value;
     const statusVal = document.getElementById("taskStatus").value;
-    const deadlineVal = document.getElementById("taskDeadline").value || "2026-12-07";
+    const deadlineVal = document.getElementById("taskDeadline").value || getTodayISO();
     const descVal = document.getElementById("taskDescription").value.trim();
 
     const startRawInput = document.getElementById("manualStartTime").value.trim();
@@ -2025,7 +1896,7 @@
       tasksData.push(newTask);
     }
 
-    saveTasksStore();
+    saveTasksStore(true);
     closeLfModal("taskModal");
     filterAndSortKanban();
   }
@@ -2040,7 +1911,7 @@
 
     removeTaskFromTimer(taskId);
     tasksData = tasksData.filter((t) => String(t.id) !== String(taskId));
-    saveTasksStore();
+    saveTasksStore(true);
     filterAndSortKanban();
   }
 
@@ -2057,7 +1928,7 @@
       removeTaskFromTimer(taskId);
     }
 
-    saveTasksStore();
+    saveTasksStore(true);
     filterAndSortKanban();
   }
 
@@ -2259,6 +2130,7 @@
     renderTimerUI();
   }
 
+  let tickCounter = 0;
   function startTimerLoop() {
     if (timerInterval) clearInterval(timerInterval);
     isRunning = true;
@@ -2287,7 +2159,9 @@
           t.seconds = (Number(t.seconds) || 0) + 1;
         }
       });
-      saveTasksStore();
+
+      tickCounter++;
+      saveTasksStore(tickCounter % 15 === 0);
       renderTimerUI();
       if (document.getElementById("weeklyBreakdownModal").style.display === "flex") {
         renderWeeklyBreakdownModal();
@@ -2301,6 +2175,7 @@
       timerInterval = null;
     }
     isRunning = false;
+    saveTasksStore(true);
     document.getElementById("timerMainBtn").textContent = activeTasks.length ? "Resume" : "Start";
     document.getElementById("timerPlayIcon").className = "fa-solid fa-play";
   }
@@ -2323,8 +2198,10 @@
           }
         }
       }
-      startTimerLoop();
-      renderTimerUI();
+      if (activeTasks.length > 0) {
+        startTimerLoop();
+        renderTimerUI();
+      }
     }
   }
 
@@ -2339,7 +2216,7 @@
         if (t) t.seconds = 0;
       });
     }
-    saveTasksStore();
+    saveTasksStore(true);
     document.getElementById("timerMainBtn").textContent = activeTasks.length ? "Resume" : "Start";
     if (!activeTasks.length) {
       document.getElementById("timerResetBtn").style.display = "none";
