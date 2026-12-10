@@ -574,14 +574,42 @@
 
   #addRecordModal .lf-modal-box {
     max-width: 450px;
+    width: calc(100% - 24px);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
     padding: 0;
-    overflow: visible !important;
+    overflow: hidden !important;
   }
 
-  #addRecordModal .lf-modal-header-bar { padding: 18px 24px; }
-  #addRecordModal .lf-modal-body-pad { padding: 18px 24px 8px; }
+  #addRecordModal .lf-modal-header-bar {
+    padding: 18px 24px;
+    flex-shrink: 0;
+  }
+
+  #addRecordModal #recordModalForm {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+  }
+
+  #addRecordModal .lf-modal-body-pad {
+    padding: 18px 24px 8px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    flex: 1;
+    min-height: 0;
+  }
+
   #addRecordModal .lf-form-group { margin-bottom: 14px; }
-  #addRecordModal .lf-modal-footer-bar { padding: 14px 24px 18px; margin-top: 4px; }
+
+  #addRecordModal .lf-modal-footer-bar {
+    padding: 14px 24px 18px;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
 
   /* Monthly Spending History Modal */
   #monthlyHistoryModal .lf-modal-box {
@@ -608,6 +636,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-shrink: 0;
     overflow-x: auto;
     padding-bottom: 6px;
     scrollbar-width: thin;
@@ -853,12 +882,6 @@
     .finance-kpi-grid,
     .finance-bottom-grid { grid-template-columns: 1fr; }
   }
-
-  @media (max-width: 576px) {
-    .tx-row-main { grid-template-columns: 40px 1.4fr 1fr; }
-    .tx-date { display: none; }
-    .mh-summary-grid { grid-template-columns: 1fr; }
-  }
   @media (max-width: 576px) {
     .tx-row-main { grid-template-columns: 40px 1.4fr 1fr; }
     .tx-date { display: none; }
@@ -893,7 +916,12 @@
     </div>
     <div>
       <div class="kpi-amount">{{ currency_symbol }} {{ monthly_spending|default:"0.00" }}</div>
-      {% if spending_change is not None %}
+      {% if spending_exceeds_income %}
+      <div class="kpi-trend down" style="font-size: 0.85rem; font-weight: 500; margin-top: 8px;">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>Exceeds this month's income by {{ currency_symbol }} {{ monthly_deficit }}</span>
+      </div>
+      {% elif spending_change is not None %}
       <div class="kpi-trend {% if spending_change < 0 %}down{% else %}up{% endif %}">
         <i class="fa-solid {% if spending_change < 0 %}fa-arrow-down{% else %}fa-arrow-up{% endif %}"></i>
         <span>{% if spending_change > 0 %}+{% endif %}{{ spending_change }}%</span>
@@ -949,7 +977,7 @@
       </div>
     </div>
 
-    <div class="tx-list" id="transactionList">
+    <div class="tx-list lf-scroll-thin" id="transactionList">
       {% for tx in transactions %}
       <div class="tx-row"
            data-id="{{ tx.pk }}"
@@ -1070,7 +1098,7 @@
       <input type="hidden" name="action" id="recordFormAction" value="add_record" />
       <input type="hidden" name="tx_id" id="recordTxIdInput" value="" />
 
-      <div class="lf-modal-body-pad">
+      <div class="lf-modal-body-pad lf-scroll-thin">
         <!-- 1. Transaction Type -->
         <div class="lf-form-group">
           <label>Transaction Type</label>
@@ -1173,10 +1201,17 @@
       <div class="lf-modal-body-pad">
         <div class="lf-form-group mb-2">
           <label>Monthly Budget Limit ({{ currency_symbol }})</label>
-          <input type="text" inputmode="decimal" name="budget_limit" class="lf-input" placeholder="e.g., 1000.00"
+          <input type="text" inputmode="decimal" name="budget_limit" id="budgetLimitInput" class="lf-input"
+                 placeholder="e.g., 1000.00"
                  value="{% if budget_limit_raw > 0 %}{{ budget_limit }}{% endif %}" pattern="^\d+(\.\d{1,2})?$"
                  oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/^(\d*\.\d{2}).*$/, '$1');"
                  required />
+          <div id="budgetIncomeHint"
+               data-monthly-income="{{ monthly_income|default:'0' }}"
+               style="display: none; align-items: flex-start; gap: 7px; margin-top: 9px; font-size: 0.81rem; line-height: 1.4; color: #fbbf24;">
+            <i class="fa-solid fa-circle-info" style="margin-top: 2px; flex-shrink: 0;"></i>
+            <span>Note: This exceeds your logged income this month ({{ currency_symbol }} {{ monthly_income|default:"0.00" }}).</span>
+          </div>
         </div>
       </div>
 
@@ -1233,7 +1268,7 @@
       </button>
     </div>
 
-    <div class="mh-body">
+    <div class="mh-body lf-scroll-thin">
       {% if monthly_history %}
       <div class="mh-month-strip" id="mhMonthStrip">
         {% for m in monthly_history %}
@@ -1354,6 +1389,22 @@
 
     if (budgetFill) {
       budgetFill.style.width = (budgetFill.dataset.progress || 0) + "%";
+    }
+
+    const budgetLimitInput = document.getElementById("budgetLimitInput");
+    const budgetIncomeHint = document.getElementById("budgetIncomeHint");
+
+    function updateBudgetIncomeHint() {
+      if (!budgetLimitInput || !budgetIncomeHint) return;
+      const entered = parseFloat(budgetLimitInput.value) || 0;
+      const income = parseFloat(budgetIncomeHint.dataset.monthlyIncome) || 0;
+      budgetIncomeHint.style.display = entered > income ? "flex" : "none";
+    }
+
+    if (budgetLimitInput && budgetIncomeHint) {
+      budgetLimitInput.addEventListener("input", updateBudgetIncomeHint);
+      document.querySelector('[onclick*="budgetModal"]')?.addEventListener("click", updateBudgetIncomeHint);
+      updateBudgetIncomeHint();
     }
 
     function filterTransactions() {

@@ -179,6 +179,9 @@
     gap: 12px;
     font-size: 0.92rem;
     color: var(--text-main);
+    transition: opacity 0.2s ease;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
   .mini-dot {
@@ -436,10 +439,10 @@
         <a href="{% url 'task_page' %}" class="panel-view-all">View All &rarr;</a>
       </div>
 
-      <div class="mini-item-list">
+      <div class="mini-item-list" id="dashUpcomingTasksList">
         {% for task in upcoming_tasks|slice:":3" %}
-          <div class="mini-item-row">
-            <form method="post" action="{% url 'toggle_task_status' task.pk %}" style="margin: 0; display: inline-flex;">
+          <div class="mini-item-row" data-task-id="{{ task.pk }}">
+            <form method="post" action="{% url 'toggle_task_status' task.pk %}" class="dash-task-toggle-form" style="margin: 0; display: inline-flex;">
               {% csrf_token %}
               <button type="submit" class="mini-dot" title="Mark task completed"></button>
             </form>
@@ -460,7 +463,7 @@
       </div>
     </div>
 
-    <div class="panel-footer-meta">
+    <div class="panel-footer-meta" id="dashUrgentTaskMeta">
       {% if urgent_task_count %}
         {{ urgent_task_count }} Urgent
       {% endif %}
@@ -719,6 +722,68 @@
         ?.querySelector(".kpi-value");
       if (streakCardVal && typeof data.full_streak === "number") {
         streakCardVal.textContent = `${data.full_streak} day${data.full_streak === 1 ? "" : "s"}`;
+      }
+    } catch (err) {
+      dot.classList.toggle("done", wasDone);
+      dot.innerHTML = wasDone
+        ? '<i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.7rem;"></i>'
+        : "";
+    } finally {
+      dot.dataset.busy = "false";
+    }
+  });
+
+  // Live AJAX Task Completion on Dashboard Upcoming Tasks widget
+  document.addEventListener("submit", async function (e) {
+    const form = e.target.closest(".dash-task-toggle-form");
+    if (!form) return;
+
+    e.preventDefault();
+    const dot = form.querySelector(".mini-dot");
+    const row = form.closest(".mini-item-row");
+    if (dot.dataset.busy === "true") return;
+
+    dot.dataset.busy = "true";
+    const wasDone = dot.classList.contains("done");
+    const nextDone = !wasDone;
+
+    dot.classList.toggle("done", nextDone);
+    dot.innerHTML = nextDone
+      ? '<i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.7rem;"></i>'
+      : "";
+
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        cache: "no-store",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const data = await response.json();
+      const isDone = data.status === "DONE";
+      dot.classList.toggle("done", isDone);
+      dot.innerHTML = isDone
+        ? '<i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.7rem;"></i>'
+        : "";
+
+      if (row) {
+        row.style.opacity = isDone ? "0.55" : "1";
+        row.style.textDecoration = isDone ? "line-through" : "none";
+      }
+
+      const taskKpiCard = document.querySelector('.kpi-card img[alt="Tasks"]')?.closest(".kpi-card");
+      if (taskKpiCard) {
+        const valEl = taskKpiCard.querySelector(".kpi-value");
+        const trendEl = taskKpiCard.querySelector(".kpi-trend");
+        if (valEl) valEl.textContent = `${data.active_count} Active`;
+        if (trendEl) trendEl.textContent = `${data.done_count} completed`;
+      }
+
+      const urgentMeta = document.getElementById("dashUrgentTaskMeta");
+      if (urgentMeta) {
+        urgentMeta.textContent = data.urgent_count > 0 ? `${data.urgent_count} Urgent` : "";
       }
     } catch (err) {
       dot.classList.toggle("done", wasDone);

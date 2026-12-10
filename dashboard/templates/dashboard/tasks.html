@@ -4,13 +4,21 @@
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 <style>
-  /* 锁死外层页面滚动，让三列看板各自独立滚动 */
+  /* Lock outer page scroll so the 3 Kanban columns scroll independently */
   html,
   body {
     height: 100vh !important;
+    height: 100dvh !important;
     max-height: 100vh !important;
+    max-height: 100dvh !important;
     overflow: hidden !important;
     margin: 0 !important;
+  }
+
+  .main-content {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
   }
 
   .app-shell,
@@ -19,12 +27,14 @@
   .content-wrapper,
   main {
     height: 100vh !important;
+    height: 100dvh !important;
     max-height: 100vh !important;
+    max-height: 100dvh !important;
     overflow: hidden !important;
     box-sizing: border-box;
   }
 
-  /* 移动端/极窄屏列切换 Tabs */
+  /* Mobile / Narrow Column Switcher Tabs */
   .mobile-kanban-tabs {
     display: none;
     gap: 8px;
@@ -190,7 +200,7 @@
     text-overflow: ellipsis;
   }
 
-  /* 独立可滚动列容器 */
+  /* Independent Scrollable Column Container */
   .kanban-col-body {
     flex: 1 1 auto !important;
     height: 0 !important;
@@ -222,7 +232,7 @@
     background: rgba(148, 163, 184, 0.7);
   }
 
-  /* 任务卡片：紧凑清晰排版，防止窄屏字号过大与竖向折行 */
+  /* Task Card */
   .kanban-item {
     display: flex;
     align-items: flex-start;
@@ -382,7 +392,6 @@
     color: #ffffff;
   }
 
-  /* 标题与圆点行内紧贴，最多2行省略，分屏绝不竖向折成四五行 */
   .kanban-task-title {
     font-size: clamp(0.82rem, 1.05vw, 0.92rem);
     font-weight: 600;
@@ -408,7 +417,6 @@
   .dot-medium { background: #38bdf8; }
   .dot-low { background: #94a3b8; }
 
-  /* 日期 + 标签单行不折行，计时器以精致小徽章靠右 */
   .kanban-sub-row {
     display: flex;
     align-items: center;
@@ -563,7 +571,6 @@
     font-size: 0.9rem;
   }
 
-  /* 可点击的 This Week 统计胶囊按钮 */
   .timer-weekly-stats {
     display: inline-flex;
     align-items: center;
@@ -630,9 +637,13 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* =========================================================
-     Centered Modal with Crisp Vector Icons & Clean Layout
-     ========================================================= */
+  /* Keep End Time clock popover right-aligned so it stays inside the modal */
+  #endClockPopover {
+    left: auto;
+    right: 0;
+  }
+
+  /* Centered Modal with Crisp Vector Icons */
   .weekly-summary-modal-box {
     max-width: 720px !important;
     width: 100%;
@@ -659,6 +670,7 @@
 
   .weekly-modal-scroll {
     overflow-y: auto;
+    overflow-x: hidden;
     padding-right: 4px;
     display: flex;
     flex-direction: column;
@@ -667,7 +679,6 @@
     min-height: 0;
   }
 
-  /* Top 3 KPI Cards inside Modal */
   .weekly-kpi-strip {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -756,7 +767,6 @@
     transition: width 0.35s ease;
   }
 
-  /* Sub-panels inside Modal */
   .weekly-sub-panel {
     padding: 16px 18px;
     border-radius: 14px;
@@ -797,7 +807,6 @@
     color: var(--text-main);
   }
 
-  /* History Table */
   .modal-history-table {
     width: 100%;
     border-collapse: collapse;
@@ -890,36 +899,156 @@
     white-space: nowrap;
   }
 
-  /* 极窄屏（<= 620px）时切换单列标签 */
-  @media (max-width: 620px) {
-    .mobile-kanban-tabs {
-      display: flex;
-    }
+  #taskModal .lf-modal-box {
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+  }
+
+  #taskModal .lf-modal-title {
+    flex-shrink: 0;
+  }
+
+  .task-modal-scroll {
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    padding-right: 4px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  @media (max-width: 920px) {
+    .mobile-kanban-tabs { display: flex; }
     .kanban-board {
       grid-template-columns: 1fr;
+      gap: 12px;
     }
-    .kanban-col {
-      display: none !important;
+    .kanban-col { display: none !important; }
+    .kanban-col.mobile-active { display: flex !important; }
+    .timer-task-chip button { padding: 4px 6px; }
+  }
+
+  @media (max-width: 640px) {
+    .weekly-summary-modal-box {
+      width: calc(100vw - 24px) !important;
+      padding: 18px 16px !important;
+      max-height: 90vh;
     }
-    .kanban-col.mobile-active {
-      display: flex !important;
+
+    .weekly-summary-subtitle {
+      margin-left: 0;
     }
-    .focus-timer-bar {
-      padding: 12px 16px;
-    }
-    .timer-weekly-stats {
-      font-size: 0.82rem;
-      padding: 6px 12px;
-    }
+
+    /* Stack the 3 KPI cards cleanly into 1 column on narrow screens */
     .weekly-kpi-strip {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .weekly-kpi-card {
+      padding: 9px 10px;
+      gap: 6px;
+      border-radius: 12px;
+    }
+
+    .weekly-kpi-top {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .weekly-kpi-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+    }
+
+    .weekly-kpi-label {
+      font-size: 0.68rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .weekly-kpi-value {
+      font-size: clamp(0.84rem, 3.2vw, 1rem);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .weekly-kpi-sub {
+      font-size: 0.66rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .weekly-sub-panel {
+      padding: 12px 14px;
+    }
+
+    .weekly-filter-tabs {
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    /* Keep Add/Edit Task modal scrollable inside viewport and compact on mobile */
+    #taskModal .lf-modal-box {
+      width: calc(100vw - 24px) !important;
+      padding: 18px 16px !important;
+      max-height: 88vh;
+    }
+
+    #taskModal .modal-two-col {
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    #taskModal #doneManualTimeGroup {
       grid-template-columns: 1fr;
+      gap: 0;
+    }
+
+    #taskModal .lf-form-group {
+      margin-bottom: 10px;
+    }
+
+    #taskModal #taskDescription {
+      min-height: 58px !important;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .focus-timer-bar { padding: 10px 12px; }
+    .timer-controls-row { gap: 8px; }
+    .timer-clock { font-size: 1.2rem; }
+    .timer-start-btn { padding: 6px 14px; font-size: 0.85rem; }
+
+    /* Center clock popover on small phones so it never clips off-screen */
+    #startClockPopover,
+    #endClockPopover {
+      position: fixed !important;
+      left: 50% !important;
+      right: auto !important;
+      top: 50% !important;
+      bottom: auto !important;
+      transform: translate(-50%, -50%) !important;
+      z-index: 100000 !important;
+    }
+  }
+
+  @media (hover: none) {
+    .kanban-empty {
+      display: none !important;
     }
   }
 </style>
 {% endblock %}
 
 {% block app_content %}
-<!-- 账号上下文识别（不删账号原有数据，按当前登录账号隔离保存） -->
 <div
   id="accountTasksContext"
   data-user-id="{{ request.user.id|default:'guest' }}"
@@ -1017,7 +1146,6 @@
       <button type="button" class="glass-pill-btn" id="timerResetBtn" style="display: none;" onclick="resetFocusTimer()">Reset</button>
     </div>
 
-    <!-- Clickable This Week Summary Pill -> Opens Centered Summary Modal -->
     <button
       type="button"
       class="timer-weekly-stats"
@@ -1033,9 +1161,7 @@
   </div>
 </section>
 
-<!-- =========================================================
-     CENTERED GLASS MODAL: COMPLETED TASKS SUMMARY & HOURS
-     ========================================================= -->
+<!-- Centered Modal: Completed Tasks Summary & Hours -->
 <div class="lf-modal-backdrop" id="weeklyBreakdownModal">
   <div class="glass-card lf-modal-box weekly-summary-modal-box">
     <div class="weekly-summary-header">
@@ -1058,7 +1184,6 @@
     </div>
 
     <div class="weekly-modal-scroll lf-scroll-thin">
-      <!-- Top 3 KPI Cards: Completed | Time Spent | Completion Rate -->
       <div class="weekly-kpi-strip">
         <div class="weekly-kpi-card">
           <div class="weekly-kpi-top">
@@ -1111,7 +1236,6 @@
         </div>
       </div>
 
-      <!-- Task History Table -->
       <div class="weekly-sub-panel">
         <div class="weekly-panel-header">
           <div class="weekly-filter-tabs">
@@ -1158,80 +1282,130 @@
 <div class="lf-modal-backdrop" id="taskModal">
   <div class="glass-card lf-modal-box">
     <div class="lf-modal-title" id="taskModalTitle">Add Task</div>
-    <form id="taskForm" onsubmit="event.preventDefault(); submitTaskFormNow();">
-      <input type="hidden" id="editingTaskId" value="" />
+    <div class="task-modal-scroll lf-scroll-thin">
+      <form id="taskForm" onsubmit="event.preventDefault(); submitTaskFormNow();">
+        <input type="hidden" id="editingTaskId" value="" />
 
-      <div class="lf-form-group">
-        <label for="taskTitle">Task Title</label>
-        <input type="text" id="taskTitle" class="lf-input" placeholder="e.g., Revision Final Exam DSA" required />
-      </div>
-
-      <div class="modal-two-col">
         <div class="lf-form-group">
-          <label for="taskSubject">Subject / Tag</label>
-          <input type="text" id="taskSubject" class="lf-input" placeholder="e.g., DSA, FYP, MP" />
+          <label for="taskTitle">Task Title</label>
+          <input type="text" id="taskTitle" class="lf-input" placeholder="e.g., Revision Final Exam DSA" required />
         </div>
 
-        <div class="lf-form-group">
-          <label for="taskPriority">Priority</label>
-          <select id="taskPriority" class="lf-input">
-            <option value="HIGH">High</option>
-            <option value="MEDIUM" selected>Medium</option>
-            <option value="LOW">Low</option>
-          </select>
-        </div>
-      </div>
+        <div class="modal-two-col">
+          <div class="lf-form-group">
+            <label for="taskSubject">Subject / Tag</label>
+            <input type="text" id="taskSubject" class="lf-input" placeholder="e.g., DSA, FYP, MP" />
+          </div>
 
-      <div class="modal-two-col">
-        <div class="lf-form-group">
-          <label for="taskStatus">Column Status</label>
-          <select id="taskStatus" class="lf-input" onchange="toggleDoneTimeField()">
-            <option value="TODO" selected>To-Do</option>
-            <option value="IN_PROGRESS">In Progress</option>
-            <option value="DONE">Done</option>
-          </select>
-        </div>
-
-        <div class="lf-form-group">
-          <label for="taskDeadline">Due Date</label>
-          <div class="lf-date-wrap" id="taskDeadlineWrap">
-            <input type="text" id="taskDeadline" class="lf-input" placeholder="Select due date..." />
-            <i class="fa-regular fa-calendar"></i>
+          <div class="lf-form-group">
+            <label for="taskPriority">Priority</label>
+            <select id="taskPriority" class="lf-input">
+              <option value="HIGH">High</option>
+              <option value="MEDIUM" selected>Medium</option>
+              <option value="LOW">Low</option>
+            </select>
           </div>
         </div>
-      </div>
 
-      <!-- Manual Start & End Time Field (24-Hour Format, Synced with Card Timer) -->
-      <div class="modal-two-col" id="doneManualTimeGroup" style="display: none;">
-        <div class="lf-form-group">
-          <label for="manualStartTime">Start Time (24h)</label>
-          <input type="text" id="manualStartTime" class="lf-input" placeholder="e.g. 13:00" oninput="updateManualTimePreview()" />
+        <div class="modal-two-col">
+          <div class="lf-form-group">
+            <label for="taskStatus">Column Status</label>
+            <select id="taskStatus" class="lf-input" onchange="toggleDoneTimeField()">
+              <option value="TODO" selected>To-Do</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="DONE">Done</option>
+            </select>
+          </div>
+
+          <div class="lf-form-group">
+            <label for="taskDeadline">Due Date</label>
+            <div class="lf-date-wrap" id="taskDeadlineWrap">
+              <input type="text" id="taskDeadline" class="lf-input" placeholder="Select due date..." />
+              <i class="fa-regular fa-calendar"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Analog Clock Time Pickers for Start & End Time -->
+        <div class="modal-two-col" id="doneManualTimeGroup" style="display: none;">
+          <div class="lf-form-group">
+            <label for="manualStartTimeDisplay">Start Time</label>
+            <div class="lf-date-wrap" id="startClockPickerWrap">
+              <input type="hidden" id="manualStartTime" value="" />
+              <input type="text" id="manualStartTimeDisplay" class="lf-input" placeholder="Select start..." readonly style="cursor: pointer;" />
+              <i class="fa-regular fa-clock"></i>
+
+              <div class="lf-clock-popover" id="startClockPopover">
+                <div class="lf-clock-header">
+                  <button type="button" class="lf-clock-tab active" data-tab="hour">09</button>
+                  <span style="font-size: 1.4rem; font-weight: 700; color: var(--text-sub);">:</span>
+                  <button type="button" class="lf-clock-tab" data-tab="minute">00</button>
+                  <div class="lf-ampm-toggle">
+                    <button type="button" class="lf-ampm-btn active" data-ampm="AM">AM</button>
+                    <button type="button" class="lf-ampm-btn" data-ampm="PM">PM</button>
+                  </div>
+                </div>
+                <div class="lf-clock-dial">
+                  <div class="lf-clock-center-dot"></div>
+                  <div class="lf-clock-hand"></div>
+                </div>
+                <div class="lf-clock-footer" style="display: flex; justify-content: space-between; gap: 8px;">
+                  <button type="button" class="glass-pill-btn" style="padding: 5px 10px; font-size: 0.78rem;" data-clock-clear>Clear</button>
+                  <button type="button" class="lf-btn-primary" style="padding: 6px 14px; font-size: 0.82rem;" data-clock-done>OK</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lf-form-group">
+            <label for="manualEndTimeDisplay">
+              End Time <span class="time-preview-badge" id="manualTimePreview"></span>
+            </label>
+            <div class="lf-date-wrap" id="endClockPickerWrap">
+              <input type="hidden" id="manualEndTime" value="" />
+              <input type="text" id="manualEndTimeDisplay" class="lf-input" placeholder="Select end..." readonly style="cursor: pointer;" />
+              <i class="fa-regular fa-clock"></i>
+
+              <div class="lf-clock-popover" id="endClockPopover">
+                <div class="lf-clock-header">
+                  <button type="button" class="lf-clock-tab active" data-tab="hour">10</button>
+                  <span style="font-size: 1.4rem; font-weight: 700; color: var(--text-sub);">:</span>
+                  <button type="button" class="lf-clock-tab" data-tab="minute">00</button>
+                  <div class="lf-ampm-toggle">
+                    <button type="button" class="lf-ampm-btn active" data-ampm="AM">AM</button>
+                    <button type="button" class="lf-ampm-btn" data-ampm="PM">PM</button>
+                  </div>
+                </div>
+                <div class="lf-clock-dial">
+                  <div class="lf-clock-center-dot"></div>
+                  <div class="lf-clock-hand"></div>
+                </div>
+                <div class="lf-clock-footer" style="display: flex; justify-content: space-between; gap: 8px;">
+                  <button type="button" class="glass-pill-btn" style="padding: 5px 10px; font-size: 0.78rem;" data-clock-clear>Clear</button>
+                  <button type="button" class="lf-btn-primary" style="padding: 6px 14px; font-size: 0.82rem;" data-clock-done>OK</button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="lf-form-group">
-          <label for="manualEndTime">
-            End Time / Duration <span class="time-preview-badge" id="manualTimePreview"></span>
-          </label>
-          <input type="text" id="manualEndTime" class="lf-input" placeholder="e.g. 18:00 or 05:00" oninput="updateManualTimePreview()" />
+          <label for="taskDescription">Description</label>
+          <textarea
+            id="taskDescription"
+            class="lf-input"
+            rows="3"
+            style="resize: vertical; min-height: 76px;"
+            placeholder="Add notes, sub-steps, or submission links..."
+          ></textarea>
         </div>
-      </div>
 
-      <div class="lf-form-group">
-        <label for="taskDescription">Description</label>
-        <textarea
-          id="taskDescription"
-          class="lf-input"
-          rows="3"
-          style="resize: vertical; min-height: 76px;"
-          placeholder="Add notes, sub-steps, or submission links..."
-        ></textarea>
-      </div>
-
-      <div class="lf-modal-actions">
-        <button type="button" class="glass-pill-btn" onclick="closeLfModal('taskModal')">Cancel</button>
-        <button type="button" class="lf-btn-primary" id="saveTaskModalBtn" onclick="submitTaskFormNow()">Save</button>
-      </div>
-    </form>
+        <div class="lf-modal-actions">
+          <button type="button" class="glass-pill-btn" onclick="closeLfModal('taskModal')">Cancel</button>
+          <button type="button" class="lf-btn-primary" id="saveTaskModalBtn" onclick="submitTaskFormNow()">Save</button>
+        </div>
+      </form>
+    </div>
   </div>
 </div>
 {% endblock %}
@@ -1239,7 +1413,9 @@
 {% block page_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
-  /* 按当前登录账号隔离 Key，确保切换账号/重新登录时保留各自真实数据 */
+  window.SERVER_USER_TASKS = {{ tasks_json|default:"[]"|safe }};
+</script>
+<script>
   const accountEl = document.getElementById("accountTasksContext");
   const CURRENT_ACCOUNT_KEY =
     accountEl && accountEl.dataset.userId && accountEl.dataset.userId !== "guest"
@@ -1273,49 +1449,36 @@
     return match ? decodeURIComponent(match[1]) : "";
   }
 
-  /* 优先加载账号专属持久化数据（含后端注入数据），无硬编码演示任务 */
   function loadTasksStore() {
-    // 1. 若后端视图注入了当前登录用户的 tasks_json，优先使用
-    if (Array.isArray(window.SERVER_USER_TASKS)) {
-      tasksData = window.SERVER_USER_TASKS;
-      localStorage.setItem(TASKS_STORE_KEY, JSON.stringify(tasksData));
-      return;
-    }
-
-    // 2. 读取当前登录账号下保存的本地持久化任务
+    let localTasks = [];
     try {
       const saved = localStorage.getItem(TASKS_STORE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          tasksData = parsed;
-          return;
-        }
+        if (Array.isArray(parsed)) localTasks = parsed;
       }
     } catch {}
 
-    // 3. 兼容旧版存储迁移（不丢失你之前自己建过的任务，同时过滤掉旧版硬编码演示 ID）
-    const legacyKeys = ["lifeflow_tasks_store_v1", "lifeflow_standalone_tasks_v4"];
-    const demoIds = new Set([
-      "task-101","task-102","task-103","task-104","task-105","task-106","task-107",
-      "task-108","task-109","task-110","task-111","task-112","task-113","task-114",
-      "task-115","task-116","task-117"
-    ]);
-    for (const key of legacyKeys) {
-      try {
-        const legacyRaw = localStorage.getItem(key);
-        if (legacyRaw) {
-          const parsed = JSON.parse(legacyRaw);
-          if (Array.isArray(parsed)) {
-            const userCreatedOnly = parsed.filter((t) => !demoIds.has(String(t.id)));
-            if (userCreatedOnly.length > 0) {
-              tasksData = userCreatedOnly;
-              localStorage.setItem(TASKS_STORE_KEY, JSON.stringify(tasksData));
-              return;
-            }
-          }
-        }
-      } catch {}
+    // Source of truth: Django DB tasks injected by task_page
+    if (Array.isArray(window.SERVER_USER_TASKS) && window.SERVER_USER_TASKS.length > 0) {
+      const localMap = new Map(localTasks.map((t) => [String(t.id), t]));
+      tasksData = window.SERVER_USER_TASKS.map((srv) => {
+        const localMatch = localMap.get(String(srv.id));
+        return {
+          ...srv,
+          startTime: localMatch ? localMatch.startTime || "" : "",
+          endTime: localMatch ? localMatch.endTime || "" : "",
+        };
+      });
+      localStorage.setItem(TASKS_STORE_KEY, JSON.stringify(tasksData));
+      return;
+    }
+
+    // One-time migration if user already created tasks in localStorage before DB sync was added
+    if (localTasks.length > 0) {
+      tasksData = localTasks;
+      saveTasksStore(true);
+      return;
     }
 
     tasksData = [];
@@ -1326,19 +1489,40 @@
   function saveTasksStore(immediateSync = true) {
     localStorage.setItem(TASKS_STORE_KEY, JSON.stringify(tasksData));
 
-    // 若后端存在任务同步接口，自动静默同步到当前登录账号数据库
     if (!immediateSync) return;
     clearTimeout(syncDebounceTimer);
     syncDebounceTimer = setTimeout(() => {
-      fetch("/api/tasks/sync/", {
+      fetch("{% url 'sync_tasks_api' %}", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-CSRFToken": getCsrfToken(),
         },
         body: JSON.stringify({ tasks: tasksData }),
-      }).catch(() => {});
-    }, 500);
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data || !data.id_map) return;
+          let changed = false;
+          tasksData.forEach((t) => {
+            const mapped = data.id_map[String(t.id)];
+            if (mapped) {
+              if (String(selectedDisplayTaskId) === String(t.id)) {
+                setSelectedDisplayTask(mapped);
+              }
+              activeTasks = activeTasks.map((aid) => (String(aid) === String(t.id) ? mapped : aid));
+              t.id = mapped;
+              changed = true;
+            }
+          });
+          if (changed) {
+            saveActiveTasks();
+            localStorage.setItem(TASKS_STORE_KEY, JSON.stringify(tasksData));
+            filterAndSortKanban();
+          }
+        })
+        .catch(() => {});
+    }, 250);
   }
 
   function getTaskById(id) {
@@ -1364,7 +1548,6 @@
     return `${hrs}h ${String(mins).padStart(2, "0")}m`;
   }
 
-  /* 时间格式化与解析工具 */
   function formatHMS(totalSec) {
     const safeSec = Math.max(0, Math.floor(totalSec));
     const hrs = String(Math.floor(safeSec / 3600)).padStart(2, "0");
@@ -1426,9 +1609,89 @@
       .replace(/"/g, "&quot;");
   }
 
-  /* =========================================================
-     居中弹窗：Completed Tasks Summary & Time Spent Breakdown
-     ========================================================= */
+  function showTaskFlashBanner(message) {
+    let container = document.getElementById("taskFlashMessages");
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "taskFlashMessages";
+      container.style.flexShrink = "0";
+      const header = document.querySelector(".dashboard-header");
+      if (header && header.parentElement) {
+        header.parentElement.insertBefore(container, header);
+      } else {
+        document.body.prepend(container);
+      }
+    }
+
+    container.innerHTML = "";
+
+    const alertEl = document.createElement("div");
+    alertEl.style.cssText = `
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 18px;
+      margin-bottom: 16px;
+      border-radius: 14px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: var(--text-main);
+      font-size: 0.92rem;
+      font-weight: 500;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    `;
+
+    alertEl.innerHTML = `
+      <div style="display: flex; align-items: center; gap: 11px;">
+        <span style="
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          background: #34d399;
+          color: #064e3b;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 0.72rem;
+          flex-shrink: 0;
+        ">
+          <i class="fa-solid fa-check"></i>
+        </span>
+        <span>${escapeHtml(message)}</span>
+      </div>
+      <button
+        type="button"
+        aria-label="Close"
+        onclick="this.parentElement.remove(); syncBoardViewportHeight();"
+        style="
+          background: transparent;
+          border: none;
+          color: var(--text-sub);
+          cursor: pointer;
+          padding: 4px 6px;
+          font-size: 0.9rem;
+          line-height: 1;
+        "
+      >
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    `;
+
+    container.appendChild(alertEl);
+    syncBoardViewportHeight();
+
+    setTimeout(() => {
+      alertEl.style.transition = "opacity 0.35s ease";
+      alertEl.style.opacity = "0";
+      setTimeout(() => {
+        alertEl.remove();
+        syncBoardViewportHeight();
+      }, 350);
+    }, 3500);
+  }
+
   function openWeeklyBreakdownModal() {
     closeAllTaskActionMenus();
     renderWeeklyBreakdownModal();
@@ -1525,7 +1788,6 @@
       .join("");
   }
 
-  /* 渲染单个任务卡片 DOM */
   function createTaskCardElement(task) {
     const div = document.createElement("div");
     div.className = "kanban-item workout-item";
@@ -1590,7 +1852,6 @@
     return div;
   }
 
-  /* 渲染整块看板 + 筛选与排序 */
   const globalTopSearch = document.querySelector(
     '.top-search input, #globalSearchInput, input[placeholder*="Search anything"]'
   );
@@ -1640,7 +1901,6 @@
     }
   }
 
-  /* 移动端/极窄屏三列标签切换 */
   function switchMobileColumn(status) {
     document.querySelectorAll(".mobile-tab-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.target === status);
@@ -1650,7 +1910,6 @@
     });
   }
 
-  /* 实时动态计算看板高度 */
   function syncBoardViewportHeight() {
     const board = document.getElementById("kanbanBoard");
     const timerBar = document.getElementById("focusTimerBar");
@@ -1658,7 +1917,7 @@
 
     const boardTop = board.getBoundingClientRect().top;
     const timerHeight = timerBar.getBoundingClientRect().height;
-    const bottomGap = window.innerWidth <= 620 ? 20 : 28;
+    const bottomGap = window.innerWidth <= 920 ? 20 : 28;
     const available = Math.max(150, Math.floor(window.innerHeight - boardTop - timerHeight - bottomGap));
     board.style.height = `${available}px`;
   }
@@ -1677,7 +1936,6 @@
     if (headerEl) layoutObserver.observe(headerEl);
   }
 
-  /* 三点操作菜单挂载到 body 防止被裁切 */
   let activeMenuDropdown = null;
   let activeMenuOriginalParent = null;
 
@@ -1737,7 +1995,6 @@
     col.addEventListener("scroll", closeAllTaskActionMenus);
   });
 
-  /* Date Picker & Add/Edit Modal 双向同步 */
   const taskDatePicker = flatpickr("#taskDeadline", {
     altInput: true,
     altFormat: "d M Y",
@@ -1750,6 +2007,299 @@
     monthSelectorType: "static",
     appendTo: document.getElementById("taskDeadlineWrap"),
   });
+
+  // Analog Clock Picker Factory (ported from habits.html)
+  function createTaskAnalogClockPicker({
+    wrapId,
+    displayId,
+    hiddenId,
+    popoverId,
+    defaultHour24 = 9,
+    onChange,
+  }) {
+    const wrap = document.getElementById(wrapId);
+    const displayInput = document.getElementById(displayId);
+    const hiddenInput = document.getElementById(hiddenId);
+    const popover = document.getElementById(popoverId);
+    if (!wrap || !displayInput || !hiddenInput || !popover) return null;
+
+    const dial = popover.querySelector(".lf-clock-dial");
+    const hand = popover.querySelector(".lf-clock-hand");
+    const origHourTab = popover.querySelector('[data-tab="hour"]');
+    const origMinTab = popover.querySelector('[data-tab="minute"]');
+    const ampmBtns = popover.querySelectorAll(".lf-ampm-btn");
+    const doneBtn = popover.querySelector("[data-clock-done]");
+    const clearBtn = popover.querySelector("[data-clock-clear]");
+
+    // Upgrade header tabs to editable 2-digit inputs so exact minutes (e.g. 07) can also be typed
+    function upgradeTabToInput(tabBtn, initialVal) {
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.inputMode = "numeric";
+      inp.maxLength = 2;
+      inp.className = tabBtn.className + " lf-clock-tab-input";
+      inp.dataset.tab = tabBtn.dataset.tab;
+      inp.value = initialVal;
+      tabBtn.replaceWith(inp);
+      return inp;
+    }
+
+    const hourTab = upgradeTabToInput(origHourTab, origHourTab.textContent.trim());
+    const minTab = upgradeTabToInput(origMinTab, origMinTab.textContent.trim());
+
+    let mode = "hour";
+    let selectedHour = defaultHour24 % 12 === 0 ? 12 : defaultHour24 % 12;
+    let selectedMin = 0;
+    let ampm = defaultHour24 >= 12 ? "PM" : "AM";
+    let isDraggingDial = false;
+
+    function syncTimeInputs(shouldNotify = true) {
+      const hh12 = String(selectedHour).padStart(2, "0");
+      const mm = String(selectedMin).padStart(2, "0");
+      if (document.activeElement !== hourTab) hourTab.value = hh12;
+      if (document.activeElement !== minTab) minTab.value = mm;
+      displayInput.value = `${hh12}:${mm} ${ampm}`;
+
+      let hh24 = selectedHour % 12;
+      if (ampm === "PM") hh24 += 12;
+      hiddenInput.value = `${String(hh24).padStart(2, "0")}:${mm}`;
+
+      if (shouldNotify && typeof onChange === "function") {
+        onChange(hiddenInput.value);
+      }
+    }
+
+    function clearTime(shouldNotify = true) {
+      hiddenInput.value = "";
+      displayInput.value = "";
+      mode = "hour";
+      selectedHour = defaultHour24 % 12 === 0 ? 12 : defaultHour24 % 12;
+      selectedMin = 0;
+      ampm = defaultHour24 >= 12 ? "PM" : "AM";
+      hourTab.value = String(selectedHour).padStart(2, "0");
+      minTab.value = "00";
+      ampmBtns.forEach((b) => b.classList.toggle("active", b.dataset.ampm === ampm));
+      hourTab.classList.add("active");
+      minTab.classList.remove("active");
+      if (shouldNotify && typeof onChange === "function") {
+        onChange("");
+      }
+    }
+
+    function setTime24(hhmm) {
+      if (!hhmm || !hhmm.includes(":")) {
+        clearTime(false);
+        return;
+      }
+      const [hStr, mStr] = hhmm.split(":");
+      let h24 = parseInt(hStr, 10);
+      if (Number.isNaN(h24)) h24 = defaultHour24;
+      const m = parseInt(mStr, 10);
+
+      ampm = h24 >= 12 ? "PM" : "AM";
+      selectedHour = h24 % 12 === 0 ? 12 : h24 % 12;
+      // Preserve exact minute (00-59) instead of rounding to multiples of 5
+      selectedMin = Number.isNaN(m) ? 0 : Math.max(0, Math.min(59, m));
+
+      ampmBtns.forEach((b) => b.classList.toggle("active", b.dataset.ampm === ampm));
+      mode = "hour";
+      hourTab.classList.add("active");
+      minTab.classList.remove("active");
+      syncTimeInputs(false);
+      renderDial();
+    }
+
+    function updateFromPointerEvent(e, switchToMinuteAfter = false) {
+      const rect = dial.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+
+      let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+      if (deg < 0) deg += 360;
+
+      if (mode === "hour") {
+        const step = Math.round(deg / 30) % 12;
+        selectedHour = step === 0 ? 12 : step;
+        syncTimeInputs(true);
+        if (switchToMinuteAfter) {
+          mode = "minute";
+          hourTab.classList.remove("active");
+          minTab.classList.add("active");
+        }
+        renderDial();
+      } else {
+        // Exact 1-minute resolution (360° / 60 = 6° per minute)
+        selectedMin = Math.round(deg / 6) % 60;
+        syncTimeInputs(true);
+        renderDial();
+      }
+    }
+
+    function renderDial() {
+      dial.querySelectorAll(".lf-clock-num").forEach((el) => el.remove());
+      const radius = 82;
+      const center = 105;
+
+      const activeAngleDeg = mode === "hour" ? (selectedHour % 12) * 30 : selectedMin * 6;
+      hand.style.transform = `translateX(-50%) rotate(${activeAngleDeg}deg)`;
+
+      for (let i = 0; i < 12; i++) {
+        const val = mode === "hour" ? (i === 0 ? 12 : i) : i * 5;
+        const angleDeg = i * 30;
+        const angleRad = ((angleDeg - 90) * Math.PI) / 180;
+        const x = center + radius * Math.cos(angleRad);
+        const y = center + radius * Math.sin(angleRad);
+
+        const numEl = document.createElement("div");
+        numEl.className = "lf-clock-num";
+        numEl.textContent = mode === "hour" ? val : String(val).padStart(2, "0");
+        numEl.style.left = `${x}px`;
+        numEl.style.top = `${y}px`;
+
+        const isSelected = mode === "hour" ? val === selectedHour : val === selectedMin;
+        if (isSelected) {
+          numEl.classList.add("selected");
+        }
+
+        dial.appendChild(numEl);
+      }
+    }
+
+    // Click or drag anywhere around the dial face for exact 1-minute selection
+    dial.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      isDraggingDial = true;
+      dial.setPointerCapture(e.pointerId);
+      updateFromPointerEvent(e, false);
+    });
+
+    dial.addEventListener("pointermove", (e) => {
+      if (!isDraggingDial) return;
+      updateFromPointerEvent(e, false);
+    });
+
+    dial.addEventListener("pointerup", (e) => {
+      if (!isDraggingDial) return;
+      isDraggingDial = false;
+      updateFromPointerEvent(e, mode === "hour");
+    });
+
+    // Direct typing & mouse-wheel support on Hour/Minute header inputs
+    hourTab.addEventListener("focus", (e) => {
+      e.stopPropagation();
+      mode = "hour";
+      hourTab.classList.add("active");
+      minTab.classList.remove("active");
+      renderDial();
+      hourTab.select();
+    });
+
+    hourTab.addEventListener("input", () => {
+      const digits = hourTab.value.replace(/\D/g, "").slice(0, 2);
+      hourTab.value = digits;
+      const num = parseInt(digits, 10);
+      if (!Number.isNaN(num) && num >= 1 && num <= 12) {
+        selectedHour = num;
+        syncTimeInputs();
+        renderDial();
+      }
+    });
+
+    hourTab.addEventListener("blur", () => {
+      const num = parseInt(hourTab.value, 10);
+      if (!Number.isNaN(num)) {
+        selectedHour = Math.max(1, Math.min(12, num));
+      }
+      syncTimeInputs();
+      renderDial();
+    });
+
+    hourTab.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        minTab.focus();
+      }
+    });
+
+    minTab.addEventListener("input", () => {
+      const digits = minTab.value.replace(/\D/g, "").slice(0, 2);
+      minTab.value = digits;
+      const num = parseInt(digits, 10);
+      if (!Number.isNaN(num) && num >= 0 && num <= 59) {
+        selectedMin = num;
+        syncTimeInputs();
+        renderDial();
+      }
+    });
+
+    minTab.addEventListener("blur", () => {
+      const num = parseInt(minTab.value, 10);
+      if (!Number.isNaN(num)) {
+        selectedMin = Math.max(0, Math.min(59, num));
+      }
+      syncTimeInputs();
+      renderDial();
+    });
+
+    minTab.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        minTab.blur();
+        popover.classList.remove("open");
+      }
+    });
+
+    displayInput.addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.querySelectorAll(".lf-clock-popover.open").forEach((p) => {
+        if (p !== popover) p.classList.remove("open");
+      });
+      const willOpen = !popover.classList.contains("open");
+      popover.classList.toggle("open", willOpen);
+      if (willOpen) {
+        if (!hiddenInput.value) {
+          syncTimeInputs(true);
+        }
+        renderDial();
+      }
+    });
+
+    ampmBtns.forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        ampm = btn.dataset.ampm;
+        ampmBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        syncTimeInputs(true);
+      });
+    });
+
+    if (clearBtn) {
+      clearBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        clearTime(true);
+        popover.classList.remove("open");
+      });
+    }
+
+    doneBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!hiddenInput.value) {
+        syncTimeInputs(true);
+      }
+      popover.classList.remove("open");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!wrap.contains(e.target)) {
+        popover.classList.remove("open");
+      }
+    });
+
+    return { setTime24, clearTime };
+  }
 
   function updateManualTimePreview() {
     const previewEl = document.getElementById("manualTimePreview");
@@ -1765,15 +2315,36 @@
     }
   }
 
+  const startClockPicker = createTaskAnalogClockPicker({
+    wrapId: "startClockPickerWrap",
+    displayId: "manualStartTimeDisplay",
+    hiddenId: "manualStartTime",
+    popoverId: "startClockPopover",
+    defaultHour24: 9,
+    onChange: updateManualTimePreview,
+  });
+
+  const endClockPicker = createTaskAnalogClockPicker({
+    wrapId: "endClockPickerWrap",
+    displayId: "manualEndTimeDisplay",
+    hiddenId: "manualEndTime",
+    popoverId: "endClockPopover",
+    defaultHour24: 10,
+    onChange: updateManualTimePreview,
+  });
+
   function toggleDoneTimeField() {
     const statusVal = document.getElementById("taskStatus").value;
     const group = document.getElementById("doneManualTimeGroup");
     group.style.display = statusVal === "DONE" || statusVal === "IN_PROGRESS" ? "grid" : "none";
+    document.querySelectorAll(".lf-clock-popover.open").forEach((p) => p.classList.remove("open"));
     updateManualTimePreview();
   }
 
   function openTaskModal(taskId = null) {
     closeAllTaskActionMenus();
+    document.querySelectorAll(".lf-clock-popover.open").forEach((p) => p.classList.remove("open"));
+
     const task = taskId ? getTaskById(taskId) : null;
     const isEdit = Boolean(task);
 
@@ -1789,19 +2360,19 @@
       const startSec = parse24HourToSeconds(task.startTime || "");
       const currentSec = Number(task.seconds) || 0;
       if (startSec !== null) {
-        document.getElementById("manualStartTime").value = format24HourShort(task.startTime);
+        startClockPicker.setTime24(format24HourShort(task.startTime));
         const syncedEndSec = (startSec + currentSec) % 86400;
-        document.getElementById("manualEndTime").value = format24HourShort(formatHMS(syncedEndSec));
+        endClockPicker.setTime24(format24HourShort(formatHMS(syncedEndSec)));
       } else if (currentSec > 0) {
-        document.getElementById("manualStartTime").value = "";
-        document.getElementById("manualEndTime").value = format24HourShort(formatHMS(currentSec));
+        startClockPicker.clearTime(false);
+        endClockPicker.setTime24(format24HourShort(formatHMS(currentSec)));
       } else {
-        document.getElementById("manualStartTime").value = "";
-        document.getElementById("manualEndTime").value = "";
+        startClockPicker.clearTime(false);
+        endClockPicker.clearTime(false);
       }
     } else {
-      document.getElementById("manualStartTime").value = "";
-      document.getElementById("manualEndTime").value = "";
+      startClockPicker.clearTime(false);
+      endClockPicker.clearTime(false);
     }
 
     toggleDoneTimeField();
@@ -1836,21 +2407,14 @@
 
     const startInput = document.getElementById("manualStartTime");
     const endInput = document.getElementById("manualEndTime");
+    const endDisplayInput = document.getElementById("manualEndTimeDisplay");
     const startRawInput = startInput.value.trim();
     const endRawInput = endInput.value.trim();
     const startSec = parse24HourToSeconds(startRawInput);
     const endSec = parse24HourToSeconds(endRawInput);
 
-    if (endRawInput && endSec === null) {
-      showLfValidationToast("Use 24-hour format for End Time (e.g., 18:00).", endInput);
-      return;
-    }
-    if (startRawInput && startSec === null) {
-      showLfValidationToast("Use 24-hour format for Start Time (e.g., 13:00).", startInput);
-      return;
-    }
     if (startSec !== null && endSec !== null && endSec < startSec) {
-      showLfValidationToast("End Time cannot be earlier than Start Time.", endInput);
+      showLfValidationToast("End Time cannot be earlier than Start Time.", endDisplayInput || endInput);
       return;
     }
 
@@ -1898,6 +2462,9 @@
     saveTasksStore(true);
     closeLfModal("taskModal");
     filterAndSortKanban();
+    showTaskFlashBanner(
+      taskId ? `Updated "${titleVal}".` : `Added "${titleVal}".`
+    );
   }
 
   function deleteTaskById(e, taskId) {
@@ -1907,13 +2474,14 @@
     closeAllTaskActionMenus();
     if (!task) return;
 
+    const deletedTitle = task.title;
     removeTaskFromTimer(taskId);
     tasksData = tasksData.filter((t) => String(t.id) !== String(taskId));
-    saveTasksStore();
+    saveTasksStore(true);
     filterAndSortKanban();
+    showTaskFlashBanner(`Deleted "${deletedTitle}".`);
   }
 
-  /* Card status switching and dragging */
   function transitionTaskToStatus(taskId, targetStatus) {
     const task = getTaskById(taskId);
     if (!task || task.status === targetStatus) return;
@@ -1977,7 +2545,6 @@
     draggedTaskId = null;
   }
 
-  /* Bottom dynamic focus timer */
   function saveActiveTasks() {
     localStorage.setItem(ACTIVE_TASKS_KEY, JSON.stringify(activeTasks));
   }

@@ -274,6 +274,10 @@
     .sub-donut-ring-wrap {
       margin: 0 auto;
     }
+    .schedule-row {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
   }
 
   /* Upcoming Billing Schedule */
@@ -562,14 +566,8 @@
   }
 
   @media (hover: none) {
-    .sub-item-card .sub-card-main {
-      transform: translateX(-126px);
-    }
-    .sub-hover-actions {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translate(0, -50%);
-    }
+    .sub-card-wrapper:hover .sub-card-main { transform: none; }
+    .sub-card-wrapper.actions-revealed .sub-card-main { transform: translateX(-126px); }
   }
 
   .sub-left {
@@ -755,20 +753,30 @@
     }
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 620px) {
+    .sub-insights-box {
+      padding: 18px 16px;
+    }
     .sub-insights-summary {
-      grid-template-columns: 1fr;
-      gap: 8px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 12px;
     }
-    .forecast-chart-detail {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
+    .sub-insight-stat {
+      padding: 9px 10px;
     }
-    .forecast-bar-label {
-      font-size: 0.64rem;
+    .sub-insight-stat-label {
+      font-size: 0.68rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-  }
+    .sub-insight-stat-val {
+      font-size: clamp(0.8rem, 3.2vw, 0.96rem);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 </style>
 {% endblock %} {% block app_content %}
 <div class="dashboard-header">
@@ -1116,6 +1124,29 @@
 {% endblock %} {% block page_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
+  // Tap support for touch devices (no hover)
+  if (window.matchMedia('(hover: none)').matches) {
+      document.querySelectorAll('.sub-item-card').forEach(card => {
+          card.addEventListener('click', (e) => {
+              // Ignore clicks on links or the revealed action buttons themselves
+              if (e.target.closest('a, button, .sub-hover-actions')) return;
+
+              const isOpen = card.classList.contains('actions-revealed');
+              document.querySelectorAll('.sub-item-card.actions-revealed')
+                  .forEach(c => c.classList.remove('actions-revealed'));
+
+              if (!isOpen) card.classList.add('actions-revealed');
+          });
+      });
+
+      // Close open action drawer when tapping outside any card
+      document.addEventListener('click', (e) => {
+          if (!e.target.closest('.sub-item-card')) {
+              document.querySelectorAll('.sub-item-card.actions-revealed')
+                  .forEach(c => c.classList.remove('actions-revealed'));
+          }
+      });
+  }
   const DEFAULT_CURRENCY = "{{ default_currency }}";
   const PRESET_SERVICES = ["Netflix", "Spotify", "YouTube Premium", "ChatGPT Plus", "Claude Pro", "iCloud+", "Google One", "Figma"];
   document.getElementById("servicePresetChips").innerHTML = PRESET_SERVICES

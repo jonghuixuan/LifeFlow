@@ -612,6 +612,25 @@
   .lf-modal-box.history-modal-box {
     max-width: 640px;
     width: 94%;
+    max-height: 86dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+    background: rgba(24, 30, 38, 0.96) !important;
+    backdrop-filter: blur(22px) !important;
+    -webkit-backdrop-filter: blur(22px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65) !important;
+  }
+
+  .lf-modal-box.history-modal-box::before {
+    display: none !important;
+  }
+
+  html:not([data-theme="dark"]) .lf-modal-box.history-modal-box {
+    background: rgba(255, 255, 255, 0.97) !important;
+    border-color: rgba(15, 23, 42, 0.12) !important;
+    box-shadow: 0 24px 56px rgba(15, 23, 42, 0.2) !important;
   }
 
   .history-modal-header {
@@ -620,6 +639,7 @@
     justify-content: space-between;
     gap: 12px;
     margin-bottom: 14px;
+    flex-shrink: 0;
   }
 
   .history-modal-header .lf-modal-title {
@@ -633,6 +653,7 @@
     flex-wrap: wrap;
     gap: 10px;
     margin-bottom: 14px;
+    flex-shrink: 0;
   }
 
   .history-search-wrap {
@@ -659,9 +680,10 @@
 
   .history-summary-strip {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
     margin-bottom: 14px;
+    flex-shrink: 0;
   }
 
   .history-stat-chip {
@@ -669,6 +691,7 @@
     border-radius: 12px;
     background: var(--ctrl-bg);
     border: 1px solid var(--ctrl-border);
+    min-width: 0;
   }
 
   .history-stat-chip .stat-lbl {
@@ -677,19 +700,36 @@
   }
 
   .history-stat-chip .stat-val {
-    font-size: 1rem;
+    font-size: clamp(0.88rem, 3.6vw, 1rem);
     font-weight: 700;
     color: var(--text-main);
     margin-top: 2px;
+    white-space: nowrap;
   }
 
   .history-scroll-list {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    max-height: 360px;
     overflow-y: auto;
     padding-right: 4px;
+    padding-bottom: 8px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent 100%);
+  }
+
+  .lf-modal-box.history-modal-box .lf-modal-actions {
+    flex-shrink: 0;
+    margin-top: 14px;
+  }
+
+  /* Prevent sticky cyan border after tapping on mobile touch screens */
+  @media (hover: none) {
+    .workout-item:hover {
+      border-color: var(--ctrl-border);
+    }
   }
 
   #historyRangePills.lf-filter-pills {
@@ -724,6 +764,17 @@
     }
     .chart-canvas-wrap {
       min-height: 210px;
+    }
+    .lf-form-row-2 {
+        grid-template-columns: 1fr;
+    }
+    .history-summary-strip {
+        padding: 8px;
+        gap: 6px;
+    }
+    .history-summary-strip .stat-val,
+    .history-summary-strip strong {
+        font-size: 0.88rem;
     }
   }
 </style>
@@ -1128,7 +1179,12 @@
 <div id="waterModal" class="lf-modal-backdrop">
   <div class="glass-card lf-modal-box">
     <div class="lf-modal-title">Water Intake &amp; Daily Goal</div>
-    <form method="post" action="{% url 'update_health_metrics' %}">
+    <form method="post" action="{% url 'update_health_metrics' %}" onsubmit="
+      const w = document.getElementById('modalWaterIntakeInput');
+      const g = document.getElementById('modalWaterTargetInput');
+      if (w && w.value !== '') w.value = Math.max(0, Math.round(parseFloat(w.value) || 0));
+      if (g && g.value !== '') g.value = Math.max(250, Math.round(parseFloat(g.value) || 2500));
+    ">
       {% csrf_token %}
       <div class="lf-form-row-2">
         <div class="lf-form-group">
@@ -1352,7 +1408,7 @@
 
     <div class="lf-modal-actions" style="margin-top: 16px;">
       <button type="button" class="glass-pill-btn" onclick="closeLfModal('historyModal')">Close</button>
-      <button type="button" class="lf-btn-primary" onclick="openLfModal('addLogModal'); recalcAddCalories();">
+      <button type="button" class="lf-btn-primary" onclick="closeLfModal('historyModal'); openLfModal('addLogModal'); recalcAddCalories();">
         <i class="fa-solid fa-plus"></i>
         <span>Add Workout</span>
       </button>

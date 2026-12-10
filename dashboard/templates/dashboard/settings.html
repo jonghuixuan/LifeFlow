@@ -375,6 +375,12 @@
       width: auto;
     }
   }
+  @media (max-width: 600px) {
+    .setting-control {
+        width: 100%;
+        min-width: 0;
+    }
+}
 </style>
 {% endblock %}
 
@@ -586,7 +592,7 @@
         <div class="setting-row">
           <div class="setting-meta">
             <h4>Export Workspace Archive (.JSON)</h4>
-            <p>Downloads your profile metadata and task records in structured JSON format.</p>
+            <p>Downloads your profile, settings, finance, fitness, tasks, mood, habits, and subscriptions in structured JSON format.</p>
           </div>
           <a href="{% url 'export_user_data' %}" class="glass-pill-btn">
             <i class="fa-solid fa-download text-info"></i>
@@ -613,7 +619,7 @@
               type="text"
               name="confirm_username"
               class="lf-input"
-              style="width: 180px;"
+              style="width: 100%; max-width: 240px;"
               placeholder="Type '{{ request.user.username }}'"
               required
             />

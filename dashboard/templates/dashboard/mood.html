@@ -495,10 +495,11 @@
 
   .mood-submit-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 16px;
-    margin-top: 20px;
+    gap: 12px;
+    margin-top: 12px;
   }
 
   .mood-left-actions {
@@ -670,15 +671,9 @@
   }
 
   @media (max-width: 480px) {
-    .mood-face-btn {
-      width: 48px;
-      height: 48px;
-    }
-
-    .mood-face-btn img {
-      width: 46px;
-      height: 46px;
-    }
+    .mood-faces-row { gap: 6px; }
+    .mood-face-btn { width: 42px; height: 42px; }
+    .mood-face-btn img { width: 40px; height: 40px; }
   }
 </style>
 {% endblock %}

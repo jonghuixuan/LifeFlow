@@ -844,6 +844,7 @@ html[data-theme="light"] .sidebar-link.active .sidebar-icon-wrap img {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  overflow-y: auto;
   z-index: 1050;
 }
 
@@ -853,20 +854,34 @@ html:not([data-theme="dark"]) .lf-modal-backdrop {
 
 .lf-modal-box {
   width: 100%;
-  max-width: 420px;
+  max-width: 440px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
   padding: 24px;
-  overflow: visible !important;
+  margin: auto;
+  background: rgba(24, 30, 38, 0.96) !important;
+  backdrop-filter: blur(22px) !important;
+  -webkit-backdrop-filter: blur(22px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65) !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+}
+
+.lf-modal-box::before {
+  display: none !important;
 }
 
 /* Crisp frosted-white modal surface in Light Mode */
 html:not([data-theme="dark"]) .lf-modal-box {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(22px) !important;
+  -webkit-backdrop-filter: blur(22px) !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
   box-shadow:
     0 24px 48px rgba(15, 23, 42, 0.18),
-    0 1px 0 rgba(255, 255, 255, 0.85) inset;
+    0 1px 0 rgba(255, 255, 255, 0.85) inset !important;
 }
 
 html:not([data-theme="dark"]) .lf-modal-box .lf-input,
@@ -1247,9 +1262,9 @@ span.flatpickr-weekday {
 /* 3. Glass-Morphism Analog Clock Popover */
 .lf-clock-popover {
   position: absolute;
-  bottom: calc(100% + 8px);
-  left: 0;
-  width: 280px;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 268px;
   padding: 16px;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(20px);
@@ -1257,9 +1272,19 @@ span.flatpickr-weekday {
   border: 1px solid var(--ctrl-border);
   border-radius: 18px;
   box-shadow: 0 20px 44px rgba(0, 0, 0, 0.25);
-  z-index: 1070;
+  z-index: 2050;
   display: none;
-  user-select: none;
+}
+
+.lf-modal-box .lf-clock-popover {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  max-width: calc(100vw - 32px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
 }
 
 html[data-theme="dark"] .lf-clock-popover {
@@ -1275,21 +1300,45 @@ html[data-theme="dark"] .lf-clock-popover {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  margin-bottom: 14px;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 16px;
+  box-sizing: border-box;
 }
 
-.lf-clock-tab {
-  font-size: 1.5rem;
+.lf-clock-tab,
+.lf-clock-tab-input {
+  width: 54px !important;
+  min-width: 0 !important;
+  max-width: 54px !important;
+  flex: 0 0 54px !important;
+  height: 44px;
+  padding: 0;
+  text-align: center;
+  font-size: 1.35rem;
   font-weight: 700;
-  padding: 4px 10px;
   border-radius: 10px;
-  background: var(--ctrl-bg);
-  border: 1px solid transparent;
-  color: var(--text-sub);
-  cursor: pointer;
-  transition: all 0.2s ease;
+  box-sizing: border-box;
+  outline: none;
+  background-color: var(--ctrl-bg, rgba(255, 255, 255, 0.08)) !important;
+  color: var(--text-main, #f8fafc) !important;
+  border: 1.5px solid transparent !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
+
+.lf-clock-tab.active,
+.lf-clock-tab-input.active,
+.lf-clock-tab-input:focus {
+  background-color: rgba(56, 189, 248, 0.16) !important;
+  color: #38bdf8 !important;
+  border-color: rgba(56, 189, 248, 0.55) !important;
+}
+
+  .lf-clock-tab-input:focus {
+    cursor: text;
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.22);
+  }
 
 .lf-clock-tab.active {
   color: #38bdf8;

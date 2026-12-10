@@ -115,7 +115,8 @@
     transition: all 0.25s ease;
   }
 
-  .custom-input:focus {
+  .custom-input:focus,
+  .custom-input.lf-input-error {
     outline: none;
     border-color: #38bdf8;
     background-color: var(--input-focus-bg);
@@ -229,18 +230,18 @@
     .form-panel::before {
       content: "";
       position: absolute;
-      inset: -24px;
+      inset: -20px;
       background:
         radial-gradient(circle at 18% 18%, rgba(56, 189, 248, 0.22), transparent 48%),
         radial-gradient(circle at 82% 82%, rgba(59, 130, 246, 0.22), transparent 48%),
         url("{% static 'dashboard/images/login_signup.jpeg' %}") center/cover no-repeat;
-      filter: blur(22px) brightness(0.45);
+      filter: blur(18px) brightness(0.48);
       z-index: 0;
       pointer-events: none;
     }
 
     html[data-theme="light"] .form-panel::before {
-      filter: blur(24px) opacity(0.18);
+      filter: blur(14px) opacity(0.55) saturate(1.15);
     }
 
     /* Frosted Glass Card Container */
@@ -256,9 +257,9 @@
     }
 
     html[data-theme="light"] .form-wrapper {
-      background: rgba(255, 255, 255, 0.82);
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      box-shadow: 0 20px 44px rgba(15, 23, 42, 0.12);
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 20px 44px rgba(15, 23, 42, 0.14);
     }
 
     /* Logo + LifeFlow Wordmark */
@@ -298,7 +299,7 @@
       height: 38px;
     }
   }
-
+  
   @media (max-width: 420px) {
     .form-panel {
       padding: 1.25rem 1rem;
@@ -368,6 +369,7 @@
             method="POST"
             action="{% url 'login_view' %}"
             autocomplete="off"
+            novalidate
           >
             {% csrf_token %}
             <input type="hidden" name="action" value="login" />
@@ -379,6 +381,7 @@
                 name="email"
                 class="custom-input"
                 placeholder="Email address or username"
+                data-label="Email address or username"
                 autocomplete="off"
                 required
               />
@@ -392,6 +395,7 @@
                 id="loginPassword"
                 class="custom-input"
                 placeholder="Password"
+                data-label="Password"
                 autocomplete="new-password"
                 required
               />
@@ -470,6 +474,7 @@
             method="POST"
             action="{% url 'login_view' %}"
             autocomplete="off"
+            novalidate
           >
             {% csrf_token %}
             <input type="hidden" name="action" value="register" />
@@ -481,6 +486,7 @@
                 name="username"
                 class="custom-input"
                 placeholder="Username"
+                data-label="Username"
                 autocomplete="off"
                 required
               />
@@ -493,6 +499,7 @@
                 name="email"
                 class="custom-input"
                 placeholder="Email address"
+                data-label="Email address"
                 autocomplete="off"
                 required
               />
@@ -506,6 +513,7 @@
                 id="registerPassword"
                 class="custom-input"
                 placeholder="Password"
+                data-label="Password"
                 autocomplete="new-password"
                 required
               />
@@ -572,10 +580,61 @@
     </div>
   </div>
 </div>
+
+<!-- Global 1.3s Glassmorphic Validation Toast -->
+<div id="lfValToast" class="lf-val-toast" role="alert" aria-live="polite">
+  <span class="lf-val-toast-icon"><i class="fa-solid fa-circle-exclamation"></i></span>
+  <span id="lfValToastText">Please fill out this field.</span>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
+  // Global 1.3s Glassmorphic Validation Toast
+  (function () {
+    const valToast = document.getElementById("lfValToast");
+    const valToastText = document.getElementById("lfValToastText");
+    let valToastTimer = null;
+
+    window.showLfValidationToast = function (message, inputEl = null) {
+      if (!valToast || !valToastText) return;
+      valToastText.textContent = message;
+      valToast.classList.add("show");
+
+      document.querySelectorAll(".lf-input-error").forEach((el) => el.classList.remove("lf-input-error"));
+      if (inputEl) {
+        inputEl.classList.add("lf-input-error");
+        inputEl.focus();
+      }
+
+      clearTimeout(valToastTimer);
+      valToastTimer = setTimeout(() => {
+        valToast.classList.remove("show");
+        if (inputEl) inputEl.classList.remove("lf-input-error");
+      }, 1300);
+    };
+  })();
+
+  function validateAuthForm(form) {
+    for (const field of form.querySelectorAll("input")) {
+      if (field.disabled || field.type === "hidden") continue;
+
+      const val = field.value.trim();
+      const label = field.dataset.label || field.placeholder || "";
+
+      if (field.hasAttribute("required") && !val) {
+        showLfValidationToast(label ? `Please enter ${label}.` : "Please fill out this field.", field);
+        return false;
+      }
+
+      if (val && field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+        showLfValidationToast("Please enter a valid Email address.", field);
+        return false;
+      }
+    }
+    return true;
+  }
+
   window.addEventListener("pageshow", function (event) {
     if (
       event.persisted ||
@@ -690,7 +749,11 @@
     const signUpForm = document.querySelector("#signUpContainer form");
 
     if (signInForm) {
-      signInForm.addEventListener("submit", function () {
+      signInForm.addEventListener("submit", function (e) {
+        if (!validateAuthForm(signInForm)) {
+          e.preventDefault();
+          return;
+        }
         const btn = document.getElementById("signInBtn");
         if (btn) {
           btn.disabled = true;
@@ -703,7 +766,11 @@
     }
 
     if (signUpForm) {
-      signUpForm.addEventListener("submit", function () {
+      signUpForm.addEventListener("submit", function (e) {
+        if (!validateAuthForm(signUpForm)) {
+          e.preventDefault();
+          return;
+        }
         const btn = document.getElementById("signUpBtn");
         if (btn) {
           btn.disabled = true;
