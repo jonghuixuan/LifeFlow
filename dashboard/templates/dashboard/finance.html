@@ -13,7 +13,8 @@
   .legend-dot.dot-4 { background: #475569; }
 
   .category-empty-text {
-    flex: 1;
+    flex: 1 1 130px;
+    min-width: 0;
     font-size: 0.85rem;
     color: var(--text-sub);
     line-height: 1.55;
@@ -144,8 +145,19 @@
     flex-direction: column;
     min-height: 390px;
     height: 100%;
+    min-width: 0;
   }
 
+  .category-panel {
+    padding: 24px;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 390px;
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
   .transactions-panel {
     z-index: 20;
     overflow: visible !important;
@@ -438,18 +450,21 @@
   .tx-amount.income { color: #4ade80; }
   .tx-date { font-size: 0.86rem; color: var(--text-sub); text-align: right; }
 
-  /* Donut Breakdown + Upload Box */
+  /* Donut Breakdown + Upload Box (Responsive so legend never clips outside card) */
   .donut-wrap {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 16px 18px;
     margin: 18px 0 22px;
+    width: 100%;
+    min-width: 0;
   }
 
   .donut-svg {
-    width: 118px;
-    height: 118px;
+    width: 112px;
+    height: 112px;
     transform: rotate(-90deg);
     flex-shrink: 0;
   }
@@ -460,17 +475,22 @@
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    flex: 1;
+    gap: 8px;
+    flex: 1 1 135px;
+    min-width: 0;
   }
 
   .category-legend li {
     display: flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 0.84rem;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.82rem;
     font-weight: 500;
+    line-height: 1.3;
     color: var(--text-main);
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .legend-dot {
@@ -478,6 +498,12 @@
     height: 9px;
     border-radius: 50%;
     flex-shrink: 0;
+    margin-top: 3px;
+  }
+
+  .legend-text {
+    min-width: 0;
+    flex: 1;
   }
 
   /* Receipt Dropzone */
@@ -878,8 +904,38 @@
   .lf-date-wrap .lf-input::placeholder { color: var(--text-sub) !important; opacity: 0.7; }
   .lf-date-wrap i { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: #38bdf8; pointer-events: none; }
 
+  @media (max-width: 1080px) {
+    .transactions-panel,
+    .category-panel {
+      padding: 20px;
+    }
+
+    .donut-wrap {
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .category-legend {
+      width: 100%;
+      flex: 0 0 auto;
+    }
+  }
+
   @media (max-width: 768px) {
     .finance-kpi-grid,
+    .finance-bottom-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .donut-wrap {
+      flex-direction: row;
+    }
+
+    .category-legend {
+      width: auto;
+      flex: 1 1 140px;
+    }
     .finance-bottom-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 576px) {
@@ -1059,7 +1115,7 @@
         {% for seg in category_segments %}
         <li>
           <span class="legend-dot dot-{{ forloop.counter0 }}"></span>
-          {{ seg.name }} {{ seg.percent }}%
+          <span class="legend-text">{{ seg.name }} {{ seg.percent }}%</span>
         </li>
         {% endfor %}
       </ul>
