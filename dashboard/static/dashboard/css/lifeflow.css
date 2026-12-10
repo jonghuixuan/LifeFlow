@@ -44,9 +44,9 @@ html {
 
   /* Frosted Glass Card Variables (Light) */
   --glass-bg: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(255, 255, 255, 0.32) 100%
+    180deg,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(255, 255, 255, 0.52) 100%
   );
   --glass-hover-bg: linear-gradient(
     135deg,
@@ -112,9 +112,9 @@ html {
 
   /* Frosted Glass Card Variables (Dark) */
   --glass-bg: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0.03) 100%
+    180deg,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(255, 255, 255, 0.055) 100%
   );
   --glass-hover-bg: linear-gradient(
     135deg,
@@ -178,6 +178,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+@media (max-width: 992px) {
+  body {
+    background-attachment: scroll;
+  }
+}
+
 /* Reusable Frosted Glass Panel / Card */
 .glass-card {
   position: relative;
@@ -194,7 +200,11 @@ body {
     border-color 0.25s ease,
     box-shadow 0.25s ease,
     color 0.25s ease;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
 }
+
+
 
 .glass-card::before {
   content: "";

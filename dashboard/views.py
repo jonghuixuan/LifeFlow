@@ -1622,6 +1622,14 @@ def update_health_metrics(request):
     target_water_raw = request.POST.get('target_water_ml', '').strip()
     water_intake_raw = request.POST.get('water_intake_ml', '').strip()
 
+    if weight_raw:
+        try:
+            weight_val = round(float(weight_raw), 2)
+            if 20 <= weight_val <= 350:
+                metric.weight_kg = weight_val
+        except ValueError:
+            pass
+
     if target_water_raw:
         try:
             target_val = round(float(target_water_raw))
@@ -1637,12 +1645,6 @@ def update_health_metrics(request):
                 metric.water_intake_ml = intake_val
         except ValueError:
             pass
-
-    if target_water_raw.isdigit() and int(target_water_raw) > 0:
-        metric.target_water_ml = int(target_water_raw)
-
-    if water_intake_raw.isdigit() and int(water_intake_raw) >= 0:
-        metric.water_intake_ml = int(water_intake_raw)
 
     metric.save()
     return redirect('fitness_page')
