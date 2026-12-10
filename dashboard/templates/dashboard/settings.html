@@ -498,28 +498,6 @@
             </div>
           </div>
 
-          <div class="setting-row">
-            <div class="setting-meta">
-              <h4>Auto-Hide Completed Tasks</h4>
-              <p>Automatically collapse finished tasks from your active focus queue.</p>
-            </div>
-            <label class="switch">
-              <input type="checkbox" name="auto_archive_tasks" {% if user_settings.auto_archive_tasks %}checked{% endif %} />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-meta">
-              <h4>24-Hour Clock Format</h4>
-              <p>Display schedules and activity logs using 24-hour time.</p>
-            </div>
-            <label class="switch">
-              <input type="checkbox" name="use_24h_time" {% if user_settings.use_24h_time %}checked{% endif %} />
-              <span class="slider"></span>
-            </label>
-          </div>
-
           <div class="pt-3 d-flex justify-content-end">
             <button type="submit" class="glass-pill-btn" style="border-color: #38bdf8;">
               <i class="fa-solid fa-check text-info"></i>
