@@ -1045,6 +1045,16 @@
       display: none !important;
     }
   }
+
+  .flatpickr-calendar {
+    z-index: 999999 !important;
+  }
+  @media (max-height: 760px), (max-width: 640px) {
+  .flatpickr-calendar.open {
+    transform: scale(0.9);
+    transform-origin: top center;
+  }
+}
 </style>
 {% endblock %}
 
@@ -1416,6 +1426,13 @@
   window.SERVER_USER_TASKS = {{ tasks_json|default:"[]"|safe }};
 </script>
 <script>
+  function getGlobalSearchQuery() {
+    const el = document.querySelector(
+      '.top-search input, #globalSearchInput, input[placeholder*="Search anything"], input[placeholder*="Search tasks"]'
+    );
+    return el ? el.value.trim().toLowerCase() : "";
+  }
+
   const accountEl = document.getElementById("accountTasksContext");
   const CURRENT_ACCOUNT_KEY =
     accountEl && accountEl.dataset.userId && accountEl.dataset.userId !== "guest"
@@ -1898,17 +1915,9 @@
     return div;
   }
 
-  const globalTopSearch = document.querySelector(
-    '.top-search input, #globalSearchInput, input[placeholder*="Search anything"]'
-  );
-  if (globalTopSearch) {
-    globalTopSearch.placeholder = "Search tasks ......";
-    globalTopSearch.addEventListener("input", filterAndSortKanban);
-  }
-
   function filterAndSortKanban() {
     closeAllTaskActionMenus();
-    const query = (globalTopSearch ? globalTopSearch.value : "").trim().toLowerCase();
+    const query = getGlobalSearchQuery();
     const sortBy = document.getElementById("taskSortSelect").value;
 
     ["TODO", "IN_PROGRESS", "DONE"].forEach((status) => {
@@ -2002,7 +2011,11 @@
     }
     const wrap = btn.closest(".lf-action-menu-wrap");
     const dropdown = wrap ? wrap.querySelector(".lf-action-dropdown") : null;
-    const isSameOpen = !dropdown && activeMenuDropdown && activeMenuDropdown.dataset.ownerId === btn.dataset.ownerId;
+    const isSameOpen = Boolean(
+      activeMenuDropdown &&
+        btn.dataset.ownerId &&
+        activeMenuDropdown.dataset.ownerId === btn.dataset.ownerId
+    );
 
     closeAllTaskActionMenus();
     if (isSameOpen || !dropdown) return;
@@ -2048,10 +2061,13 @@
     dateFormat: "Y-m-d",
     defaultDate: getTodayISO(),
     disableMobile: true,
-    static: true,
-    position: "above",
     monthSelectorType: "static",
-    appendTo: document.getElementById("taskDeadlineWrap"),
+    position: "above",
+    appendTo: document.getElementById("taskModal"),
+  });
+
+  document.querySelector(".task-modal-scroll")?.addEventListener("scroll", () => {
+    taskDatePicker.close();
   });
 
   // Analog Clock Picker Factory (ported from habits.html)
@@ -2425,6 +2441,7 @@
     updateManualTimePreview();
 
     taskDatePicker.setDate(isEdit && task.deadline ? task.deadline : getTodayISO(), true, "Y-m-d");
+    taskDatePicker.redraw();
     openLfModal("taskModal");
   }
 
@@ -2436,12 +2453,23 @@
     }
   });
 
+function notifyTaskValidation(message, targetEl) {
+    if (typeof window.showLfValidationToast === "function") {
+      window.showLfValidationToast(message, targetEl);
+    } else {
+      alert(message);
+      if (targetEl && typeof targetEl.focus === "function") {
+        targetEl.focus();
+      }
+    }
+  }
+
   function submitTaskFormNow() {
     const taskId = document.getElementById("editingTaskId").value;
     const titleInput = document.getElementById("taskTitle");
     const titleVal = titleInput.value.trim();
     if (!titleVal) {
-      showLfValidationToast("Please enter Task Title.", titleInput);
+      notifyTaskValidation("Please enter Task Title.", titleInput);
       return;
     }
 
@@ -2460,7 +2488,7 @@
     const endSec = parse24HourToSeconds(endRawInput);
 
     if (startSec !== null && endSec !== null && endSec < startSec) {
-      showLfValidationToast("End Time cannot be earlier than Start Time.", endDisplayInput || endInput);
+      notifyTaskValidation("End Time cannot be earlier than Start Time.", endDisplayInput || endInput);
       return;
     }
 
@@ -2506,7 +2534,12 @@
     }
 
     saveTasksStore(true);
-    closeLfModal("taskModal");
+    try {
+      closeLfModal("taskModal");
+    } catch (err) {
+      const modalEl = document.getElementById("taskModal");
+      if (modalEl) modalEl.style.display = "none";
+    }
     filterAndSortKanban();
     showTaskFlashBanner(
       taskId ? `Updated "${titleVal}".` : `Added "${titleVal}".`
@@ -2793,7 +2826,7 @@
         }
       });
 
-      tickCounter++;
+      tickCounter += 1;
       saveTasksStore(tickCounter % 15 === 0);
       renderTimerUI();
       if (document.getElementById("weeklyBreakdownModal").style.display === "flex") {
