@@ -340,12 +340,43 @@
     }
   }
 
+  function syncBellDotFromPage() {
+    const items = [...document.querySelectorAll(".notif-item")];
+    if (!items.length) {
+      window.setNotificationUnreadDot?.(false);
+      return;
+    }
+    const readIds = new Set(getReadIds());
+    const hasUnread = items.some((card) => !readIds.has(card.dataset.id));
+    window.setNotificationUnreadDot?.(hasUnread);
+  }
+
+  function syncBellUnreadState(readIdsSet) {
+    const items = [...document.querySelectorAll(".notif-item")];
+    if (!items.length) {
+      window.setNotificationUnreadDot?.(false);
+      return;
+    }
+    const allRead = items.every((card) => readIdsSet.has(card.dataset.id));
+    if (allRead) {
+      window.setNotificationUnreadDot?.(false);
+    }
+  }
+
   function applyReadStates() {
     const readIds = new Set(getReadIds());
     document.querySelectorAll(".notif-item").forEach((card) => {
       card.classList.toggle("is-read", readIds.has(card.dataset.id));
     });
+    syncBellUnreadState(readIds);
   }
+
+  document.getElementById("markAllReadBtn")?.addEventListener("click", () => {
+    const allIds = [...document.querySelectorAll(".notif-item")].map((el) => el.dataset.id);
+    localStorage.setItem(READ_KEY, JSON.stringify(allIds));
+    applyReadStates();
+    window.setNotificationUnreadDot?.(false);
+  });
 
   function toggleRead(id) {
     const readIds = new Set(getReadIds());
