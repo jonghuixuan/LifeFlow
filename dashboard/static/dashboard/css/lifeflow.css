@@ -656,6 +656,42 @@ html[data-theme="light"] .sidebar-link.active .sidebar-icon-wrap img {
 }
 
 /* =========================================================
+   Shared Responsive KPI Row (4-col Desktop / Swipeable Mobile)
+   ========================================================= */
+.kpi-row-scroll {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 768px) {
+  .kpi-row-scroll {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 12px;
+    padding-bottom: 4px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+
+    /* Hide scrollbar in Firefox & IE/Edge */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  /* Hide scrollbar in Chrome, Safari & mobile browsers */
+  .kpi-row-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .kpi-row-scroll > * {
+    flex: 0 0 72%;       /* Shows 1 card + peeks the next card to hint scrolling */
+    min-width: 210px;
+    scroll-snap-align: start;
+  }
+}
+
+/* =========================================================
    Global Glassmorphism Loading Skeletons
    ========================================================= */
 .skeleton-wrapper {
