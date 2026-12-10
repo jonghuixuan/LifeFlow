@@ -1779,17 +1779,5 @@
     activityChart.data.datasets[0].pointRadius = rangeKey === "7D" ? 4 : rangeKey === "30D" ? 2.5 : 1.5;
     activityChart.update();
   }
-
-  // Global Top Search Bar filters Recent Workouts live
-  const globalSearchInput = document.querySelector(".global-search input");
-  if (globalSearchInput) {
-    globalSearchInput.placeholder = "Search workouts by activity or date...";
-    globalSearchInput.addEventListener("input", (e) => {
-      const q = e.target.value.trim().toLowerCase();
-      document.querySelectorAll("#workoutListContainer .workout-item").forEach((item) => {
-        item.style.display = !q || item.innerText.toLowerCase().includes(q) ? "flex" : "none";
-      });
-    });
-  }
 </script>
 {% endblock %}

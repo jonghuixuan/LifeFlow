@@ -1385,7 +1385,6 @@
     const rows = document.querySelectorAll("#transactionList .tx-row");
     const budgetFill = document.getElementById("budgetFill");
     const filterEmpty = document.getElementById("txFilterEmpty");
-    const topSearchInput = document.querySelector('input[placeholder*="Search anything"]');
 
     if (budgetFill) {
       budgetFill.style.width = (budgetFill.dataset.progress || 0) + "%";
@@ -1435,7 +1434,6 @@
     }
 
     if (topSearchInput) {
-      topSearchInput.placeholder = "Search transactions (title, category, amount)...";
       topSearchInput.addEventListener("input", () => {
         searchQuery = topSearchInput.value;
         filterTransactions();

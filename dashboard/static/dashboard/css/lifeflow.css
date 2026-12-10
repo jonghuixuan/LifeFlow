@@ -1145,7 +1145,8 @@ html:not([data-theme="dark"]) .lf-modal-box .lf-form-group label {
   box-shadow: 0 20px 44px rgba(0, 0, 0, 0.22) !important;
   color: var(--text-main) !important;
   font-family: inherit !important;
-  overflow: hidden;
+  z-index: 999999 !important;
+  pointer-events: auto !important;
 }
 
 html[data-theme="dark"] .flatpickr-calendar {
@@ -1193,6 +1194,20 @@ html[data-theme="dark"] .flatpickr-calendar {
   color: var(--text-main) !important;
   font-weight: 600 !important;
   padding: 0 14px 0 4px !important;
+}
+
+@media (max-height: 760px) {
+  .flatpickr-calendar {
+    padding: 8px !important;
+  }
+  .flatpickr-calendar .flatpickr-months .flatpickr-month {
+    height: 30px !important;
+  }
+  .flatpickr-calendar .flatpickr-day {
+    height: 29px !important;
+    line-height: 29px !important;
+    margin: 0 !important;
+  }
 }
 
 .numInputWrapper span {
@@ -1360,7 +1375,7 @@ html[data-theme="dark"] .lf-clock-popover {
 .lf-clock-tab.active,
 .lf-clock-tab-input.active,
 .lf-clock-tab-input:focus {
-  background-color: rgba(56, 189, 248, 0.16) !important;
+  background-color: rgba(56, 189, 248, 0.22) !important;
   color: #38bdf8 !important;
   border-color: rgba(56, 189, 248, 0.55) !important;
 }

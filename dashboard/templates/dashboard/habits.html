@@ -875,31 +875,27 @@
 {% block page_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
-  // Flatpickr instances for Add & Edit Habit Modals
-  flatpickr("#startDatePicker", {
-    altInput: true,
-    altFormat: "d M Y",
-    altInputClass: "lf-input",
-    dateFormat: "Y-m-d",
-    defaultDate: "{{ today_iso }}",
-    disableMobile: true,
-    static: true,
-    position: "above",
-    monthSelectorType: "static",
-    appendTo: document.getElementById("addDateWrap"),
-  });
+  function createUpwardDatePicker(selector, defaultDateValue = null) {
+    const config = {
+      altInput: true,
+      altFormat: "d M Y",
+      altInputClass: "lf-input",
+      dateFormat: "Y-m-d",
+      disableMobile: true,
+      monthSelectorType: "static",
+      position: "above",
+      appendTo: document.body,
+    };
 
-  const editStartPicker = flatpickr("#editStartDatePicker", {
-    altInput: true,
-    altFormat: "d M Y",
-    altInputClass: "lf-input",
-    dateFormat: "Y-m-d",
-    disableMobile: true,
-    static: true,
-    position: "above",
-    monthSelectorType: "static",
-    appendTo: document.getElementById("editDateWrap"),
-  });
+    if (defaultDateValue) {
+      config.defaultDate = defaultDateValue;
+    }
+
+    return flatpickr(selector, config);
+  }
+
+  const startDatePicker = createUpwardDatePicker("#startDatePicker", "{{ today_iso }}");
+  const editStartPicker = createUpwardDatePicker("#editStartDatePicker");
 
   // Reusable Analog Clock Picker Factory (with exact 1-minute dial dragging & editable header inputs)
   function createAnalogClockPicker({ wrapId, displayId, hiddenId, popoverId, defaultHour24 = 9 }) {
@@ -1198,24 +1194,6 @@
   let currentFilterMode = "today";
   let currentSearchQuery = "";
 
-  const globalSearchInput = document.querySelector(".global-search input");
-  if (globalSearchInput) {
-    globalSearchInput.placeholder = "Search habits by name or schedule...";
-
-    globalSearchInput.addEventListener("input", (e) => {
-      currentSearchQuery = e.target.value.trim().toLowerCase();
-      applyCurrentFilter();
-    });
-
-    globalSearchInput.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && currentSearchQuery) {
-        globalSearchInput.value = "";
-        currentSearchQuery = "";
-        applyCurrentFilter();
-      }
-    });
-  }
-
   function applyCurrentFilter(animateRows = false) {
     const rows = document.querySelectorAll(".habit-row");
     const emptyMsg = document.getElementById("filterEmptyMsg");
@@ -1251,7 +1229,8 @@
     if (emptyMsg) {
       if (rows.length > 0 && visibleCount === 0) {
         if (currentSearchQuery) {
-          emptyMsg.textContent = `No habits matching "${globalSearchInput.value.trim()}"${currentFilterMode !== "all" ? ` in ${currentFilterMode}` : ""}.`;
+          const searchLabel = document.getElementById("globalSearchInput")?.value.trim() || currentSearchQuery;
+          emptyMsg.textContent = `No habits matching "${searchLabel}"${currentFilterMode !== "all" ? ` in ${currentFilterMode}` : ""}.`;
         } else if (currentFilterMode === "completed") {
           emptyMsg.textContent = "No habits completed yet — complete your habits for today!";
         } else if (currentFilterMode === "today") {
