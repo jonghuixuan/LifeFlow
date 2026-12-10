@@ -1451,7 +1451,6 @@
     const allSeconds = getTotalWeeklySeconds();
     const completionRate = totalTasksCount > 0 ? Math.round((doneTasks.length / totalTasksCount) * 100) : 0;
 
-    // 1. 顶部 3 张 KPI 卡片
     document.getElementById("wkCompletedCount").textContent = doneTasks.length;
     document.getElementById("wkDoneHoursValue").textContent = formatCompactDuration(doneSeconds);
     document.getElementById("wkTotalWeekSub").textContent = `Week total: ${formatCompactDuration(allSeconds)}`;
@@ -1461,7 +1460,6 @@
     document.getElementById("wkTabDoneCount").textContent = doneTasks.length;
     document.getElementById("wkTabAllCount").textContent = trackedTasks.length;
 
-    // 2. 筛选并排序任务列表
     const sortBy = document.getElementById("wkModalSortSelect").value;
     const baseList = weeklyModalFilter === "DONE" ? doneTasks : trackedTasks;
     const sortedList = [...baseList].sort((a, b) => {
@@ -1487,7 +1485,6 @@
       return;
     }
 
-    // 渲染居中矢量图标的 Completed Task History 表格
     tbody.innerHTML = sortedList
       .map((t) => {
         const sec = Number(t.seconds) || 0;
@@ -1528,7 +1525,7 @@
       .join("");
   }
 
-  /* 渲染单个任务卡片 DOM（圆点行内紧贴标题 + 单行元数据防折行） */
+  /* 渲染单个任务卡片 DOM */
   function createTaskCardElement(task) {
     const div = document.createElement("div");
     div.className = "kanban-item workout-item";
@@ -1653,7 +1650,7 @@
     });
   }
 
-  /* 实时动态计算看板高度，确保任何窗口大小/分屏比例下都严格贴紧底部且不留空白 */
+  /* 实时动态计算看板高度 */
   function syncBoardViewportHeight() {
     const board = document.getElementById("kanbanBoard");
     const timerBar = document.getElementById("focusTimerBar");
@@ -1669,7 +1666,6 @@
   window.addEventListener("resize", () => requestAnimationFrame(syncBoardViewportHeight));
   window.addEventListener("load", syncBoardViewportHeight);
 
-  /* 使用 ResizeObserver 实时监听分屏及计时器折叠/展开时的尺寸变化 */
   if (typeof ResizeObserver !== "undefined") {
     const layoutObserver = new ResizeObserver(() => {
       requestAnimationFrame(syncBoardViewportHeight);
@@ -1825,9 +1821,10 @@
 
   function submitTaskFormNow() {
     const taskId = document.getElementById("editingTaskId").value;
-    const titleVal = document.getElementById("taskTitle").value.trim();
+    const titleInput = document.getElementById("taskTitle");
+    const titleVal = titleInput.value.trim();
     if (!titleVal) {
-      document.getElementById("taskTitle").focus();
+      showLfValidationToast("Please enter Task Title.", titleInput);
       return;
     }
 
@@ -1837,21 +1834,23 @@
     const deadlineVal = document.getElementById("taskDeadline").value || getTodayISO();
     const descVal = document.getElementById("taskDescription").value.trim();
 
-    const startRawInput = document.getElementById("manualStartTime").value.trim();
-    const endRawInput = document.getElementById("manualEndTime").value.trim();
+    const startInput = document.getElementById("manualStartTime");
+    const endInput = document.getElementById("manualEndTime");
+    const startRawInput = startInput.value.trim();
+    const endRawInput = endInput.value.trim();
     const startSec = parse24HourToSeconds(startRawInput);
     const endSec = parse24HourToSeconds(endRawInput);
 
     if (endRawInput && endSec === null) {
-      alert("End Time 格式不对，请使用 24 小时制，例如 18:00 或 05:00");
+      showLfValidationToast("Use 24-hour format for End Time (e.g., 18:00).", endInput);
       return;
     }
     if (startRawInput && startSec === null) {
-      alert("Start Time 格式不对，请使用 24 小时制，例如 13:00");
+      showLfValidationToast("Use 24-hour format for Start Time (e.g., 13:00).", startInput);
       return;
     }
     if (startSec !== null && endSec !== null && endSec < startSec) {
-      alert("End Time 不能早于 Start Time");
+      showLfValidationToast("End Time cannot be earlier than Start Time.", endInput);
       return;
     }
 
@@ -1907,15 +1906,14 @@
     const task = getTaskById(taskId);
     closeAllTaskActionMenus();
     if (!task) return;
-    if (!confirm(`Delete ${task.title}?`)) return;
 
     removeTaskFromTimer(taskId);
     tasksData = tasksData.filter((t) => String(t.id) !== String(taskId));
-    saveTasksStore(true);
+    saveTasksStore();
     filterAndSortKanban();
   }
 
-  /* 卡片状态切换与拖拽 */
+  /* Card status switching and dragging */
   function transitionTaskToStatus(taskId, targetStatus) {
     const task = getTaskById(taskId);
     if (!task || task.status === targetStatus) return;
@@ -1932,7 +1930,6 @@
     filterAndSortKanban();
   }
 
-  /* 严格流转：To-Do 点圆圈 -> In Progress；只有 In Progress 点圆圈 -> Done */
   function handleCircleToggle(e, taskId) {
     e.preventDefault();
     e.stopPropagation();
@@ -1980,7 +1977,7 @@
     draggedTaskId = null;
   }
 
-  /* 底部动态专注计时器 */
+  /* Bottom dynamic focus timer */
   function saveActiveTasks() {
     localStorage.setItem(ACTIVE_TASKS_KEY, JSON.stringify(activeTasks));
   }

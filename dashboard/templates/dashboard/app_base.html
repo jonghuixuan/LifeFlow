@@ -389,8 +389,145 @@
     </form>
   </div>
 </div>
+
+<!-- Global 1.3s Glassmorphic Validation Toast (Shared across all modules) -->
+<style>
+  .lf-val-toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translate(-50%, -18px);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 18px;
+    border-radius: 14px;
+    background: rgba(24, 30, 38, 0.92);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38);
+    color: var(--text-main);
+    font-size: 0.88rem;
+    font-weight: 500;
+    z-index: 2500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+
+  html:not([data-theme="dark"]) .lf-val-toast {
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+  }
+
+  .lf-val-toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .lf-val-toast-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(56, 189, 248, 0.18);
+    color: #38bdf8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+  }
+
+  .lf-input.lf-input-error {
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22) !important;
+  }
+</style>
+
+<div id="lfValToast" class="lf-val-toast" role="alert" aria-live="polite">
+  <span class="lf-val-toast-icon"><i class="fa-solid fa-circle-exclamation"></i></span>
+  <span id="lfValToastText">Please fill out this field.</span>
+</div>
 {% endblock %} {% block extra_js %}
 <script>
+  // Global 1.3s Glassmorphic Validation Toast & Unified Modal Form Validator
+  (function () {
+    const valToast = document.getElementById("lfValToast");
+    const valToastText = document.getElementById("lfValToastText");
+    let valToastTimer = null;
+
+    window.showLfValidationToast = function (message, inputEl = null) {
+      if (!valToast || !valToastText) return;
+      valToastText.textContent = message;
+      valToast.classList.add("show");
+
+      document.querySelectorAll(".lf-input-error").forEach((el) => el.classList.remove("lf-input-error"));
+      if (inputEl) {
+        inputEl.classList.add("lf-input-error");
+        inputEl.focus();
+      }
+
+      clearTimeout(valToastTimer);
+      valToastTimer = setTimeout(() => {
+        valToast.classList.remove("show");
+        if (inputEl) inputEl.classList.remove("lf-input-error");
+      }, 1300);
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll(".lf-modal-backdrop form").forEach((form) => {
+        form.setAttribute("novalidate", "");
+
+        form.addEventListener("submit", (e) => {
+          for (const field of form.querySelectorAll("input, select, textarea")) {
+            if (field.disabled || field.type === "hidden") continue;
+
+            const val = field.value.trim();
+            const rawLabel = field.closest(".lf-form-group")?.querySelector("label")?.childNodes[0]?.textContent?.trim();
+            const label = rawLabel ? rawLabel.replace(/[:*]$/, "").trim() : "";
+
+            // 1. Required check
+            if (field.hasAttribute("required") && !val) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              showLfValidationToast(label ? `Please enter ${label}.` : "Please fill out this field.", field);
+              return;
+            }
+
+            // 2. Pattern check (e.g., currency decimals)
+            if (val && field.pattern && !new RegExp(field.pattern).test(val)) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              showLfValidationToast(
+                label ? `Please enter a valid ${label} (e.g., 10.00).` : "Please enter a valid value.",
+                field
+              );
+              return;
+            }
+
+            // 3. Min / Max numeric check
+            if (val && field.type === "number") {
+              const num = parseFloat(val);
+              if (field.min !== "" && num < parseFloat(field.min)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                showLfValidationToast(`${label || "Value"} must be at least ${field.min}.`, field);
+                return;
+              }
+              if (field.max !== "" && num > parseFloat(field.max)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                showLfValidationToast(`${label || "Value"} must be at most ${field.max}.`, field);
+                return;
+              }
+            }
+          }
+        });
+      });
+    });
+  })();
+
   // Dismiss & auto-hide Django flash messages after 3.5 seconds
   function dismissLfFlash(el) {
     if (!el || el.dataset.dismissing === "true") return;
@@ -490,37 +627,69 @@
   checkDueHabitReminders();
   setInterval(checkDueHabitReminders, 10000);
 
+  function fireSubscriptionNotification(sub, whenText, todayStr) {
+    const title = "LifeFlow Subscription Reminder";
+    const options = {
+      body: `Upcoming bill: ${sub.name} (${sub.cost}) is ${whenText}`,
+      tag: `sub-${sub.id}-${todayStr}`,
+      requireInteraction: true,
+    };
+
+    try {
+      const n = new Notification(title, options);
+      n.onclick = () => {
+        window.focus();
+        n.close();
+      };
+    } catch (err) {
+      console.error("[LifeFlow] Subscription notification error:", err);
+    }
+  }
+
   function checkDueSubscriptionReminders() {
+    if (!isPushEnabled()) return;
     if (!("Notification" in window) || Notification.permission !== "granted") return;
 
-    const subs = JSON.parse(localStorage.getItem("lifeflow_sub_reminders") || "[]");
-    if (!subs.length) return;
+    const reminders = JSON.parse(localStorage.getItem("lifeflow_sub_reminders") || "[]");
+    if (!reminders.length) return;
 
     const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    const todayDate = new Date(todayStr + "T00:00:00");
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    const todayStr = `${yyyy}-${mm}-${dd}`;
+    const todayMidnight = new Date(`${todayStr}T00:00:00`);
+
     let updated = false;
 
-    subs.forEach((sub) => {
-      const billDate = new Date(sub.nextDate + "T00:00:00");
-      const diffDays = Math.round((billDate - todayDate) / (1000 * 60 * 60 * 24));
+    reminders.forEach((sub) => {
+      const dueMidnight = new Date(`${sub.nextDate}T00:00:00`);
+      const diffDays = Math.round((dueMidnight - todayMidnight) / 86400000);
+      const windowDays = Number(sub.windowDays) || 3;
 
-      if (diffDays >= 0 && diffDays <= 3 && sub.lastNotifiedDate !== todayStr) {
-        const whenText = diffDays === 0 ? "today" : diffDays === 1 ? "tomorrow" : `in ${diffDays} days`;
-        new Notification(`Upcoming Payment: ${sub.name}`, {
-          body: `${sub.cost} is due ${whenText} (${sub.nextDate}).`,
-        });
+      if (diffDays <= windowDays && sub.lastNotifiedDate !== todayStr) {
+        const whenText =
+          diffDays < 0
+            ? `overdue by ${Math.abs(diffDays)} day${Math.abs(diffDays) === 1 ? "" : "s"}`
+            : diffDays === 0
+            ? "due today"
+            : diffDays === 1
+            ? "due tomorrow"
+            : `due in ${diffDays} days`;
+
         sub.lastNotifiedDate = todayStr;
         updated = true;
+        fireSubscriptionNotification(sub, whenText, todayStr);
       }
     });
 
     if (updated) {
-      localStorage.setItem("lifeflow_sub_reminders", JSON.stringify(subs));
+      localStorage.setItem("lifeflow_sub_reminders", JSON.stringify(reminders));
     }
   }
 
-  document.addEventListener("DOMContentLoaded", checkDueSubscriptionReminders);
+  checkDueSubscriptionReminders();
+  setInterval(checkDueSubscriptionReminders, 60000);
 
   function toggleDesktopSidebar() {
     const layout = document.getElementById("appLayout");
@@ -606,7 +775,7 @@
 
   // Show skeleton immediately when navigating to another page on slow connections
   document
-    .querySelectorAll(".sidebar-link, .header-quick-actions a, .top-icon-btn")
+    .querySelectorAll(".sidebar-link, .header-quick-actions a, .top-icon-btn, .kpi-card")
     .forEach((link) => {
       link.addEventListener("click", function (e) {
         if (this.href && !this.href.includes("#") && !e.ctrlKey && !e.metaKey) {
@@ -717,21 +886,17 @@
 
     if (!isOpen) {
       const btnRect = btn.getBoundingClientRect();
-      // Find nearest ancestor with backdrop-filter/transform (e.g., .glass-card)
-      const containingCard = btn.closest(".glass-card");
-      const offsetRect = containingCard
-        ? containingCard.getBoundingClientRect()
-        : { top: 0, left: 0 };
+      const menuWidth = 140;
 
       dropdown.style.position = "fixed";
       dropdown.style.right = "auto";
       dropdown.style.bottom = "auto";
-      dropdown.style.left = `${Math.max(12, btnRect.right - offsetRect.left - 140)}px`;
+      dropdown.style.left = `${Math.max(12, btnRect.right - menuWidth)}px`;
 
       if (window.innerHeight - btnRect.bottom < 110) {
-        dropdown.style.top = `${btnRect.top - offsetRect.top - 92}px`;
+        dropdown.style.top = `${btnRect.top - 92}px`;
       } else {
-        dropdown.style.top = `${btnRect.bottom - offsetRect.top + 6}px`;
+        dropdown.style.top = `${btnRect.bottom + 6}px`;
       }
 
       dropdown.classList.add("open");

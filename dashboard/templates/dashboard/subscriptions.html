@@ -48,6 +48,387 @@
     flex-shrink: 0;
   }
 
+  .sub-kpi-card.clickable {
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .sub-kpi-card.clickable:hover {
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+  .sub-kpi-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.75rem;
+    color: #38bdf8;
+    margin-left: 8px;
+    opacity: 0.85;
+  }
+
+  /* Insights Modal Layout */
+  .sub-insights-box {
+    max-width: 680px;
+    width: calc(100% - 24px);
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sub-insights-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+  .sub-insights-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+  #subBreakdownPane,
+  #subForecastPane {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .sub-insights-box .lf-modal-actions {
+    flex-shrink: 0;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ctrl-border);
+  }
+  .sub-insight-stat {
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+  }
+  .sub-insight-stat-label {
+    font-size: 0.74rem;
+    color: var(--text-sub);
+    margin-bottom: 3px;
+  }
+  .sub-insight-stat-val {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  /* Category Donut Chart + Breakdown */
+  .sub-donut-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 20px 22px;
+    border-radius: 14px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    margin-bottom: 0;
+  }
+  .sub-donut-ring-wrap {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sub-donut-svg {
+    width: 180px;
+    height: 180px;
+    transform: rotate(-90deg);
+  }
+  .sub-donut-seg {
+    cursor: pointer;
+    transition: opacity 0.2s ease, stroke-width 0.2s ease;
+  }
+  .sub-donut-seg:hover,
+  .sub-donut-seg.active {
+    stroke-width: 18;
+  }
+  .sub-donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+    padding: 0 24px;
+  }
+  .sub-donut-center-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-sub);
+    line-height: 1.25;
+    max-width: 112px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sub-donut-center-val {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-top: 3px;
+  }
+
+  .sub-cat-legend {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sub-cat-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
+  }
+  .sub-cat-row:hover,
+  .sub-cat-row.active {
+    background: var(--nav-hover-bg);
+    border-color: var(--ctrl-border);
+  }
+  .sub-cat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .sub-cat-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .sub-cat-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .sub-cat-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .sub-cat-count {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-sub);
+  }
+  .sub-cat-right {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .sub-cat-amount {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .sub-cat-pct {
+    font-size: 0.76rem;
+    color: var(--text-sub);
+  }
+  .sub-cat-apps-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-left: 19px;
+  }
+  .sub-cat-app-chip {
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--text-main);
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+    padding: 3px 9px;
+    border-radius: 999px;
+    line-height: 1.3;
+  }
+
+  @media (max-width: 620px) {
+    .sub-donut-card {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .sub-donut-ring-wrap {
+      margin: 0 auto;
+    }
+  }
+
+  /* Upcoming Billing Schedule */
+  .schedule-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .schedule-month-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .schedule-month-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+  }
+  .schedule-month-header.later {
+    background: var(--ctrl-bg);
+    border-color: var(--ctrl-border);
+  }
+  .schedule-month-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .schedule-month-count {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-sub);
+  }
+  .schedule-month-total {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #38bdf8;
+    white-space: nowrap;
+  }
+  .schedule-month-header.later .schedule-month-total {
+    color: var(--text-main);
+  }
+  .schedule-highlight {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 16px;
+    border-radius: 13px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+  }
+  .schedule-highlight-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .schedule-highlight-sub {
+    font-size: 0.76rem;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+  .schedule-highlight-val {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: #38bdf8;
+    white-space: nowrap;
+  }
+  .schedule-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .schedule-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: var(--ctrl-bg);
+    border: 1px solid var(--ctrl-border);
+  }
+  .schedule-row-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .schedule-date-badge {
+    min-width: 48px;
+    padding: 5px 8px;
+    border-radius: 10px;
+    background: var(--nav-hover-bg);
+    border: 1px solid var(--ctrl-border);
+    text-align: center;
+    line-height: 1.15;
+    flex-shrink: 0;
+  }
+  .schedule-date-month {
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #38bdf8;
+  }
+  .schedule-date-day {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .schedule-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .schedule-meta {
+    font-size: 0.75rem;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+  .schedule-row-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .schedule-cycle-tag {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--text-sub);
+  }
+  .schedule-cycle-tag.yearly {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+  }
+  .schedule-cost {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-main);
+    min-width: 82px;
+    text-align: right;
+  }
   .sub-due-banner {
     display: none;
     padding: 14px 20px;
@@ -233,6 +614,41 @@
     font-size: 0.8rem;
     color: var(--text-sub);
   }
+
+  .sub-brand-link {
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+  }
+  .sub-brand-link:hover {
+    transform: scale(1.06);
+  }
+
+  .sub-name-link {
+    color: inherit;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.16s ease;
+  }
+  .sub-name-link:hover {
+    color: #38bdf8;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .sub-name-link .sub-ext-icon {
+    font-size: 0.7rem;
+    opacity: 0;
+    transform: translate(-2px, 1px);
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+  .sub-name-link:hover .sub-ext-icon,
+  .sub-brand-link:hover + div .sub-name-link .sub-ext-icon {
+    opacity: 0.85;
+    transform: translate(0, 0);
+  }
+
   .sub-right {
     display: flex;
     flex-direction: column;
@@ -338,6 +754,21 @@
       grid-template-columns: 1fr;
     }
   }
+
+  @media (max-width: 600px) {
+    .sub-insights-summary {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .forecast-chart-detail {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    .forecast-bar-label {
+      font-size: 0.64rem;
+    }
+  }
 </style>
 {% endblock %} {% block app_content %}
 <div class="dashboard-header">
@@ -369,21 +800,35 @@
 </div>
 
 <section class="sub-kpi-grid">
-  <div class="glass-card glass-card-hover sub-kpi-card">
+  <div
+    class="glass-card glass-card-hover sub-kpi-card clickable"
+    onclick="openSubInsightsModal('breakdown')"
+    title="View monthly cost breakdown"
+  >
     <div>
-      <div class="sub-kpi-title">Monthly Total</div>
+      <div class="sub-kpi-title">
+        Monthly Total
+        <span class="sub-kpi-hint"><i class="fa-solid fa-arrow-up-right-from-square"></i> Breakdown</span>
+      </div>
       <div class="sub-kpi-value">{{ currency_symbol }} {{ monthly_total }}</div>
-      <div class="sub-kpi-sub">Normalized monthly recurring spend</div>
+      <div class="sub-kpi-sub">Average monthly cost (including yearly plans)</div>
       <span class="lf-badge-pill">{{ active_count }} active subscription{{ active_count|pluralize }}</span>
     </div>
     <div class="sub-kpi-icon"><i class="fa-solid fa-chart-simple"></i></div>
   </div>
 
-  <div class="glass-card glass-card-hover sub-kpi-card">
+  <div
+    class="glass-card glass-card-hover sub-kpi-card clickable"
+    onclick="openSubInsightsModal('forecast')"
+    title="View 12-month billing schedule"
+  >
     <div>
-      <div class="sub-kpi-title">Yearly Estimate</div>
+      <div class="sub-kpi-title">
+        Yearly Estimate
+        <span class="sub-kpi-hint"><i class="fa-solid fa-arrow-up-right-from-square"></i> Schedule</span>
+      </div>
       <div class="sub-kpi-value">{{ currency_symbol }} {{ yearly_estimate }}</div>
-      <div class="sub-kpi-sub">Avg. {{ currency_symbol }} {{ avg_per_service }} per service / mo</div>
+      <div class="sub-kpi-sub">Avg. {{ currency_symbol }} {{ avg_per_service }} per service each month</div>
       <span class="lf-badge-pill">{{ monthly_count }} monthly • {{ yearly_count }} yearly</span>
     </div>
     <div class="sub-kpi-icon"><i class="fa-regular fa-calendar-check"></i></div>
@@ -402,10 +847,23 @@
 
   <div class="sub-grid" id="subscriptionGrid">
     {% for sub in subscriptions %}
-    <div class="glass-card glass-card-hover sub-item-card workout-item" data-bucket="{{ sub.filter_bucket }}">
+    <div
+      class="glass-card glass-card-hover sub-item-card workout-item"
+      data-bucket="{{ sub.filter_bucket }}"
+      data-sub-id="{{ sub.pk }}"
+      data-sub-name="{{ sub.service_name|lower }}"
+    >
       <div class="sub-card-main">
         <div class="sub-left">
-          <div class="sub-brand-avatar" style="background: {{ sub.brand.bg }}; color: {{ sub.brand.color }};">
+          {% if sub.brand.url %}
+          <a
+            href="{{ sub.brand.url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="sub-brand-avatar sub-brand-link"
+            title="Open {{ sub.service_name }}"
+            style="background: {{ sub.brand.bg }}; color: {{ sub.brand.color }};"
+          >
             {% if sub.brand.logo_url %}
             <img
               src="{{ sub.brand.logo_url }}"
@@ -419,9 +877,30 @@
             {% else %}
             <span style="font-size: {% if sub.brand.label|length > 3 %}0.78rem{% elif sub.brand.label|length > 2 %}0.92rem{% else %}1.2rem{% endif %}; letter-spacing: -0.02em;">{{ sub.brand.label }}</span>
             {% endif %}
+          </a>
+          {% else %}
+          <div class="sub-brand-avatar" style="background: {{ sub.brand.bg }}; color: {{ sub.brand.color }};">
+            <span style="font-size: {% if sub.brand.label|length > 3 %}0.78rem{% elif sub.brand.label|length > 2 %}0.92rem{% else %}1.2rem{% endif %}; letter-spacing: -0.02em;">{{ sub.brand.label }}</span>
           </div>
+          {% endif %}
+
           <div>
-            <div class="sub-name">{{ sub.service_name }}</div>
+            <div class="sub-name">
+              {% if sub.brand.url %}
+              <a
+                href="{{ sub.brand.url }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="sub-name-link"
+                title="Open {{ sub.service_name }}"
+              >
+                <span>{{ sub.service_name }}</span>
+                <i class="fa-solid fa-arrow-up-right-from-square sub-ext-icon" aria-hidden="true"></i>
+              </a>
+              {% else %}
+              {{ sub.service_name }}
+              {% endif %}
+            </div>
             <div class="sub-price">{{ sub.display_symbol }} {{ sub.cost|floatformat:2 }} / {{ sub.cycle_label }}</div>
             <div class="sub-next">Next: {{ sub.next_billing_date|date:"M j, Y" }}</div>
           </div>
@@ -437,6 +916,7 @@
             <button
               type="button"
               class="sub-quick-btn paid"
+              data-sub-id="{{ sub.pk }}"
               data-url="{% url 'edit_subscription' sub.pk %}"
               data-name="{{ sub.service_name|escapejs }}"
               data-cost="{{ sub.cost }}"
@@ -450,20 +930,20 @@
             </button>
 
             <button
-            type="button"
-            class="sub-quick-btn cancel"
-            title="Cancel subscription"
-            onclick="openDeleteConfirmModal({
-              title: 'Cancel Subscription',
-              prefix: 'Are you sure you want to cancel and remove',
-              btnLabel: 'Cancel Subscription',
-              name: '{{ sub.service_name|escapejs }}',
-              url: '{% url 'delete_subscription' sub.pk %}'
-            })"
-          >
-            <i class="fa-solid fa-xmark"></i> Cancel
-          </button>
-        </div>
+              type="button"
+              class="sub-quick-btn cancel"
+              title="Cancel subscription"
+              onclick="openDeleteConfirmModal({
+                title: 'Cancel Subscription',
+                prefix: 'Are you sure you want to cancel and remove',
+                btnLabel: 'Cancel Subscription',
+                name: '{{ sub.service_name|escapejs }}',
+                url: '{% url 'delete_subscription' sub.pk %}'
+              })"
+            >
+              <i class="fa-solid fa-xmark"></i> Cancel
+            </button>
+          </div>
           {% endif %}
         </div>
       </div>
@@ -472,6 +952,7 @@
         <button
           type="button"
           class="sub-icon-action-btn"
+          data-sub-id="{{ sub.pk }}"
           data-url="{% url 'edit_subscription' sub.pk %}"
           data-name="{{ sub.service_name|escapejs }}"
           data-cost="{{ sub.cost }}"
@@ -516,6 +997,7 @@
     <div class="lf-modal-title" id="modalTitle">Add Subscription</div>
     <form method="post" id="subForm" action="{% url 'add_subscription' %}">
       {% csrf_token %}
+      <input type="hidden" id="editingSubId" value="" />
       <div class="lf-form-group">
         <label for="subName">Service Name</label>
         <input
@@ -587,6 +1069,50 @@
     </form>
   </div>
 </div>
+<!-- Cost Breakdown + 12-Month Forecast Modal -->
+<div class="lf-modal-backdrop" id="subInsightsModal">
+  <div class="glass-card lf-modal-box sub-insights-box">
+    <div class="sub-insights-header">
+      <div class="lf-modal-title" id="subInsightsTitle" style="margin: 0">Subscription Summary</div>
+      <div class="lf-filter-pills" id="subInsightsTabs">
+        <button
+          type="button"
+          class="lf-filter-pill active"
+          data-tab="breakdown"
+          onclick="switchSubInsightsTab('breakdown', this)"
+        >
+          Cost Breakdown
+        </button>
+        <button
+          type="button"
+          class="lf-filter-pill"
+          data-tab="forecast"
+          onclick="switchSubInsightsTab('forecast', this)"
+        >
+          Upcoming Months
+        </button>
+      </div>
+    </div>
+
+    <div class="sub-insights-summary" id="subInsightsSummary"></div>
+
+    <!-- Tab 1: Cost Breakdown -->
+    <div id="subBreakdownPane" class="lf-scroll-thin">
+      <div class="breakdown-list" id="subBreakdownList"></div>
+    </div>
+
+    <!-- Tab 2: 12-Month Bar Chart -->
+    <div id="subForecastPane" class="lf-scroll-thin" style="display: none">
+      <div class="forecast-chart-wrap" id="subForecastChart"></div>
+    </div>
+
+    <div class="lf-modal-actions">
+      <button type="button" class="glass-pill-btn" onclick="closeLfModal('subInsightsModal')">
+        Close
+      </button>
+    </div>
+  </div>
+</div>
 {% endblock %} {% block page_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
@@ -633,26 +1159,75 @@
   const subCards = document.querySelectorAll("#subscriptionGrid .sub-item-card");
   subCards.forEach((card) => {
     let hoverTimer = null;
+    const interactiveTargets = card.querySelectorAll(
+      ".sub-due-actions-row, .sub-brand-link, .sub-name-link"
+    );
 
-    card.addEventListener("mouseenter", () => {
+    const isHoveringInteractive = () =>
+      Array.from(interactiveTargets).some((el) => el.matches(":hover"));
+
+    const startRevealTimer = () => {
       clearTimeout(hoverTimer);
       hoverTimer = setTimeout(() => {
+        if (isHoveringInteractive()) return;
         subCards.forEach((c) => {
           if (c !== card) c.classList.remove("actions-revealed");
         });
         card.classList.add("actions-revealed");
       }, 600);
+    };
+
+    card.addEventListener("mouseenter", () => {
+      if (isHoveringInteractive()) return;
+      startRevealTimer();
     });
 
     card.addEventListener("mouseleave", () => {
       clearTimeout(hoverTimer);
       card.classList.remove("actions-revealed");
     });
+
+    interactiveTargets.forEach((target) => {
+      target.addEventListener("mouseenter", () => {
+        clearTimeout(hoverTimer);
+        card.classList.remove("actions-revealed");
+      });
+
+      target.addEventListener("mouseleave", () => {
+        if (card.matches(":hover") && !isHoveringInteractive()) {
+          startRevealTimer();
+        }
+      });
+    });
+  });
+
+  // Prevent duplicate active subscription names before submitting
+  document.getElementById("subForm").addEventListener("submit", function (e) {
+    if (e.defaultPrevented) return;
+
+    const nameInput = document.getElementById("subName");
+    const rawName = nameInput.value.replace(/\s+/g, " ").trim();
+    const normalized = rawName.toLowerCase();
+    const editingId = document.getElementById("editingSubId").value;
+
+    const isDuplicate = Array.from(subCards).some((card) => {
+      if (editingId && card.dataset.subId === editingId) return false;
+      const existingName = (card.dataset.subName || "").replace(/\s+/g, " ").trim().toLowerCase();
+      return existingName === normalized;
+    });
+
+    if (isDuplicate) {
+      e.preventDefault();
+      if (typeof window.showLfValidationToast === "function") {
+        window.showLfValidationToast(`"${rawName}" is already in your active subscriptions.`, nameInput);
+      }
+    }
   });
 
   function openSubModal(btn = null) {
     const isEdit = Boolean(btn);
     document.getElementById("modalTitle").textContent = isEdit ? "Edit Subscription" : "Add Subscription";
+    document.getElementById("editingSubId").value = isEdit ? (btn.dataset.subId || "") : "";
     document.getElementById("subForm").action = isEdit ? btn.dataset.url : "{% url 'add_subscription' %}";
     document.getElementById("subName").value = isEdit ? btn.dataset.name : "";
     document.getElementById("subCurrency").value = DEFAULT_CURRENCY;
@@ -679,6 +1254,7 @@
   function markSubscriptionPaid(btn) {
     const nextDate = advanceBillingDate(btn.dataset.date, btn.dataset.cycle);
     const form = document.getElementById("subForm");
+    document.getElementById("editingSubId").value = btn.dataset.subId || "";
     form.action = btn.dataset.url;
     document.getElementById("subName").value = btn.dataset.name;
     document.getElementById("subCurrency").value = btn.dataset.currency || DEFAULT_CURRENCY;
@@ -688,61 +1264,438 @@
     form.submit();
   }
 
-  (function syncSubscriptionNotifications() {
+  async function requestSubNotificationPermission() {
+    if ("Notification" in window && (await Notification.requestPermission()) === "granted") {
+      location.reload();
+    }
+  }
+
+  (function syncSubscriptionRemindersFromDjango() {
     const REMINDER_WINDOW = Number("{{ reminder_window|default:3 }}") || 3;
-    const firedMap = Object.fromEntries(
-      JSON.parse(localStorage.getItem("lifeflow_sub_reminders") || "[]").map(i => [i.id, i.lastNotifiedDate || ""])
-    );
+    const existing = JSON.parse(localStorage.getItem("lifeflow_sub_reminders") || "[]");
+    const firedMap = {};
+    existing.forEach((item) => {
+      firedMap[`${item.id}_${item.nextDate}`] = item.lastNotifiedDate || "";
+    });
+
     const todayStr = "{{ today_iso }}";
     const todayDate = new Date(todayStr + "T00:00:00");
-    const subs = [
+
+    const synced = [
       {% for sub in subscriptions %}
-      { id: "{{ sub.pk }}", name: "{{ sub.service_name|escapejs }}", cost: "{{ sub.display_symbol }} {{ sub.cost|floatformat:2 }}", nextDate: "{{ sub.next_billing_date|date:'Y-m-d' }}", lastNotifiedDate: firedMap["{{ sub.pk }}"] || "" },
+      {
+        id: "{{ sub.pk }}",
+        name: "{{ sub.service_name|escapejs }}",
+        cost: "{{ sub.display_symbol }} {{ sub.cost|floatformat:2 }}",
+        nextDate: "{{ sub.next_billing_date|date:'Y-m-d' }}",
+        windowDays: REMINDER_WINDOW,
+        lastNotifiedDate: firedMap["{{ sub.pk }}_{{ sub.next_billing_date|date:'Y-m-d' }}"] || ""
+      },
       {% endfor %}
     ];
 
+    localStorage.setItem("lifeflow_sub_reminders", JSON.stringify(synced));
+
+    // Render top due banner on Subscriptions page
     const dueItems = [];
-    subs.forEach((sub) => {
+    synced.forEach((sub) => {
       const diffDays = Math.round((new Date(sub.nextDate + "T00:00:00") - todayDate) / 86400000);
-      if (diffDays >= 0 && diffDays <= REMINDER_WINDOW) {
-        const whenText = diffDays === 0 ? "today" : diffDays === 1 ? "tomorrow" : `in ${diffDays} days`;
+      if (diffDays <= REMINDER_WINDOW) {
+        const whenText =
+          diffDays < 0
+            ? `overdue by ${Math.abs(diffDays)} day${Math.abs(diffDays) === 1 ? "" : "s"}`
+            : diffDays === 0
+            ? "due today"
+            : diffDays === 1
+            ? "due tomorrow"
+            : `due in ${diffDays} days`;
+
         dueItems.push({
           diffDays,
-          html: `<strong>${sub.name}</strong> (${sub.cost} — due ${whenText})`,
+          html: `<strong>${sub.name}</strong> (${sub.cost} — ${whenText})`,
         });
-
-        if ("Notification" in window && Notification.permission === "granted" && sub.lastNotifiedDate !== todayStr) {
-          new Notification(`Upcoming Payment: ${sub.name}`, { body: `${sub.cost} is due ${whenText} (${sub.nextDate}).` });
-          sub.lastNotifiedDate = todayStr;
-        }
       }
     });
 
-    localStorage.setItem("lifeflow_sub_reminders", JSON.stringify(subs));
-
     if (dueItems.length) {
       dueItems.sort((a, b) => a.diffDays - b.diffDays);
-      const topThree = dueItems.slice(0, 3).map(item => item.html);
+      const topThree = dueItems.slice(0, 3).map((item) => item.html);
       const extraCount = dueItems.length - 3;
-      const suffix = extraCount > 0
-        ? `<div style="margin-top: 2px; font-size: 0.82rem; color: var(--text-sub);"><strong>+${extraCount} more</strong></div>`
-        : "";
+      const suffix =
+        extraCount > 0
+          ? `<div style="margin-top: 2px; font-size: 0.82rem; color: var(--text-sub);"><strong>+${extraCount} more</strong></div>`
+          : "";
 
       document.getElementById("subDueBannerText").innerHTML =
         `<div style="font-weight: 700; margin-bottom: 3px;">Upcoming bill reminder</div>` +
         `<div>${topThree.join(", ")}</div>` +
         suffix;
       document.getElementById("subDueBanner").style.display = "flex";
-      if ("Notification" in window && Notification.permission === "default") {
-        document.getElementById("enableSubNotifBtn").style.display = "inline-flex";
-      }
+    }
+
+    if ("Notification" in window && Notification.permission === "default") {
+      document.getElementById("enableSubNotifBtn").style.display = "inline-flex";
+    }
+
+    if (typeof checkDueSubscriptionReminders === "function") {
+      checkDueSubscriptionReminders();
     }
   })();
 
-  async function requestSubNotificationPermission() {
-    if ("Notification" in window && (await Notification.requestPermission()) === "granted") {
-      location.reload();
+  // Request browser notification permission automatically when saving a subscription
+  document.getElementById("subForm").addEventListener("submit", function (e) {
+    if (!e.defaultPrevented && "Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission();
+    }
+  });
+
+  const CURRENCY_SYM = "{{ currency_symbol }}";
+  const SUB_INSIGHTS_DATA = [
+    {% for sub in subscriptions %}
+    {
+      name: "{{ sub.service_name|escapejs }}",
+      cost: parseFloat("{{ sub.cost }}") || 0,
+      cycle: "{{ sub.billing_cycle }}",
+      nextDate: "{{ sub.next_billing_date|date:'Y-m-d' }}"
+    },
+    {% endfor %}
+  ];
+
+  const SUB_CATEGORY_META = {
+    "AI & Work": {
+      color: "#38bdf8",
+      keywords: ["claude", "chatgpt", "openai", "figma", "notion", "github", "copilot", "canva", "adobe", "microsoft", "office", "slack", "zoom", "linear", "cursor", "midjourney", "perplexity"],
+    },
+    "Entertainment": {
+      color: "#818cf8",
+      keywords: ["netflix", "spotify", "youtube", "disney", "xbox", "playstation", "ps plus", "hbo", "prime video", "apple tv", "apple music", "crunchyroll", "twitch", "steam", "nintendo", "hulu"],
+    },
+    "Cloud & Storage": {
+      color: "#2dd4bf",
+      keywords: ["icloud", "google one", "dropbox", "onedrive", "mega", "proton", "vpn", "nordvpn", "expressvpn", "1password", "bitwarden"],
+    },
+    "Other": {
+      color: "#f59e0b",
+      keywords: [],
+    },
+  };
+
+  function classifySubscriptionCategory(serviceName) {
+    const lower = (serviceName || "").toLowerCase();
+    for (const [catName, meta] of Object.entries(SUB_CATEGORY_META)) {
+      if (catName === "Other") continue;
+      if (meta.keywords.some((kw) => lower.includes(kw))) {
+        return catName;
+      }
+    }
+    return "Other";
+  }
+
+  function highlightSubCategory(catIndex) {
+    const cats = window._subCategoryGroups || [];
+    const selected = cats[catIndex];
+    const centerLabel = document.getElementById("subDonutCenterLabel");
+    const centerVal = document.getElementById("subDonutCenterVal");
+    if (!selected || !centerLabel || !centerVal) return;
+
+    centerLabel.textContent = selected.name;
+    centerVal.textContent = `${CURRENCY_SYM} ${selected.monthlyTotal.toFixed(2)}`;
+
+    document.querySelectorAll("#subBreakdownList .sub-donut-seg").forEach((seg, idx) => {
+      seg.classList.toggle("active", idx === catIndex);
+    });
+    document.querySelectorAll("#subBreakdownList .sub-cat-row").forEach((row, idx) => {
+      row.classList.toggle("active", idx === catIndex);
+    });
+  }
+
+  function renderSubInsights() {
+    const summaryEl = document.getElementById("subInsightsSummary");
+    const breakdownList = document.getElementById("subBreakdownList");
+    const forecastChart = document.getElementById("subForecastChart");
+
+    if (!SUB_INSIGHTS_DATA.length) {
+      summaryEl.innerHTML = "";
+      breakdownList.innerHTML = '<div class="sub-empty-state" style="padding: 24px 12px;">No active subscriptions yet.</div>';
+      forecastChart.innerHTML = '<div class="sub-empty-state" style="padding: 24px 12px;">Add a subscription to see your upcoming monthly bills.</div>';
+      return;
+    }
+
+    const normalizedItems = SUB_INSIGHTS_DATA.map((item) => {
+      const monthlyEq = item.cycle === "YEARLY" ? item.cost / 12 : item.cost;
+      const category = classifySubscriptionCategory(item.name);
+      return { ...item, monthlyEq, category };
+    }).sort((a, b) => b.monthlyEq - a.monthlyEq);
+
+    const totalMonthly = normalizedItems.reduce((sum, i) => sum + i.monthlyEq, 0);
+    const topSub = normalizedItems[0];
+
+    summaryEl.innerHTML = `
+      <div class="sub-insight-stat">
+        <div class="sub-insight-stat-label">Monthly Average</div>
+        <div class="sub-insight-stat-val">${CURRENCY_SYM} {{ monthly_total }}</div>
+      </div>
+      <div class="sub-insight-stat">
+        <div class="sub-insight-stat-label">Yearly Total</div>
+        <div class="sub-insight-stat-val">${CURRENCY_SYM} {{ yearly_estimate }}</div>
+      </div>
+      <div class="sub-insight-stat">
+        <div class="sub-insight-stat-label">Most Expensive</div>
+        <div class="sub-insight-stat-val" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${topSub.name}</div>
+      </div>
+    `;
+
+    // Group normalized monthly spend by category
+    const groupMap = {};
+    normalizedItems.forEach((item) => {
+      if (!groupMap[item.category]) {
+        groupMap[item.category] = {
+          name: item.category,
+          color: SUB_CATEGORY_META[item.category]?.color || "#94a3b8",
+          monthlyTotal: 0,
+          services: [],
+        };
+      }
+      groupMap[item.category].monthlyTotal += item.monthlyEq;
+      groupMap[item.category].services.push(item.name);
+    });
+
+    const categories = Object.values(groupMap).sort((a, b) => b.monthlyTotal - a.monthlyTotal);
+    window._subCategoryGroups = categories;
+
+    // Build SVG Donut Ring (radius = 44, circumference = 2 * PI * 44 ≈ 276.46)
+    const CIRCUMFERENCE = 276.46;
+    let cumulativeDash = 0;
+
+    const svgCircles = categories
+      .map((cat, idx) => {
+        const pct = totalMonthly > 0 ? cat.monthlyTotal / totalMonthly : 0;
+        const dash = pct * CIRCUMFERENCE;
+        const gap = Math.max(CIRCUMFERENCE - dash, 0);
+        const offset = -cumulativeDash;
+        cumulativeDash += dash;
+
+        return `
+          <circle
+            class="sub-donut-seg ${idx === 0 ? "active" : ""}"
+            cx="60"
+            cy="60"
+            r="44"
+            fill="none"
+            stroke="${cat.color}"
+            stroke-width="14"
+            stroke-dasharray="${dash.toFixed(2)} ${gap.toFixed(2)}"
+            stroke-dashoffset="${offset.toFixed(2)}"
+            onmouseenter="highlightSubCategory(${idx})"
+            onclick="highlightSubCategory(${idx})"
+          />
+        `;
+      })
+      .join("");
+
+    const legendRows = categories
+      .map((cat, idx) => {
+        const sharePct = totalMonthly > 0 ? Math.round((cat.monthlyTotal / totalMonthly) * 100) : 0;
+        const appChips = cat.services
+          .map((appName) => `<span class="sub-cat-app-chip">${appName}</span>`)
+          .join("");
+
+        return `
+          <div
+            class="sub-cat-row ${idx === 0 ? "active" : ""}"
+            onmouseenter="highlightSubCategory(${idx})"
+            onclick="highlightSubCategory(${idx})"
+          >
+            <div class="sub-cat-top">
+              <div class="sub-cat-left">
+                <span class="sub-cat-dot" style="background: ${cat.color};"></span>
+                <span class="sub-cat-title">${cat.name}</span>
+                <span class="sub-cat-count">(${cat.services.length})</span>
+              </div>
+              <div class="sub-cat-right">
+                <span class="sub-cat-amount">${CURRENCY_SYM} ${cat.monthlyTotal.toFixed(2)}/mo</span>
+                <span class="sub-cat-pct">• ${sharePct}%</span>
+              </div>
+            </div>
+            <div class="sub-cat-apps-wrap">${appChips}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const topCat = categories[0];
+    breakdownList.innerHTML = `
+      <div class="sub-donut-card">
+        <div class="sub-donut-ring-wrap">
+          <svg class="sub-donut-svg" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="44" fill="none" stroke="rgba(148, 163, 184, 0.16)" stroke-width="14" />
+            ${svgCircles}
+          </svg>
+          <div class="sub-donut-center">
+            <div class="sub-donut-center-label" id="subDonutCenterLabel">${topCat.name}</div>
+            <div class="sub-donut-center-val" id="subDonutCenterVal">${CURRENCY_SYM} ${topCat.monthlyTotal.toFixed(2)}</div>
+          </div>
+        </div>
+        <div class="sub-cat-legend">${legendRows}</div>
+      </div>
+    `;
+
+    // Render Upcoming Billing Schedule Grouped by Month
+    const todayD = new Date("{{ today_iso }}T00:00:00");
+    const currentMonthKey = `${todayD.getFullYear()}-${String(todayD.getMonth() + 1).padStart(2, "0")}`;
+
+    const upcomingItems = SUB_INSIGHTS_DATA.map((sub) => {
+      const dObj = new Date(sub.nextDate + "T00:00:00");
+      const diffDays = Math.round((dObj - todayD) / 86400000);
+      const monthKey = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, "0")}`;
+
+      const dueLabel =
+        diffDays < 0
+          ? `Overdue by ${Math.abs(diffDays)}d`
+          : diffDays === 0
+          ? "Due today"
+          : diffDays === 1
+          ? "Due tomorrow"
+          : `In ${diffDays} days`;
+
+      return {
+        ...sub,
+        dObj,
+        monthKey,
+        monthYearLabel: dObj.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
+        monthShort: dObj.toLocaleDateString("en-US", { month: "short" }),
+        dayNum: dObj.getDate(),
+        fullDate: dObj.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+        dueLabel,
+      };
+    }).sort((a, b) => a.dObj - b.dObj);
+
+    // Group chronologically by YYYY-MM
+    const monthGroups = [];
+    const groupLookup = {};
+
+    upcomingItems.forEach((item) => {
+      if (!groupLookup[item.monthKey]) {
+        groupLookup[item.monthKey] = {
+          key: item.monthKey,
+          label: item.monthYearLabel,
+          isCurrentMonth: item.monthKey === currentMonthKey,
+          total: 0,
+          items: [],
+        };
+        monthGroups.push(groupLookup[item.monthKey]);
+      }
+      groupLookup[item.monthKey].total += item.cost;
+      groupLookup[item.monthKey].items.push(item);
+    });
+
+    forecastChart.innerHTML = `
+      <div class="schedule-wrap">
+        ${monthGroups
+          .map(
+            (grp) => `
+            <div class="schedule-month-group">
+              <div class="schedule-month-header ${grp.isCurrentMonth ? "" : "later"}">
+                <div class="schedule-month-title">
+                  <span>${grp.label}</span>
+                  <span class="schedule-month-count">(${grp.items.length} bill${grp.items.length === 1 ? "" : "s"})</span>
+                </div>
+                <div class="schedule-month-total">${CURRENCY_SYM} ${grp.total.toFixed(2)}</div>
+              </div>
+
+              <div class="schedule-list">
+                ${grp.items
+                  .map(
+                    (item) => `
+                    <div class="schedule-row">
+                      <div class="schedule-row-left">
+                        <div class="schedule-date-badge">
+                          <div class="schedule-date-month">${item.monthShort}</div>
+                          <div class="schedule-date-day">${item.dayNum}</div>
+                        </div>
+                        <div style="min-width: 0;">
+                          <div class="schedule-name">${item.name}</div>
+                          <div class="schedule-meta">${item.fullDate} &middot; ${item.dueLabel}</div>
+                        </div>
+                      </div>
+                      <div class="schedule-row-right">
+                        <span class="schedule-cycle-tag ${item.cycle === "YEARLY" ? "yearly" : ""}">
+                          ${item.cycle === "YEARLY" ? "Yearly" : "Monthly"}
+                        </span>
+                        <span class="schedule-cost">${CURRENCY_SYM} ${item.cost.toFixed(2)}</span>
+                      </div>
+                    </div>
+                  `
+                  )
+                  .join("")}
+              </div>
+            </div>
+          `
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  function selectForecastBar(idx, colEl = null) {
+    const months = window._forecastMonthsData || [];
+    const m = months[idx];
+    const detailEl = document.getElementById("forecastChartDetail");
+    if (!m || !detailEl) return;
+
+    const isPeak = window._forecastHasSpike && m.monthTotal === window._forecastMaxTotal;
+    const servicesText = m.billedNames.length
+      ? `${m.billedNames.length} bill${m.billedNames.length === 1 ? "" : "s"}: ${m.billedNames.join(", ")}`
+      : "No bills due this month";
+
+    detailEl.innerHTML = `
+      <div style="min-width: 0;">
+        <div class="forecast-detail-month">
+          <span>${m.fullLabel}</span>
+          ${isPeak ? '<span class="forecast-peak-tag">Highest Month</span>' : ""}
+        </div>
+        <div class="forecast-detail-services" title="${servicesText}">${servicesText}</div>
+      </div>
+      <div class="forecast-detail-amount ${isPeak ? "is-peak" : ""}">
+        ${CURRENCY_SYM} ${m.monthTotal.toFixed(2)}
+      </div>
+    `;
+
+    if (colEl) {
+      document.querySelectorAll("#subForecastChart .forecast-bar-col").forEach((c) => c.classList.remove("active"));
+      colEl.classList.add("active");
     }
   }
+
+  function switchSubInsightsTab(tab, btn = null) {
+    const titleEl = document.getElementById("subInsightsTitle");
+    const breakdownPane = document.getElementById("subBreakdownPane");
+    const forecastPane = document.getElementById("subForecastPane");
+
+    titleEl.textContent = "Subscription Summary";
+    breakdownPane.style.display = tab === "breakdown" ? "block" : "none";
+    forecastPane.style.display = tab === "forecast" ? "block" : "none";
+
+    const targetBtn = btn || document.querySelector(`#subInsightsTabs .lf-filter-pill[data-tab="${tab}"]`);
+    if (targetBtn) {
+      document.querySelectorAll("#subInsightsTabs .lf-filter-pill").forEach((p) => p.classList.remove("active"));
+      targetBtn.classList.add("active");
+      if (typeof window.moveLfFilterSlider === "function") {
+        window.moveLfFilterSlider(targetBtn, false);
+      }
+    }
+  }
+
+  function openSubInsightsModal(initialTab = "breakdown") {
+    renderSubInsights();
+    openLfModal("subInsightsModal");
+    switchSubInsightsTab(initialTab);
+    requestAnimationFrame(() => {
+      if (typeof window.syncLfFilterSliders === "function") {
+        window.syncLfFilterSliders(true);
+      }
+    });
+  }
+
 </script>
 {% endblock %}

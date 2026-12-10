@@ -34,11 +34,11 @@
     gap: 10px;
   }
 
-  /* Top 4 KPI Stat Cards */
+  /* 4 Summary KPI Cards */
   .kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 20px;
+    gap: 16px;
     margin-bottom: 20px;
   }
 
@@ -49,6 +49,14 @@
     flex-direction: column;
     justify-content: space-between;
     min-height: 158px;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .kpi-card:hover {
+    text-decoration: none;
+    color: inherit;
   }
 
   .kpi-icon-slot {
@@ -254,21 +262,39 @@
     display: inline-block;
   }
 
+  /* Tablet: 2x2 grid */
   @media (max-width: 1100px) {
     .kpi-grid {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
+  /* Mobile: Horizontal swipeable KPI row with hidden scrollbar */
   @media (max-width: 768px) {
+    .kpi-grid {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 12px;
+      padding-bottom: 4px;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .kpi-grid::-webkit-scrollbar {
+      display: none;
+    }
+
+    .kpi-grid .kpi-card {
+      flex: 0 0 72%;
+      min-width: 210px;
+      scroll-snap-align: start;
+    }
+
     .widgets-grid,
     .analytics-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .kpi-grid {
       grid-template-columns: 1fr;
     }
   }
@@ -305,7 +331,7 @@
 
 <!-- 4 Summary KPI Cards -->
 <div class="kpi-grid">
-  <div class="glass-card glass-card-hover kpi-card">
+  <a href="{% url 'finance_page' %}" class="glass-card glass-card-hover kpi-card">
     <div class="kpi-icon-slot">
       <img src="{% static 'dashboard/images/wallet_icon.png' %}" alt="Total Balance" class="icon-larger" />
     </div>
@@ -314,9 +340,9 @@
       <div class="kpi-value">{% if total_balance != None %}{{ total_balance }}{% else %}--{% endif %}</div>
       <div class="kpi-trend {% if balance_negative %}negative{% endif %}">{% if balance_trend %}{{ balance_trend }}{% endif %}</div>
     </div>
-  </div>
+  </a>
 
-  <div class="glass-card glass-card-hover kpi-card">
+  <a href="{% url 'task_page' %}" class="glass-card glass-card-hover kpi-card">
     <div class="kpi-icon-slot">
       <img src="{% static 'dashboard/images/task_home_icon.png' %}" alt="Tasks" />
     </div>
@@ -325,9 +351,9 @@
       <div class="kpi-value">{{ task_count|default:"--" }}</div>
       <div class="kpi-trend">{% if task_trend %}{{ task_trend }}{% endif %}</div>
     </div>
-  </div>
+  </a>
 
-  <div class="glass-card glass-card-hover kpi-card">
+  <a href="{% url 'habit_page' %}" class="glass-card glass-card-hover kpi-card">
     <div class="kpi-icon-slot">
       <img src="{% static 'dashboard/images/habit_streak_icon.png' %}" alt="Streak" />
     </div>
@@ -336,18 +362,32 @@
       <div class="kpi-value">{% if habit_streak != None %}{{ habit_streak }} day{{ habit_streak|pluralize }}{% else %}--{% endif %}</div>
       <div class="kpi-trend"></div>
     </div>
-  </div>
+  </a>
 
-  <div class="glass-card glass-card-hover kpi-card">
+  <a href="{% url 'mood_page' %}" class="glass-card glass-card-hover kpi-card">
     <div class="kpi-icon-slot">
-      <img src="{% static 'dashboard/images/mood1.png' %}" alt="Weekly Mood" />
+      {% if avg_mood != None %}
+        {% if avg_mood < 1.5 %}
+          <img src="{% static 'dashboard/images/mood_coloured_very_unsatisfied.png' %}" alt="Weekly Mood" />
+        {% elif avg_mood < 2.5 %}
+          <img src="{% static 'dashboard/images/mood_coloured_unsatisfied.png' %}" alt="Weekly Mood" />
+        {% elif avg_mood < 3.5 %}
+          <img src="{% static 'dashboard/images/mood_coloured_neutral.png' %}" alt="Weekly Mood" />
+        {% elif avg_mood < 4.5 %}
+          <img src="{% static 'dashboard/images/mood_coloured_satisfied.png' %}" alt="Weekly Mood" />
+        {% else %}
+          <img src="{% static 'dashboard/images/mood_coloured_very_satisfied.png' %}" alt="Weekly Mood" />
+        {% endif %}
+      {% else %}
+        <img src="{% static 'dashboard/images/mood1.png' %}" alt="Weekly Mood" />
+      {% endif %}
     </div>
     <div>
       <div class="kpi-label">Weekly Mood</div>
       <div class="kpi-value">{% if avg_mood != None %}{{ avg_mood }}<span>/5</span>{% else %}--{% endif %}</div>
-      <div class="kpi-trend"></div>
+      <div class="kpi-trend {% if mood_trend == 'Negative tone' %}negative{% endif %}">{% if mood_trend %}{{ mood_trend }}{% endif %}</div>
     </div>
-  </div>
+  </a>
 </div>
 
 <!-- Middle 2 Summary Panels: Today's Habits & Upcoming Tasks -->
@@ -594,16 +634,35 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const labels = {
+                    1: "Angry",
+                    2: "Low",
+                    3: "Neutral",
+                    4: "Good",
+                    5: "Great",
+                  };
+                  const v = ctx.parsed.y;
+                  return `${labels[v] || v}`;
+                },
+              },
+            },
+          },
           scales: {
             x: {
               grid: { display: false },
               ticks: { color: tickColor, font: { size: 11 } },
             },
             y: {
-              min: 1,
+              min: 0,
               max: 5,
-              grid: { color: gridColor },
+              grid: {
+                color: (ctx) => (ctx.tick.value === 0 ? "transparent" : gridColor),
+              },
               border: { display: false },
               ticks: {
                 stepSize: 1,

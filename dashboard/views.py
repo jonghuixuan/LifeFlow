@@ -298,6 +298,30 @@ def dashboard_home(request):
     task_count = f"{len(open_tasks)} Active" if all_tasks else None
     task_trend = f"{done_tasks_count} completed" if all_tasks else None
 
+    # 4. Mood: Weekly Average & Mon-Sun Trend Series
+    week_monday = today - timedelta(days=today.weekday())
+    week_sunday = week_monday + timedelta(days=6)
+    weekly_mood_entries = list(
+        MoodEntry.objects.filter(
+            user=request.user,
+            date__gte=week_monday,
+            date__lte=week_sunday,
+        )
+    )
+
+    mood_by_weekday = {e.date.weekday(): e.mood_rating for e in weekly_mood_entries}
+    weekly_mood_series = [mood_by_weekday.get(i, None) for i in range(7)]
+
+    if weekly_mood_entries:
+        avg_mood = round(
+            sum(e.mood_rating for e in weekly_mood_entries) / len(weekly_mood_entries), 1
+        )
+        latest_week_entry = max(weekly_mood_entries, key=lambda e: e.date)
+        mood_trend = f"{latest_week_entry.sentiment_label} tone"
+    else:
+        avg_mood = None
+        mood_trend = None
+
     context = {
         'total_balance': total_balance_str if transactions else None,
         'balance_trend': balance_trend,
@@ -312,6 +336,9 @@ def dashboard_home(request):
         'today_habit_done': today_habit_done,
         'today_habit_total': today_habit_total,
         'habit_streak': habit_streak,
+        'avg_mood': avg_mood,
+        'mood_trend': mood_trend,
+        'weekly_mood_series': json.dumps(weekly_mood_series),
     }
     return render(request, 'dashboard/index.html', context)
 
@@ -407,6 +434,39 @@ def notifications_page(request):
                     "message": "Complete today's habits before midnight to keep your streak alive.",
                     "action_url": "habit_page",
                     "action_label": "Go to Habits",
+                })
+        # 4. Upcoming & Overdue Subscription Alerts
+        sub_window = getattr(user_settings, 'sub_reminder_days', 5) or 5
+        active_subs = Subscription.objects.filter(
+            user=request.user,
+            is_active=True,
+        ).order_by('next_billing_date')
+
+        for sub in active_subs:
+            days_left = (sub.next_billing_date - today).days
+            if days_left <= sub_window:
+                sub_curr = (getattr(sub, 'currency', '') or user_settings.currency or 'MYR').upper()
+                sym = CURRENCY_SYMBOLS.get(sub_curr, sub_curr)
+                if days_left < 0:
+                    due_text = f"Overdue by {abs(days_left)} day(s)"
+                    priority = "urgent"
+                elif days_left == 0:
+                    due_text = "Due today"
+                    priority = "urgent"
+                else:
+                    due_text = f"Due in {days_left} day(s)"
+                    priority = "warning"
+
+                alerts.append({
+                    "id": f"sub-{sub.pk}",
+                    "category": "subscriptions",
+                    "priority": priority,
+                    "icon": "fa-solid fa-credit-card",
+                    "badge": f"Subscription • {sub.get_billing_cycle_display()}",
+                    "title": f"{sub.service_name} ({sym} {sub.cost:.2f})",
+                    "message": f"{due_text} ({sub.next_billing_date.strftime('%d %b %Y')}).",
+                    "action_url": "subscription_page",
+                    "action_label": "View Subscriptions",
                 })
 
     context = {
@@ -1806,35 +1866,38 @@ def habit_page(request):
 
     cal = calendar.Calendar(firstweekday=6)
     month_weeks = []
-    for week in cal.monthdatescalendar(year, month):
-        week_cells = []
-        for cell_date in week:
-            if cell_date.month != month:
-                week_cells.append({'day': '', 'status': 'empty'})
-                continue
 
-            status = 'future'
-            if cell_date <= today:
-                active = [h for h in habits if is_habit_active_on(h, cell_date)]
-                if active:
-                    done_ids = completed_map.get(cell_date, set())
+    for week in cal.monthdatescalendar(year, month):
+        row = []
+        for d in week:
+            is_other_month = d.month != month
+            is_future = d > today
+            if is_other_month or is_future:
+                status = ""
+            else:
+                active = [h for h in habits if is_habit_active_on(h, d)]
+                if not active:
+                    status = ""
+                else:
+                    done_ids = completed_map.get(d, set())
                     done_count = sum(1 for h in active if h.pk in done_ids)
                     if done_count == len(active):
-                        status = 'all-done'
+                        status = "all-done"
                     elif done_count > 0:
-                        status = 'partial'
+                        status = "partial"
+                    elif d < today:
+                        status = "none-done"
                     else:
-                        status = 'none-done' if cell_date < today else 'in-progress-zero'
-                else:
-                    status = 'no-habits'
+                        status = ""
 
-            week_cells.append({
-                'day': cell_date.day,
-                'date_str': cell_date.isoformat(),
-                'is_today': cell_date == today,
-                'status': status,
+            row.append({
+                "day": d.day,
+                "is_other_month": is_other_month,
+                "is_today": d == today,
+                "is_future": is_future,
+                "status": status,
             })
-        month_weeks.append(week_cells)
+        month_weeks.append(row)
 
     context = {
         'module_title': 'Module 5: Habits',
@@ -2243,20 +2306,22 @@ def get_subscription_brand(service_name):
         if key in clean:
             brand = SUBSCRIPTION_BRANDS[key].copy()
             brand['logo_url'] = f"https://www.google.com/s2/favicons?domain={brand['domain']}&sz=128"
+            brand['url'] = f"https://{brand['domain']}"
             return brand
 
     # Automatic fallback: if user types "slack" or "trello", try "<word>.com"
     first_word = re.sub(r'[^a-z0-9]', '', clean.split()[0]) if clean else ''
-    logo_url = f"https://www.google.com/s2/favicons?domain={first_word}.com&sz=128" if len(first_word) >= 3 else ''
+    domain = f"{first_word}.com" if len(first_word) >= 3 else ''
+    logo_url = f"https://www.google.com/s2/favicons?domain={domain}&sz=128" if domain else ''
 
     return {
-        'domain': '',
+        'domain': domain,
+        'url': f"https://{domain}" if domain else '',
         'logo_url': logo_url,
         'bg': 'rgba(56, 189, 248, 0.18)',
         'color': '#38bdf8',
         'label': (service_name or 'S').strip()[:1].upper(),
     }
-
 
 @never_cache
 @login_required
@@ -2336,11 +2401,23 @@ def add_subscription(request):
     user_settings, _ = UserSettings.objects.get_or_create(user=request.user)
     default_currency = (getattr(user_settings, 'currency', 'MYR') or 'MYR').upper()
 
-    service_name = request.POST.get('service_name', '').strip()
+    service_name = re.sub(r'\s+', ' ', request.POST.get('service_name', '')).strip()
     raw_cost = request.POST.get('cost', '0').strip()
     currency = request.POST.get('currency', default_currency).strip().upper()
     billing_cycle = request.POST.get('billing_cycle', 'MONTHLY').strip().upper()
     date_str = request.POST.get('next_billing_date', '').strip()
+
+    if not service_name:
+        messages.error(request, 'Service name cannot be empty.')
+        return redirect('subscription_page')
+
+    if Subscription.objects.filter(
+        user=request.user,
+        is_active=True,
+        service_name__iexact=service_name,
+    ).exists():
+        messages.error(request, f'You already have an active "{service_name}" subscription.')
+        return redirect('subscription_page')
 
     if currency not in CURRENCY_SYMBOLS:
         currency = default_currency
@@ -2357,7 +2434,7 @@ def add_subscription(request):
     except ValueError:
         next_date = today
 
-    if service_name and cost_val > 0:
+    if cost_val > 0:
         Subscription.objects.create(
             user=request.user,
             service_name=service_name,
@@ -2374,14 +2451,25 @@ def add_subscription(request):
 @require_POST
 def edit_subscription(request, pk):
     sub = get_object_or_404(Subscription, pk=pk, user=request.user)
-    service_name = request.POST.get('service_name', '').strip()
+    service_name = re.sub(r'\s+', ' ', request.POST.get('service_name', '')).strip()
     raw_cost = request.POST.get('cost', '').strip()
     currency = request.POST.get('currency', '').strip().upper()
     billing_cycle = request.POST.get('billing_cycle', '').strip().upper()
     date_str = request.POST.get('next_billing_date', '').strip()
 
-    if service_name:
-        sub.service_name = service_name
+    if not service_name:
+        messages.error(request, 'Service name cannot be empty.')
+        return redirect('subscription_page')
+
+    if Subscription.objects.filter(
+        user=request.user,
+        is_active=True,
+        service_name__iexact=service_name,
+    ).exclude(pk=sub.pk).exists():
+        messages.error(request, f'You already have an active "{service_name}" subscription.')
+        return redirect('subscription_page')
+
+    sub.service_name = service_name
     if raw_cost:
         try:
             amt = Decimal(raw_cost)
@@ -2402,7 +2490,6 @@ def edit_subscription(request, pk):
     sub.save()
     messages.success(request, f'Updated {sub.service_name}.')
     return redirect('subscription_page')
-
 
 @login_required
 @require_POST

@@ -26,6 +26,7 @@ SECRET_KEY = 'django-insecure-1ue2f$e388644r7**p@h5981xx7j$$fwkb=85iwb5v(if&8o98
 DEBUG = os.environ.get('DEBUG', 'False' if 'RENDER' in os.environ else 'True') == 'True'
 ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '.onrender.com']
 CSRF_TRUSTED_ORIGINS = ['https://*.onrender.com']
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 
 # Application definition
@@ -72,6 +73,20 @@ SOCIALACCOUNT_EMAIL_VERIFICATION = "none"
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
 SOCIALACCOUNT_ADAPTER = 'dashboard.adapters.CustomSocialAccountAdapter'
+
+SOCIALACCOUNT_PROVIDERS = {
+    'google': {
+        'SCOPE': ['profile', 'email'],
+        'AUTH_PARAMS': {'access_type': 'online'},
+    }
+}
+
+if os.environ.get('GOOGLE_CLIENT_ID'):
+    SOCIALACCOUNT_PROVIDERS['google']['APP'] = {
+        'client_id': os.environ.get('GOOGLE_CLIENT_ID', ''),
+        'secret': os.environ.get('GOOGLE_CLIENT_SECRET', ''),
+        'key': '',
+    }
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -144,6 +159,14 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+    },
+}
 
 # Media files (User-uploaded avatars & files)
 MEDIA_URL = '/media/'
