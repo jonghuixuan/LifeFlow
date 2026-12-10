@@ -27,16 +27,18 @@
     position: relative;
   }
 
-  /* Right Form Panel (Clean Flat Split Section) */
+  /* Right Form Panel (Clean Flat Split Section on Desktop) */
   .form-panel {
     background-color: var(--bg-main);
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     padding: 2rem 1.5rem;
     position: relative;
+    overflow: hidden;
     transition: background-color 0.3s ease;
   }
 
@@ -59,10 +61,17 @@
     transform: scale(1.06);
   }
 
-  /* Borderless Centered Form Container */
+  /* Hidden on Desktop (where left brand-panel is visible) */
+  .mobile-brand-logo {
+    display: none;
+  }
+
+  /* Borderless Centered Form Container on Desktop */
   .form-wrapper {
     width: 100%;
     max-width: 390px;
+    position: relative;
+    z-index: 2;
   }
 
   .form-header h2 {
@@ -106,7 +115,8 @@
     transition: all 0.25s ease;
   }
 
-  .custom-input:focus {
+  .custom-input:focus,
+  .custom-input.lf-input-error {
     outline: none;
     border-color: #38bdf8;
     background-color: var(--input-focus-bg);
@@ -211,6 +221,95 @@
     opacity: 0;
     transition: opacity 0.5s ease;
   }
+
+  /* =========================================================
+     Tablet & Mobile View (< 992px where left brand-panel hides)
+     ========================================================= */
+  @media (max-width: 991.98px) {
+    /* Soft blurred hero image backdrop + ambient radial glow */
+    .form-panel::before {
+      content: "";
+      position: absolute;
+      inset: -20px;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(56, 189, 248, 0.22), transparent 48%),
+        radial-gradient(circle at 82% 82%, rgba(59, 130, 246, 0.22), transparent 48%),
+        url("{% static 'dashboard/images/login_signup.jpeg' %}") center/cover no-repeat;
+      filter: blur(18px) brightness(0.48);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    html[data-theme="light"] .form-panel::before {
+      filter: blur(14px) opacity(0.55) saturate(1.15);
+    }
+
+    /* Frosted Glass Card Container */
+    .form-wrapper {
+      max-width: 420px;
+      padding: 2rem 1.65rem;
+      border-radius: 26px;
+      background: rgba(24, 28, 36, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    html[data-theme="light"] .form-wrapper {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 20px 44px rgba(15, 23, 42, 0.14);
+    }
+
+    /* Logo + LifeFlow Wordmark */
+    .mobile-brand-logo {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .mobile-brand-logo img {
+      height: 36px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .mobile-brand-logo span {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .form-header {
+      text-align: center;
+    }
+
+    .form-header h2 {
+      font-size: 1.65rem;
+    }
+
+    .theme-toggle-btn {
+      top: 16px;
+      right: 16px;
+      width: 38px;
+      height: 38px;
+    }
+  }
+  
+  @media (max-width: 420px) {
+    .form-panel {
+      padding: 1.25rem 1rem;
+    }
+
+    .form-wrapper {
+      padding: 1.75rem 1.25rem;
+      border-radius: 22px;
+    }
+  }
 </style>
 {% endblock %}
 
@@ -232,7 +331,7 @@
         <i class="fa-solid fa-moon" id="themeIcon"></i>
       </button>
 
-      <!-- Clean Centered Form Wrapper (No Card) -->
+      <!-- Centered Form Wrapper (Borderless on Desktop, Frosted Glass Card on Mobile/Tablet) -->
       <div class="form-wrapper">
         <!-- Auth Error Messages Only -->
         {% if messages %}
@@ -258,6 +357,10 @@
         <!-- SIGN IN FORM -->
         <div id="signInContainer">
           <div class="form-header">
+            <div class="mobile-brand-logo">
+              <img src="{% static 'dashboard/images/lifeflow_logo.png' %}" alt="LifeFlow Logo" />
+              <span>LifeFlow</span>
+            </div>
             <h2>Welcome Back</h2>
             <p>Your personal life dashboard awaits.</p>
           </div>
@@ -266,6 +369,7 @@
             method="POST"
             action="{% url 'login_view' %}"
             autocomplete="off"
+            novalidate
           >
             {% csrf_token %}
             <input type="hidden" name="action" value="login" />
@@ -277,6 +381,7 @@
                 name="email"
                 class="custom-input"
                 placeholder="Email address or username"
+                data-label="Email address or username"
                 autocomplete="off"
                 required
               />
@@ -290,6 +395,7 @@
                 id="loginPassword"
                 class="custom-input"
                 placeholder="Password"
+                data-label="Password"
                 autocomplete="new-password"
                 required
               />
@@ -356,6 +462,10 @@
         <!-- SIGN UP FORM -->
         <div id="signUpContainer" style="display: none">
           <div class="form-header">
+            <div class="mobile-brand-logo">
+              <img src="{% static 'dashboard/images/lifeflow_logo.png' %}" alt="LifeFlow Logo" />
+              <span>LifeFlow</span>
+            </div>
             <h2>Create Account</h2>
             <p>Join LifeFlow to start tracking your life.</p>
           </div>
@@ -364,6 +474,7 @@
             method="POST"
             action="{% url 'login_view' %}"
             autocomplete="off"
+            novalidate
           >
             {% csrf_token %}
             <input type="hidden" name="action" value="register" />
@@ -375,6 +486,7 @@
                 name="username"
                 class="custom-input"
                 placeholder="Username"
+                data-label="Username"
                 autocomplete="off"
                 required
               />
@@ -387,6 +499,7 @@
                 name="email"
                 class="custom-input"
                 placeholder="Email address"
+                data-label="Email address"
                 autocomplete="off"
                 required
               />
@@ -400,6 +513,7 @@
                 id="registerPassword"
                 class="custom-input"
                 placeholder="Password"
+                data-label="Password"
                 autocomplete="new-password"
                 required
               />
@@ -466,10 +580,61 @@
     </div>
   </div>
 </div>
+
+<!-- Global 1.3s Glassmorphic Validation Toast -->
+<div id="lfValToast" class="lf-val-toast" role="alert" aria-live="polite">
+  <span class="lf-val-toast-icon"><i class="fa-solid fa-circle-exclamation"></i></span>
+  <span id="lfValToastText">Please fill out this field.</span>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
+  // Global 1.3s Glassmorphic Validation Toast
+  (function () {
+    const valToast = document.getElementById("lfValToast");
+    const valToastText = document.getElementById("lfValToastText");
+    let valToastTimer = null;
+
+    window.showLfValidationToast = function (message, inputEl = null) {
+      if (!valToast || !valToastText) return;
+      valToastText.textContent = message;
+      valToast.classList.add("show");
+
+      document.querySelectorAll(".lf-input-error").forEach((el) => el.classList.remove("lf-input-error"));
+      if (inputEl) {
+        inputEl.classList.add("lf-input-error");
+        inputEl.focus();
+      }
+
+      clearTimeout(valToastTimer);
+      valToastTimer = setTimeout(() => {
+        valToast.classList.remove("show");
+        if (inputEl) inputEl.classList.remove("lf-input-error");
+      }, 1300);
+    };
+  })();
+
+  function validateAuthForm(form) {
+    for (const field of form.querySelectorAll("input")) {
+      if (field.disabled || field.type === "hidden") continue;
+
+      const val = field.value.trim();
+      const label = field.dataset.label || field.placeholder || "";
+
+      if (field.hasAttribute("required") && !val) {
+        showLfValidationToast(label ? `Please enter ${label}.` : "Please fill out this field.", field);
+        return false;
+      }
+
+      if (val && field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+        showLfValidationToast("Please enter a valid Email address.", field);
+        return false;
+      }
+    }
+    return true;
+  }
+
   window.addEventListener("pageshow", function (event) {
     if (
       event.persisted ||
@@ -566,7 +731,7 @@
       const newTheme = currentTheme === "light" ? "dark" : "light";
 
       htmlElement.setAttribute("data-theme", newTheme);
-      localStorage.setItem("lifeflow-theme", newTheme);
+      localStorage.setItem("lifeflow_theme", newTheme);
       updateThemeIcon(newTheme);
     });
 
@@ -584,7 +749,11 @@
     const signUpForm = document.querySelector("#signUpContainer form");
 
     if (signInForm) {
-      signInForm.addEventListener("submit", function () {
+      signInForm.addEventListener("submit", function (e) {
+        if (!validateAuthForm(signInForm)) {
+          e.preventDefault();
+          return;
+        }
         const btn = document.getElementById("signInBtn");
         if (btn) {
           btn.disabled = true;
@@ -597,7 +766,11 @@
     }
 
     if (signUpForm) {
-      signUpForm.addEventListener("submit", function () {
+      signUpForm.addEventListener("submit", function (e) {
+        if (!validateAuthForm(signUpForm)) {
+          e.preventDefault();
+          return;
+        }
         const btn = document.getElementById("signUpBtn");
         if (btn) {
           btn.disabled = true;

@@ -236,48 +236,72 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
   }
 
   .cal-title {
-    font-size: 1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.95rem;
     font-weight: 600;
     color: var(--text-main);
+    text-decoration: none;
+    cursor: pointer;
   }
 
   .cal-nav {
     display: flex;
+    align-items: center;
     gap: 10px;
   }
 
   .cal-arrow {
-    color: var(--text-sub);
-    text-decoration: none;
-    font-size: 1.2rem;
-    padding: 2px 8px;
+    width: 28px;
+    height: 28px;
     border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-main);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease;
   }
 
   .cal-arrow:hover {
-    background: var(--ctrl-bg);
-    color: var(--text-main);
+    background: var(--nav-hover-bg);
+    color: #38bdf8;
+  }
+
+  .cal-arrow.disabled,
+  .cal-arrow:disabled {
+    opacity: 0.28;
+    cursor: not-allowed;
+    pointer-events: none;
   }
 
   .cal-table {
     width: 100%;
     border-collapse: collapse;
     text-align: center;
+    table-layout: fixed;
   }
 
   .cal-table th {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     font-weight: 600;
+    letter-spacing: 0.04em;
     color: var(--text-sub);
     padding-bottom: 10px;
   }
 
   .cal-table td {
-    padding: 4px 0;
+    height: 34px;
+    padding: 2px 0;
   }
 
   .cal-day {
@@ -287,35 +311,49 @@
     width: 30px;
     height: 30px;
     border-radius: 50%;
+    border: 1.5px solid transparent;
     font-size: 0.85rem;
     font-weight: 500;
     color: var(--text-main);
-    transition: all 0.25s ease;
+    transition: all 0.2s ease;
+  }
+
+  .cal-day.other-month {
+    color: var(--text-sub);
+    opacity: 0.42;
+  }
+
+  .cal-day.future-day {
+    color: var(--text-sub);
+    opacity: 0.28;
+    cursor: not-allowed;
+    pointer-events: none;
   }
 
   .cal-day.all-done {
     background: rgba(37, 99, 235, 0.18);
     color: #1d4ed8;
-    border: 1px solid rgba(37, 99, 235, 0.5);
+    border-color: rgba(37, 99, 235, 0.5);
     font-weight: 700;
   }
 
   .cal-day.partial {
     background: rgba(245, 158, 11, 0.28);
     color: #92400e;
-    border: 1px solid rgba(217, 119, 6, 0.65);
+    border-color: rgba(217, 119, 6, 0.65);
     font-weight: 700;
   }
 
   .cal-day.none-done {
     background: rgba(220, 38, 38, 0.18);
     color: #b91c1c;
-    border: 1px solid rgba(220, 38, 38, 0.5);
+    border-color: rgba(220, 38, 38, 0.5);
     font-weight: 700;
   }
 
   .cal-day.is-today {
-    box-shadow: 0 0 0 2px #ffffff;
+    border-color: #eab308;
+    box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.22);
     font-weight: 700;
   }
 
@@ -341,6 +379,30 @@
   /* Bottom Card: Your Habits List */
   .habits-list-card {
     padding: 22px;
+    overflow: visible !important;
+  }
+
+  #habitsListCard .lf-action-dropdown {
+    z-index: 1070;
+  }
+
+  #habitsListCard .lf-action-menu-wrap {
+    position: relative;
+  }
+
+  #habitsListCard .more-icon-btn {
+    position: relative;
+    z-index: 2;
+    min-width: 32px;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  #habitsListCard .more-icon-btn i {
+    pointer-events: none;
   }
 
   .list-header {
@@ -499,10 +561,17 @@
   <!-- Card 3: Habit Calendar -->
   <div class="glass-card habit-card" id="habitCalendarCard">
     <div class="cal-header">
-      <span class="cal-title">{{ month_label }} &#8250;</span>
+      <a href="?" class="cal-title" title="Jump to Current Month">
+        <span>{{ month_label }}</span>
+        <i class="fa-solid fa-chevron-right" style="font-size: 0.72rem; opacity: 0.8;"></i>
+      </a>
       <div class="cal-nav">
-        <a href="?year={{ prev_year }}&month={{ prev_month }}" class="cal-arrow">&#8249;</a>
-        <a href="?year={{ next_year }}&month={{ next_month }}" class="cal-arrow">&#8250;</a>
+        <a href="?year={{ prev_year }}&month={{ prev_month }}" class="cal-arrow" id="habitPrevMonth" aria-label="Previous Month">
+          <i class="fa-solid fa-chevron-left"></i>
+        </a>
+        <a href="?year={{ next_year }}&month={{ next_month }}" class="cal-arrow" id="habitNextMonth" aria-label="Next Month">
+          <i class="fa-solid fa-chevron-right"></i>
+        </a>
       </div>
     </div>
 
@@ -517,11 +586,12 @@
         <tr>
           {% for cell in week %}
           <td>
-            {% if cell.day %}
-              <span class="cal-day {{ cell.status }} {% if cell.is_today %}is-today{% endif %}">
-                {{ cell.day }}
-              </span>
-            {% endif %}
+            <span
+              class="cal-day {{ cell.status }} {% if cell.is_other_month %}other-month{% endif %} {% if cell.is_today %}is-today{% endif %} {% if cell.is_future %}future-day{% endif %}"
+              {% if not cell.is_other_month %}data-day="{{ cell.day }}"{% endif %}
+            >
+              {{ cell.day }}
+            </span>
           </td>
           {% endfor %}
         </tr>
@@ -579,7 +649,7 @@
         <span class="lf-badge-pill">{{ habit.frequency_label }}</span>
 
         <div class="lf-action-menu-wrap">
-          <button type="button" class="more-icon-btn" title="Habit options" onclick="toggleLfActionMenu(event, this)">
+          <button type="button" class="more-icon-btn" title="Habit options">
             <i class="fa-solid fa-ellipsis-vertical"></i>
           </button>
 
@@ -831,31 +901,47 @@
     appendTo: document.getElementById("editDateWrap"),
   });
 
-  // Reusable Analog Clock Picker Factory
-  function createAnalogClockPicker({ wrapId, displayId, hiddenId, popoverId }) {
+  // Reusable Analog Clock Picker Factory (with exact 1-minute dial dragging & editable header inputs)
+  function createAnalogClockPicker({ wrapId, displayId, hiddenId, popoverId, defaultHour24 = 9 }) {
     const wrap = document.getElementById(wrapId);
     const displayInput = document.getElementById(displayId);
     const hiddenInput = document.getElementById(hiddenId);
     const popover = document.getElementById(popoverId);
-    if (!wrap || !displayInput || !popover) return null;
+    if (!wrap || !displayInput || !hiddenInput || !popover) return null;
 
     const dial = popover.querySelector(".lf-clock-dial");
     const hand = popover.querySelector(".lf-clock-hand");
-    const hourTab = popover.querySelector('[data-tab="hour"]');
-    const minTab = popover.querySelector('[data-tab="minute"]');
+    const origHourTab = popover.querySelector('[data-tab="hour"]');
+    const origMinTab = popover.querySelector('[data-tab="minute"]');
     const ampmBtns = popover.querySelectorAll(".lf-ampm-btn");
     const doneBtn = popover.querySelector("[data-clock-done]");
 
+    function upgradeTabToInput(tabBtn, initialVal) {
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.inputMode = "numeric";
+      inp.maxLength = 2;
+      inp.className = tabBtn.className + " lf-clock-tab-input";
+      inp.dataset.tab = tabBtn.dataset.tab;
+      inp.value = initialVal;
+      tabBtn.replaceWith(inp);
+      return inp;
+    }
+
+    const hourTab = upgradeTabToInput(origHourTab, origHourTab.textContent.trim());
+    const minTab = upgradeTabToInput(origMinTab, origMinTab.textContent.trim());
+
     let mode = "hour";
-    let selectedHour = 9;
+    let selectedHour = defaultHour24 % 12 === 0 ? 12 : defaultHour24 % 12;
     let selectedMin = 0;
-    let ampm = "AM";
+    let ampm = defaultHour24 >= 12 ? "PM" : "AM";
+    let isDraggingDial = false;
 
     function syncTimeInputs() {
       const hh12 = String(selectedHour).padStart(2, "0");
       const mm = String(selectedMin).padStart(2, "0");
-      hourTab.textContent = hh12;
-      minTab.textContent = mm;
+      if (document.activeElement !== hourTab) hourTab.value = hh12;
+      if (document.activeElement !== minTab) minTab.value = mm;
       displayInput.value = `${hh12}:${mm} ${ampm}`;
 
       let hh24 = selectedHour % 12;
@@ -867,12 +953,12 @@
       if (!hhmm || !hhmm.includes(":")) return;
       const [hStr, mStr] = hhmm.split(":");
       let h24 = parseInt(hStr, 10);
-      if (Number.isNaN(h24)) h24 = 9;
-      const m = parseInt(mStr, 10) || 0;
+      if (Number.isNaN(h24)) h24 = defaultHour24;
+      const m = parseInt(mStr, 10);
 
       ampm = h24 >= 12 ? "PM" : "AM";
       selectedHour = h24 % 12 === 0 ? 12 : h24 % 12;
-      selectedMin = (Math.round(m / 5) * 5) % 60;
+      selectedMin = Number.isNaN(m) ? 0 : Math.max(0, Math.min(59, m));
 
       ampmBtns.forEach((b) => b.classList.toggle("active", b.dataset.ampm === ampm));
       mode = "hour";
@@ -882,10 +968,40 @@
       renderDial();
     }
 
+    function updateFromPointerEvent(e, switchToMinuteAfter = false) {
+      const rect = dial.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+
+      let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+      if (deg < 0) deg += 360;
+
+      if (mode === "hour") {
+        const step = Math.round(deg / 30) % 12;
+        selectedHour = step === 0 ? 12 : step;
+        syncTimeInputs();
+        if (switchToMinuteAfter) {
+          mode = "minute";
+          hourTab.classList.remove("active");
+          minTab.classList.add("active");
+        }
+        renderDial();
+      } else {
+        selectedMin = Math.round(deg / 6) % 60;
+        syncTimeInputs();
+        renderDial();
+      }
+    }
+
     function renderDial() {
       dial.querySelectorAll(".lf-clock-num").forEach((el) => el.remove());
       const radius = 82;
       const center = 105;
+
+      const activeAngleDeg = mode === "hour" ? (selectedHour % 12) * 30 : selectedMin * 6;
+      hand.style.transform = `translateX(-50%) rotate(${activeAngleDeg}deg)`;
 
       for (let i = 0; i < 12; i++) {
         const val = mode === "hour" ? (i === 0 ? 12 : i) : i * 5;
@@ -903,49 +1019,105 @@
         const isSelected = mode === "hour" ? val === selectedHour : val === selectedMin;
         if (isSelected) {
           numEl.classList.add("selected");
-          hand.style.transform = `translateX(-50%) rotate(${angleDeg}deg)`;
         }
-
-        numEl.addEventListener("click", (e) => {
-          e.stopPropagation();
-          if (mode === "hour") {
-            selectedHour = val;
-            syncTimeInputs();
-            mode = "minute";
-            hourTab.classList.remove("active");
-            minTab.classList.add("active");
-            renderDial();
-          } else {
-            selectedMin = val;
-            syncTimeInputs();
-            renderDial();
-          }
-        });
 
         dial.appendChild(numEl);
       }
     }
 
-    displayInput.addEventListener("click", (e) => {
+    dial.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
       e.stopPropagation();
-      popover.classList.toggle("open");
-      renderDial();
+      isDraggingDial = true;
+      dial.setPointerCapture(e.pointerId);
+      updateFromPointerEvent(e, false);
     });
 
-    hourTab.addEventListener("click", (e) => {
+    dial.addEventListener("pointermove", (e) => {
+      if (!isDraggingDial) return;
+      updateFromPointerEvent(e, false);
+    });
+
+    dial.addEventListener("pointerup", (e) => {
+      if (!isDraggingDial) return;
+      isDraggingDial = false;
+      updateFromPointerEvent(e, mode === "hour");
+    });
+
+    hourTab.addEventListener("focus", (e) => {
       e.stopPropagation();
       mode = "hour";
       hourTab.classList.add("active");
       minTab.classList.remove("active");
       renderDial();
+      hourTab.select();
     });
 
-    minTab.addEventListener("click", (e) => {
-      e.stopPropagation();
-      mode = "minute";
-      minTab.classList.add("active");
-      hourTab.classList.remove("active");
+    hourTab.addEventListener("input", () => {
+      const digits = hourTab.value.replace(/\D/g, "").slice(0, 2);
+      hourTab.value = digits;
+      const num = parseInt(digits, 10);
+      if (!Number.isNaN(num) && num >= 1 && num <= 12) {
+        selectedHour = num;
+        syncTimeInputs();
+        renderDial();
+      }
+    });
+
+    hourTab.addEventListener("blur", () => {
+      const num = parseInt(hourTab.value, 10);
+      if (!Number.isNaN(num)) {
+        selectedHour = Math.max(1, Math.min(12, num));
+      }
+      syncTimeInputs();
       renderDial();
+    });
+
+    hourTab.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        minTab.focus();
+      }
+    });
+
+    minTab.addEventListener("input", () => {
+      const digits = minTab.value.replace(/\D/g, "").slice(0, 2);
+      minTab.value = digits;
+      const num = parseInt(digits, 10);
+      if (!Number.isNaN(num) && num >= 0 && num <= 59) {
+        selectedMin = num;
+        syncTimeInputs();
+        renderDial();
+      }
+    });
+
+    minTab.addEventListener("blur", () => {
+      const num = parseInt(minTab.value, 10);
+      if (!Number.isNaN(num)) {
+        selectedMin = Math.max(0, Math.min(59, num));
+      }
+      syncTimeInputs();
+      renderDial();
+    });
+
+    minTab.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        minTab.blur();
+        popover.classList.remove("open");
+      }
+    });
+
+    displayInput.addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.querySelectorAll(".lf-clock-popover.open").forEach((p) => {
+        if (p !== popover) p.classList.remove("open");
+      });
+      const willOpen = !popover.classList.contains("open");
+      popover.classList.toggle("open", willOpen);
+      if (willOpen) {
+        renderDial();
+      }
     });
 
     ampmBtns.forEach((btn) => {
@@ -1273,18 +1445,109 @@
     }
   });
 
+  const HABIT_MONTH_MAP = {
+    january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
+    july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
+  };
+
+  function enhanceHabitCalendar() {
+    const calCard = document.getElementById("habitCalendarCard");
+    if (!calCard) return;
+
+    const todayIso = "{{ today_iso }}";
+    const [todayY, todayM, todayD] = todayIso.split("-").map(Number);
+
+    const titleSpan = calCard.querySelector(".cal-title span");
+    const nextArrow = document.getElementById("habitNextMonth");
+    if (!titleSpan) return;
+
+    const parts = titleSpan.textContent.trim().split(/\s+/);
+    const viewM = HABIT_MONTH_MAP[(parts[0] || "").toLowerCase()] || todayM;
+    const viewY = parseInt(parts[1], 10) || todayY;
+
+    const isCurrentOrFutureMonth =
+      viewY > todayY || (viewY === todayY && viewM >= todayM);
+
+    if (nextArrow) {
+      nextArrow.classList.toggle("disabled", isCurrentOrFutureMonth);
+      nextArrow.setAttribute("aria-disabled", isCurrentOrFutureMonth ? "true" : "false");
+    }
+
+    calCard.querySelectorAll(".cal-day").forEach((el) => {
+      if (el.classList.contains("future-day")) return;
+      if (!el.dataset.day) return;
+
+      const dayNum = parseInt(el.dataset.day, 10);
+      const isFuture =
+        viewY > todayY ||
+        (viewY === todayY && viewM > todayM) ||
+        (viewY === todayY && viewM === todayM && dayNum > todayD);
+
+      el.classList.toggle("future-day", isFuture);
+    });
+  }
+
+  enhanceHabitCalendar();
+
+  document.addEventListener("click", function (e) {
+    const trigger = e.target.closest("#habitsListCard .more-icon-btn");
+    if (trigger) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const wrap = trigger.closest(".lf-action-menu-wrap");
+      const menu = wrap?.querySelector(".lf-action-dropdown");
+      const row = trigger.closest(".habit-row");
+      if (!menu) return;
+
+      const willOpen = !menu.classList.contains("open");
+
+      // Close all other open dropdowns first
+      document.querySelectorAll(".lf-action-dropdown.open").forEach((m) => {
+        m.classList.remove("open");
+        m.closest(".habit-row")?.classList.remove("menu-open");
+      });
+
+      if (willOpen) {
+        menu.classList.add("open");
+        row?.classList.add("menu-open");
+
+        const spaceBelow = window.innerHeight - trigger.getBoundingClientRect().bottom;
+        if (spaceBelow < 120) {
+          menu.style.top = "auto";
+          menu.style.bottom = "calc(100% + 6px)";
+        } else {
+          menu.style.top = "calc(100% + 6px)";
+          menu.style.bottom = "auto";
+        }
+      }
+      return;
+    }
+
+    // Close menu when clicking outside
+    if (!e.target.closest(".lf-action-dropdown")) {
+      document.querySelectorAll(".lf-action-dropdown.open").forEach((m) => {
+        m.classList.remove("open");
+        m.closest(".habit-row")?.classList.remove("menu-open");
+      });
+    }
+  });
+
   // Instant AJAX month switching without full-page refresh
   document.addEventListener("click", async function (e) {
-    const arrow = e.target.closest("#habitCalendarCard .cal-arrow");
-    if (!arrow) return;
+    const navLink = e.target.closest("#habitCalendarCard .cal-arrow, #habitCalendarCard .cal-title");
+    if (!navLink) return;
 
     e.preventDefault();
-    const url = arrow.getAttribute("href");
+    if (navLink.classList.contains("disabled")) return;
+
+    const href = navLink.getAttribute("href");
+    const targetUrl = href === "?" ? window.location.pathname : href;
     const calCard = document.getElementById("habitCalendarCard");
     calCard.style.opacity = "0.6";
 
     try {
-      const response = await fetch(url, {
+      const response = await fetch(targetUrl, {
         headers: { "X-Requested-With": "XMLHttpRequest" },
       });
       const html = await response.text();
@@ -1293,7 +1556,8 @@
 
       if (newCalCard) {
         calCard.innerHTML = newCalCard.innerHTML;
-        window.history.replaceState({}, "", url);
+        window.history.replaceState({}, "", targetUrl);
+        enhanceHabitCalendar();
       }
     } finally {
       calCard.style.opacity = "1";

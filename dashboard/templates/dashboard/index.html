@@ -34,11 +34,11 @@
     gap: 10px;
   }
 
-  /* Top 4 KPI Stat Cards */
+  /* 4 Summary KPI Cards */
   .kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 20px;
+    gap: 16px;
     margin-bottom: 20px;
   }
 
@@ -49,6 +49,14 @@
     flex-direction: column;
     justify-content: space-between;
     min-height: 158px;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .kpi-card:hover {
+    text-decoration: none;
+    color: inherit;
   }
 
   .kpi-icon-slot {
@@ -171,6 +179,9 @@
     gap: 12px;
     font-size: 0.92rem;
     color: var(--text-main);
+    transition: opacity 0.2s ease;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
   .mini-dot {
@@ -254,21 +265,39 @@
     display: inline-block;
   }
 
+  /* Tablet: 2x2 grid */
   @media (max-width: 1100px) {
     .kpi-grid {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
+  /* Mobile: Horizontal swipeable KPI row with hidden scrollbar */
   @media (max-width: 768px) {
+    .kpi-grid {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 12px;
+      padding-bottom: 4px;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .kpi-grid::-webkit-scrollbar {
+      display: none;
+    }
+
+    .kpi-grid .kpi-card {
+      flex: 0 0 72%;
+      min-width: 210px;
+      scroll-snap-align: start;
+    }
+
     .widgets-grid,
     .analytics-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .kpi-grid {
       grid-template-columns: 1fr;
     }
   }
@@ -305,7 +334,7 @@
 
 <!-- 4 Summary KPI Cards -->
 <div class="kpi-grid">
-  <div class="glass-card glass-card-hover kpi-card">
+  <a href="{% url 'finance_page' %}" class="glass-card glass-card-hover kpi-card">
     <div class="kpi-icon-slot">
       <img src="{% static 'dashboard/images/wallet_icon.png' %}" alt="Total Balance" class="icon-larger" />
     </div>
@@ -314,9 +343,9 @@
       <div class="kpi-value">{% if total_balance != None %}{{ total_balance }}{% else %}--{% endif %}</div>
       <div class="kpi-trend {% if balance_negative %}negative{% endif %}">{% if balance_trend %}{{ balance_trend }}{% endif %}</div>
     </div>
-  </div>
+  </a>
 
-  <div class="glass-card glass-card-hover kpi-card">
+  <a href="{% url 'task_page' %}" class="glass-card glass-card-hover kpi-card">
     <div class="kpi-icon-slot">
       <img src="{% static 'dashboard/images/task_home_icon.png' %}" alt="Tasks" />
     </div>
@@ -325,9 +354,9 @@
       <div class="kpi-value">{{ task_count|default:"--" }}</div>
       <div class="kpi-trend">{% if task_trend %}{{ task_trend }}{% endif %}</div>
     </div>
-  </div>
+  </a>
 
-  <div class="glass-card glass-card-hover kpi-card">
+  <a href="{% url 'habit_page' %}" class="glass-card glass-card-hover kpi-card">
     <div class="kpi-icon-slot">
       <img src="{% static 'dashboard/images/habit_streak_icon.png' %}" alt="Streak" />
     </div>
@@ -336,18 +365,32 @@
       <div class="kpi-value">{% if habit_streak != None %}{{ habit_streak }} day{{ habit_streak|pluralize }}{% else %}--{% endif %}</div>
       <div class="kpi-trend"></div>
     </div>
-  </div>
+  </a>
 
-  <div class="glass-card glass-card-hover kpi-card">
+  <a href="{% url 'mood_page' %}" class="glass-card glass-card-hover kpi-card">
     <div class="kpi-icon-slot">
-      <img src="{% static 'dashboard/images/mood1.png' %}" alt="Weekly Mood" />
+      {% if avg_mood != None %}
+        {% if avg_mood < 1.5 %}
+          <img src="{% static 'dashboard/images/mood_coloured_very_unsatisfied.png' %}" alt="Weekly Mood" />
+        {% elif avg_mood < 2.5 %}
+          <img src="{% static 'dashboard/images/mood_coloured_unsatisfied.png' %}" alt="Weekly Mood" />
+        {% elif avg_mood < 3.5 %}
+          <img src="{% static 'dashboard/images/mood_coloured_neutral.png' %}" alt="Weekly Mood" />
+        {% elif avg_mood < 4.5 %}
+          <img src="{% static 'dashboard/images/mood_coloured_satisfied.png' %}" alt="Weekly Mood" />
+        {% else %}
+          <img src="{% static 'dashboard/images/mood_coloured_very_satisfied.png' %}" alt="Weekly Mood" />
+        {% endif %}
+      {% else %}
+        <img src="{% static 'dashboard/images/mood1.png' %}" alt="Weekly Mood" />
+      {% endif %}
     </div>
     <div>
       <div class="kpi-label">Weekly Mood</div>
       <div class="kpi-value">{% if avg_mood != None %}{{ avg_mood }}<span>/5</span>{% else %}--{% endif %}</div>
-      <div class="kpi-trend"></div>
+      <div class="kpi-trend {% if mood_trend == 'Negative tone' %}negative{% endif %}">{% if mood_trend %}{{ mood_trend }}{% endif %}</div>
     </div>
-  </div>
+  </a>
 </div>
 
 <!-- Middle 2 Summary Panels: Today's Habits & Upcoming Tasks -->
@@ -396,10 +439,10 @@
         <a href="{% url 'task_page' %}" class="panel-view-all">View All &rarr;</a>
       </div>
 
-      <div class="mini-item-list">
+      <div class="mini-item-list" id="dashUpcomingTasksList">
         {% for task in upcoming_tasks|slice:":3" %}
-          <div class="mini-item-row">
-            <form method="post" action="{% url 'toggle_task_status' task.pk %}" style="margin: 0; display: inline-flex;">
+          <div class="mini-item-row" data-task-id="{{ task.pk }}">
+            <form method="post" action="{% url 'toggle_task_status' task.pk %}" class="dash-task-toggle-form" style="margin: 0; display: inline-flex;">
               {% csrf_token %}
               <button type="submit" class="mini-dot" title="Mark task completed"></button>
             </form>
@@ -420,7 +463,7 @@
       </div>
     </div>
 
-    <div class="panel-footer-meta">
+    <div class="panel-footer-meta" id="dashUrgentTaskMeta">
       {% if urgent_task_count %}
         {{ urgent_task_count }} Urgent
       {% endif %}
@@ -594,16 +637,36 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const labels = {
+                    1: "Angry",
+                    2: "Low",
+                    3: "Neutral",
+                    4: "Good",
+                    5: "Great",
+                  };
+                  const v = ctx.parsed.y;
+                  return `${labels[v] || v}`;
+                },
+              },
+            },
+          },
           scales: {
             x: {
               grid: { display: false },
               ticks: { color: tickColor, font: { size: 11 } },
             },
             y: {
-              min: 1,
-              max: 5,
-              grid: { color: gridColor },
+              min: 0,
+              suggestedMax: 5.5,
+              grace: "10%",
+              grid: {
+                color: (ctx) => (ctx.tick.value === 0 ? "transparent" : gridColor),
+              },
               border: { display: false },
               ticks: {
                 stepSize: 1,
@@ -660,6 +723,68 @@
         ?.querySelector(".kpi-value");
       if (streakCardVal && typeof data.full_streak === "number") {
         streakCardVal.textContent = `${data.full_streak} day${data.full_streak === 1 ? "" : "s"}`;
+      }
+    } catch (err) {
+      dot.classList.toggle("done", wasDone);
+      dot.innerHTML = wasDone
+        ? '<i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.7rem;"></i>'
+        : "";
+    } finally {
+      dot.dataset.busy = "false";
+    }
+  });
+
+  // Live AJAX Task Completion on Dashboard Upcoming Tasks widget
+  document.addEventListener("submit", async function (e) {
+    const form = e.target.closest(".dash-task-toggle-form");
+    if (!form) return;
+
+    e.preventDefault();
+    const dot = form.querySelector(".mini-dot");
+    const row = form.closest(".mini-item-row");
+    if (dot.dataset.busy === "true") return;
+
+    dot.dataset.busy = "true";
+    const wasDone = dot.classList.contains("done");
+    const nextDone = !wasDone;
+
+    dot.classList.toggle("done", nextDone);
+    dot.innerHTML = nextDone
+      ? '<i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.7rem;"></i>'
+      : "";
+
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        cache: "no-store",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const data = await response.json();
+      const isDone = data.status === "DONE";
+      dot.classList.toggle("done", isDone);
+      dot.innerHTML = isDone
+        ? '<i class="fa-solid fa-check" style="color: #0f172a; font-size: 0.7rem;"></i>'
+        : "";
+
+      if (row) {
+        row.style.opacity = isDone ? "0.55" : "1";
+        row.style.textDecoration = isDone ? "line-through" : "none";
+      }
+
+      const taskKpiCard = document.querySelector('.kpi-card img[alt="Tasks"]')?.closest(".kpi-card");
+      if (taskKpiCard) {
+        const valEl = taskKpiCard.querySelector(".kpi-value");
+        const trendEl = taskKpiCard.querySelector(".kpi-trend");
+        if (valEl) valEl.textContent = `${data.active_count} Active`;
+        if (trendEl) trendEl.textContent = `${data.done_count} completed`;
+      }
+
+      const urgentMeta = document.getElementById("dashUrgentTaskMeta");
+      if (urgentMeta) {
+        urgentMeta.textContent = data.urgent_count > 0 ? `${data.urgent_count} Urgent` : "";
       }
     } catch (err) {
       dot.classList.toggle("done", wasDone);

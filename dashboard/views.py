@@ -20,8 +20,6 @@ from django.views.decorators.http import require_POST
 from google import genai
 from google.genai import types
 from PIL import Image, ImageOps
-
-from .forms import TaskForm
 from .models import *
 from datetime import date, datetime, time, timedelta
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
@@ -187,6 +185,7 @@ def workspace_hub(request):
     return render(request, 'dashboard/workspace.html')
 
 
+@never_cache
 @login_required
 def dashboard_home(request):
     today = timezone.localdate()
@@ -200,14 +199,14 @@ def dashboard_home(request):
     total_expense = Decimal('0.00')
 
     month_start = today.replace(day=1)
+    month_net = Decimal('0.00')
     monthly_income_series = [0.0, 0.0, 0.0, 0.0]
     monthly_expense_series = [0.0, 0.0, 0.0, 0.0]
-    month_net = Decimal('0.00')
 
     for tx in transactions:
         amt = Decimal(str(tx.amount))
         tx_date = tx.date.date() if hasattr(tx.date, 'date') else tx.date
-        week_idx = min(3, (tx_date.day - 1) // 7)
+        week_idx = min((tx_date.day - 1) // 7, 3)
 
         if tx.transaction_type == 'income':
             total_income += amt
@@ -298,6 +297,30 @@ def dashboard_home(request):
     task_count = f"{len(open_tasks)} Active" if all_tasks else None
     task_trend = f"{done_tasks_count} completed" if all_tasks else None
 
+    # 4. Mood: Weekly Average & Mon-Sun Trend Series
+    week_monday = today - timedelta(days=today.weekday())
+    week_sunday = week_monday + timedelta(days=6)
+    weekly_mood_entries = list(
+        MoodEntry.objects.filter(
+            user=request.user,
+            date__gte=week_monday,
+            date__lte=week_sunday,
+        )
+    )
+
+    mood_by_weekday = {e.date.weekday(): e.mood_rating for e in weekly_mood_entries}
+    weekly_mood_series = [mood_by_weekday.get(i, None) for i in range(7)]
+
+    if weekly_mood_entries:
+        avg_mood = round(
+            sum(e.mood_rating for e in weekly_mood_entries) / len(weekly_mood_entries), 1
+        )
+        latest_week_entry = max(weekly_mood_entries, key=lambda e: e.date)
+        mood_trend = f"{latest_week_entry.sentiment_label} tone"
+    else:
+        avg_mood = None
+        mood_trend = None
+
     context = {
         'total_balance': total_balance_str if transactions else None,
         'balance_trend': balance_trend,
@@ -312,9 +335,91 @@ def dashboard_home(request):
         'today_habit_done': today_habit_done,
         'today_habit_total': today_habit_total,
         'habit_streak': habit_streak,
+        'avg_mood': avg_mood,
+        'mood_trend': mood_trend,
+        'weekly_mood_series': json.dumps(weekly_mood_series),
     }
     return render(request, 'dashboard/index.html', context)
 
+@login_required
+def global_search(request):
+    q = (request.GET.get('q') or '').strip()
+    if not q:
+        return JsonResponse({'query': q, 'results': []})
+
+    results = []
+
+    for t in (
+        Task.objects.filter(user=request.user, title__icontains=q)[:4]
+        | Task.objects.filter(user=request.user, subject__icontains=q)[:4]
+    ):
+        results.append({
+            'module': 'Tasks',
+            'title': t.title,
+            'subtitle': t.subject or t.get_status_display(),
+            'url': reverse('task_page'),
+        })
+
+    for h in Habit.objects.filter(user=request.user, name__icontains=q)[:4]:
+        results.append({
+            'module': 'Habits',
+            'title': h.name,
+            'subtitle': format_habit_frequency(h),
+            'url': reverse('habit_page'),
+        })
+
+    for m in (
+        MoodEntry.objects.filter(user=request.user, journal_text__icontains=q)
+        .order_by('-date')[:4]
+    ):
+        results.append({
+            'module': 'Mood',
+            'title': m.date.strftime('%b %d, %Y'),
+            'subtitle': m.journal_text[:70],
+            'url': f"{reverse('mood_page')}?date={m.date.isoformat()}",
+        })
+
+    for tx in (
+        Transaction.objects.filter(user=request.user, title__icontains=q).order_by('-date')[:4]
+        | Transaction.objects.filter(user=request.user, category__icontains=q).order_by('-date')[:4]
+    ):
+        results.append({
+            'module': 'Finance',
+            'title': tx.title,
+            'subtitle': f"{tx.category} • {tx.amount}",
+            'url': reverse('finance_page'),
+        })
+
+    for f in (
+        FitnessLog.objects.filter(user=request.user, activity_name__icontains=q)
+        .order_by('-date')[:4]
+    ):
+        results.append({
+            'module': 'Fitness',
+            'title': f.activity_name,
+            'subtitle': f"{f.duration_minutes} mins • {f.calories_burned} kcal",
+            'url': reverse('fitness_page'),
+        })
+
+    for s in Subscription.objects.filter(
+        user=request.user, is_active=True, service_name__icontains=q
+    )[:4]:
+        results.append({
+            'module': 'Subscriptions',
+            'title': s.service_name,
+            'subtitle': f"{s.currency} {s.cost} / {s.billing_cycle.lower()}",
+            'url': reverse('subscription_page'),
+        })
+
+    seen = set()
+    unique_results = []
+    for item in results:
+        key = (item['module'], item['title'], item['url'])
+        if key not in seen:
+            seen.add(key)
+            unique_results.append(item)
+
+    return JsonResponse({'query': q, 'results': unique_results[:12]})
 
 @login_required
 def notifications_page(request):
@@ -407,6 +512,39 @@ def notifications_page(request):
                     "message": "Complete today's habits before midnight to keep your streak alive.",
                     "action_url": "habit_page",
                     "action_label": "Go to Habits",
+                })
+        # 4. Upcoming & Overdue Subscription Alerts
+        sub_window = getattr(user_settings, 'sub_reminder_days', 5) or 5
+        active_subs = Subscription.objects.filter(
+            user=request.user,
+            is_active=True,
+        ).order_by('next_billing_date')
+
+        for sub in active_subs:
+            days_left = (sub.next_billing_date - today).days
+            if days_left <= sub_window:
+                sub_curr = (getattr(sub, 'currency', '') or user_settings.currency or 'MYR').upper()
+                sym = CURRENCY_SYMBOLS.get(sub_curr, sub_curr)
+                if days_left < 0:
+                    due_text = f"Overdue by {abs(days_left)} day(s)"
+                    priority = "urgent"
+                elif days_left == 0:
+                    due_text = "Due today"
+                    priority = "urgent"
+                else:
+                    due_text = f"Due in {days_left} day(s)"
+                    priority = "warning"
+
+                alerts.append({
+                    "id": f"sub-{sub.pk}",
+                    "category": "subscriptions",
+                    "priority": priority,
+                    "icon": "fa-solid fa-credit-card",
+                    "badge": f"Subscription • {sub.get_billing_cycle_display()}",
+                    "title": f"{sub.service_name} ({sym} {sub.cost:.2f})",
+                    "message": f"{due_text} ({sub.next_billing_date.strftime('%d %b %Y')}).",
+                    "action_url": "subscription_page",
+                    "action_label": "View Subscriptions",
                 })
 
     context = {
@@ -526,25 +664,97 @@ def settings_page(request):
 
 @login_required
 def export_user_data(request):
+    profile = UserProfile.objects.filter(user=request.user).first()
+    user_settings = UserSettings.objects.filter(user=request.user).first()
+
+    # Module 1: Finance
+    transactions = list(
+        Transaction.objects.filter(user=request.user)
+        .order_by('-date', '-pk')
+        .values('transaction_type', 'title', 'category', 'amount', 'date')
+    )
+
+    # Module 2: Health & Fitness
+    health_metrics = list(
+        HealthMetric.objects.filter(user=request.user)
+        .order_by('-date')
+        .values('date', 'weight_kg', 'water_intake_ml', 'target_water_ml')
+    )
+    fitness_logs = list(
+        FitnessLog.objects.filter(user=request.user)
+        .order_by('-date', '-pk')
+        .values('activity_name', 'duration_minutes', 'calories_burned', 'date')
+    )
+
+    # Module 3: Tasks
     tasks = list(
-        Task.objects.filter(user=request.user).values(
-            'title', 'subject', 'description', 'priority', 'status', 'deadline', 'total_focus_seconds'
+        Task.objects.filter(user=request.user)
+        .order_by('deadline', '-pk')
+        .values('title', 'subject', 'description', 'priority', 'status', 'deadline', 'total_focus_seconds')
+    )
+
+    # Module 4: Mood & Sentiment
+    mood_entries = list(
+        MoodEntry.objects.filter(user=request.user)
+        .order_by('-date')
+        .values(
+            'date',
+            'mood_rating',
+            'stress_level',
+            'anxiety_level',
+            'journal_text',
+            'sentiment_polarity',
+            'sentiment_label',
         )
     )
+
+    # Module 5: Habits & Check-ins
     habits = list(
-        Habit.objects.filter(user=request.user).values(
-            'name', 'frequency', 'start_date', 'reminder_enabled', 'reminder_time', 'created_at'
-        )
+        Habit.objects.filter(user=request.user)
+        .order_by('pk')
+        .values('id', 'name', 'frequency', 'start_date', 'reminder_enabled', 'reminder_time', 'created_at')
     )
+    habit_checkins = list(
+        HabitCheckin.objects.filter(habit__user=request.user, completed=True)
+        .order_by('-date')
+        .values('habit__name', 'date', 'completed')
+    )
+
+    # Module 6: Subscriptions
+    subscriptions = list(
+        Subscription.objects.filter(user=request.user)
+        .order_by('next_billing_date', 'pk')
+        .values('service_name', 'cost', 'currency', 'billing_cycle', 'next_billing_date', 'is_active')
+    )
+
     payload = {
+        'exported_at': timezone.now().isoformat(),
         'account': {
             'username': request.user.username,
             'email': request.user.email,
+            'full_name': profile.full_name if profile else request.user.get_full_name(),
+            'date_of_birth': profile.date_of_birth if profile else None,
+            'about_me': profile.about_me if profile else '',
             'date_joined': request.user.date_joined.isoformat(),
         },
+        'settings': {
+            'currency': user_settings.currency if user_settings else 'MYR',
+            'monthly_budget_limit': user_settings.monthly_budget_limit if user_settings else 1500.00,
+            'task_reminder_days': user_settings.task_reminder_days if user_settings else 3,
+            'sub_reminder_days': user_settings.sub_reminder_days if user_settings else 5,
+            'auto_archive_tasks': user_settings.auto_archive_tasks if user_settings else False,
+            'use_24h_time': user_settings.use_24h_time if user_settings else False,
+        },
+        'finance_transactions': transactions,
+        'health_metrics': health_metrics,
+        'fitness_logs': fitness_logs,
         'tasks': tasks,
+        'mood_entries': mood_entries,
         'habits': habits,
+        'habit_checkins': habit_checkins,
+        'subscriptions': subscriptions,
     }
+
     response = HttpResponse(
         json.dumps(payload, indent=2, default=str),
         content_type='application/json',
@@ -729,17 +939,17 @@ def finance_page(request):
         action = request.POST.get('action')
 
         if action == 'set_budget':
-          raw_limit = request.POST.get('budget_limit', '0').strip()
-          try:
-              limit_val = Decimal(raw_limit)
-              if limit_val >= 0:
-                  user_settings.monthly_budget_limit = limit_val
-                  user_settings.save(update_fields=['monthly_budget_limit'])
-                  messages.success(request, 'Monthly budget limit updated.')
-          except (InvalidOperation, ValueError):
-              messages.error(request, 'Invalid budget limit amount.')
-          return redirect('finance_page')
-        
+            raw_limit = request.POST.get('budget_limit', '0').strip()
+            try:
+                limit_val = Decimal(raw_limit)
+                if limit_val >= 0:
+                    user_settings.monthly_budget_limit = limit_val
+                    user_settings.save(update_fields=['monthly_budget_limit'])
+                    messages.success(request, 'Monthly budget limit updated.')
+            except (InvalidOperation, ValueError):
+                messages.error(request, 'Invalid budget limit amount.')
+            return redirect('finance_page')
+
         elif action == 'add_record':
             tx_type = request.POST.get('type', 'expense').strip()
             if tx_type not in ('expense', 'income'):
@@ -863,9 +1073,17 @@ def finance_page(request):
     prev_month_spending = Decimal('0.00')
     category_totals = {}
 
+    monthly_income = Decimal('0.00')
+    monthly_spending = Decimal('0.00')
+    prev_month_spending = Decimal('0.00')
+    category_totals = {}
+
     for tx in transactions:
         tx_date = tx.date.date() if hasattr(tx.date, 'date') else tx.date
-        if tx.transaction_type == 'expense':
+        if tx.transaction_type == 'income':
+            if tx_date >= month_start:
+                monthly_income += Decimal(str(tx.amount))
+        elif tx.transaction_type == 'expense':
             if tx_date >= month_start:
                 monthly_spending += Decimal(str(tx.amount))
                 category_totals[tx.category] = (
@@ -977,11 +1195,14 @@ def finance_page(request):
     currency_symbol = CURRENCY_SYMBOLS.get(default_currency, default_currency)
 
     context = {
-        'module_title': 'Module 1: Finance',
+        'module_title': 'Finance',
         'currency_code': default_currency,
         'currency_symbol': currency_symbol,
         'transactions': transactions,
+        'monthly_income': f"{monthly_income:.2f}",
         'monthly_spending': f"{monthly_spending:.2f}",
+        'spending_exceeds_income': monthly_spending > monthly_income,
+        'monthly_deficit': f"{(monthly_spending - monthly_income):.2f}",
         'spending_change': spending_change,
         'budget_spent': f"{budget_spent_val:.0f}" if budget_spent_val == int(budget_spent_val) else f"{budget_spent_val:.2f}",
         'budget_limit': f"{budget_limit_val:.0f}" if budget_limit_val == int(budget_limit_val) else f"{budget_limit_val:.2f}",
@@ -1319,6 +1540,7 @@ def add_fitness_log(request):
 
     return redirect('fitness_page')
 
+
 @login_required
 @require_POST
 def edit_fitness_log(request, pk):
@@ -1360,6 +1582,7 @@ def delete_fitness_log(request, pk):
     messages.success(request, f'Workout "{name}" deleted successfully.')
     return redirect('fitness_page')
 
+
 @login_required
 @require_POST
 def add_water_intake(request):
@@ -1399,11 +1622,19 @@ def update_health_metrics(request):
     target_water_raw = request.POST.get('target_water_ml', '').strip()
     water_intake_raw = request.POST.get('water_intake_ml', '').strip()
 
-    if weight_raw:
+    if target_water_raw:
         try:
-            w = round(float(weight_raw), 2)
-            if w > 0:
-                metric.weight_kg = w
+            target_val = round(float(target_water_raw))
+            if target_val > 0:
+                metric.target_water_ml = target_val
+        except ValueError:
+            pass
+
+    if water_intake_raw:
+        try:
+            intake_val = round(float(water_intake_raw))
+            if intake_val >= 0:
+                metric.water_intake_ml = intake_val
         except ValueError:
             pass
 
@@ -1418,13 +1649,8 @@ def update_health_metrics(request):
 
 
 # ==========================================
-# MODULE 3, 4, 5, 6 PAGES
-# ==========================================
-# ==========================================
 # MODULE 3: TASK KANBAN VIEWS
 # ==========================================
-@never_cache
-@login_required
 @never_cache
 @login_required
 def task_page(request):
@@ -1434,6 +1660,7 @@ def task_page(request):
     todo_tasks = []
     in_progress_tasks = []
     done_tasks = []
+    serialized_tasks = []
 
     prio_ranks = {'HIGH': 1, 'MEDIUM': 2, 'LOW': 3}
 
@@ -1444,6 +1671,19 @@ def task_page(request):
 
         dl_date = timezone.localtime(t.deadline).date() if t.deadline else None
         t.deadline_iso = dl_date.isoformat() if dl_date else '9999-12-31'
+
+        serialized_tasks.append({
+            'id': str(t.pk),
+            'title': t.title,
+            'subject': t.subject or '',
+            'description': t.description or '',
+            'priority': prio_code if prio_code in ('LOW', 'MEDIUM', 'HIGH') else 'MEDIUM',
+            'status': t.status if t.status in ('TODO', 'IN_PROGRESS', 'DONE') else 'TODO',
+            'deadline': dl_date.isoformat() if dl_date else today.isoformat(),
+            'seconds': int(getattr(t, 'total_focus_seconds', 0) or 0),
+            'startTime': '',
+            'endTime': '',
+        })
 
         if t.status == 'DONE':
             done_tasks.append(t)
@@ -1458,7 +1698,9 @@ def task_page(request):
         'todo_tasks': todo_tasks,
         'in_progress_tasks': in_progress_tasks,
         'done_tasks': done_tasks,
+        'tasks_json': json.dumps(serialized_tasks),
     })
+
 
 def _parse_deadline_dt(deadline_str):
     tz = timezone.get_current_timezone()
@@ -1469,6 +1711,76 @@ def _parse_deadline_dt(deadline_str):
         except ValueError:
             pass
     return timezone.make_aware(datetime.combine(timezone.localdate(), time(23, 59)), tz)
+
+
+@login_required
+@require_POST
+def sync_tasks_api(request):
+    try:
+        payload = json.loads(request.body.decode('utf-8'))
+        incoming = payload.get('tasks', [])
+    except (ValueError, TypeError):
+        return JsonResponse({'ok': False}, status=400)
+
+    existing_map = {str(t.pk): t for t in Task.objects.filter(user=request.user)}
+    kept_pks = set()
+    id_map = {}
+
+    for item in incoming:
+        raw_id = str(item.get('id', '')).strip()
+        title = (item.get('title') or '').strip()
+        if not title:
+            continue
+
+        subject = (item.get('subject') or '').strip()
+        description = (item.get('description') or '').strip()
+        priority = (item.get('priority') or 'MEDIUM').upper()
+        if priority not in ('LOW', 'MEDIUM', 'HIGH'):
+            priority = 'MEDIUM'
+
+        status = (item.get('status') or 'TODO').upper()
+        if status not in ('TODO', 'IN_PROGRESS', 'DONE'):
+            status = 'TODO'
+
+        deadline_dt = _parse_deadline_dt((item.get('deadline') or '').strip())
+        seconds = max(0, int(item.get('seconds') or 0))
+
+        task_obj = existing_map.get(raw_id)
+        if task_obj:
+            task_obj.title = title
+            task_obj.subject = subject
+            task_obj.description = description
+            task_obj.priority = priority
+            task_obj.status = status
+            task_obj.deadline = deadline_dt
+            if hasattr(task_obj, 'total_focus_seconds'):
+                task_obj.total_focus_seconds = seconds
+            task_obj.save()
+        else:
+            create_kwargs = {
+                'user': request.user,
+                'title': title,
+                'subject': subject,
+                'description': description,
+                'priority': priority,
+                'status': status,
+                'deadline': deadline_dt,
+            }
+            if hasattr(Task, 'total_focus_seconds'):
+                create_kwargs['total_focus_seconds'] = seconds
+            task_obj = Task.objects.create(**create_kwargs)
+
+        new_pk_str = str(task_obj.pk)
+        kept_pks.add(task_obj.pk)
+        if raw_id != new_pk_str:
+            id_map[raw_id] = new_pk_str
+
+    for pk_str, task_obj in existing_map.items():
+        if task_obj.pk not in kept_pks:
+            task_obj.delete()
+
+    return JsonResponse({'ok': True, 'id_map': id_map})
+
 
 @login_required
 @require_POST
@@ -1527,6 +1839,21 @@ def toggle_task_status(request, pk):
     task = get_object_or_404(Task, pk=pk, user=request.user)
     task.status = 'TODO' if task.status == 'DONE' else 'DONE'
     task.save(update_fields=['status'])
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        all_tasks = list(Task.objects.filter(user=request.user))
+        open_tasks = [t for t in all_tasks if t.status != 'DONE']
+        done_count = len(all_tasks) - len(open_tasks)
+        urgent_count = sum(1 for t in open_tasks if (t.priority or '').upper() == 'HIGH')
+        return JsonResponse({
+            'ok': True,
+            'status': task.status,
+            'active_count': len(open_tasks),
+            'done_count': done_count,
+            'total_count': len(all_tasks),
+            'urgent_count': urgent_count,
+        })
+
     return redirect('task_page')
 
 
@@ -1729,6 +2056,9 @@ def delete_mood_entry(request, pk):
     return redirect(f"{reverse('mood_page')}?date={deleted_date}")
 
 
+# ==========================================
+# MODULE 5: HABIT TRACKER VIEWS
+# ==========================================
 @never_cache
 @login_required
 def habit_page(request):
@@ -1801,40 +2131,46 @@ def habit_page(request):
         else:
             break
 
-    personal_best = max([getattr(h, 'longest_streak', 0) for h in habits] + [full_streak])
+    personal_best = max(
+        compute_longest_full_streak(habits, completed_map, today),
+        full_streak,
+    )
     streak_flame = get_streak_tier(full_streak)
 
     cal = calendar.Calendar(firstweekday=6)
     month_weeks = []
-    for week in cal.monthdatescalendar(year, month):
-        week_cells = []
-        for cell_date in week:
-            if cell_date.month != month:
-                week_cells.append({'day': '', 'status': 'empty'})
-                continue
 
-            status = 'future'
-            if cell_date <= today:
-                active = [h for h in habits if is_habit_active_on(h, cell_date)]
-                if active:
-                    done_ids = completed_map.get(cell_date, set())
+    for week in cal.monthdatescalendar(year, month):
+        row = []
+        for d in week:
+            is_other_month = d.month != month
+            is_future = d > today
+            if is_other_month or is_future:
+                status = ""
+            else:
+                active = [h for h in habits if is_habit_active_on(h, d)]
+                if not active:
+                    status = ""
+                else:
+                    done_ids = completed_map.get(d, set())
                     done_count = sum(1 for h in active if h.pk in done_ids)
                     if done_count == len(active):
-                        status = 'all-done'
+                        status = "all-done"
                     elif done_count > 0:
-                        status = 'partial'
+                        status = "partial"
+                    elif d < today:
+                        status = "none-done"
                     else:
-                        status = 'none-done' if cell_date < today else 'in-progress-zero'
-                else:
-                    status = 'no-habits'
+                        status = ""
 
-            week_cells.append({
-                'day': cell_date.day,
-                'date_str': cell_date.isoformat(),
-                'is_today': cell_date == today,
-                'status': status,
+            row.append({
+                "day": d.day,
+                "is_other_month": is_other_month,
+                "is_today": d == today,
+                "is_future": is_future,
+                "status": status,
             })
-        month_weeks.append(week_cells)
+        month_weeks.append(row)
 
     context = {
         'module_title': 'Module 5: Habits',
@@ -1859,9 +2195,7 @@ def habit_page(request):
     }
     return render(request, 'dashboard/habits.html', context)
 
-# ==========================================
-# MODULE 5: HABIT TRACKER CRUD VIEWS
-# ==========================================
+
 @login_required
 @require_POST
 def toggle_habit_checkin(request, pk):
@@ -1954,7 +2288,10 @@ def toggle_habit_checkin(request, pk):
             else:
                 break
 
-        personal_best = max([getattr(h, 'longest_streak', 0) for h in habits] + [full_streak])
+        personal_best = max(
+            compute_longest_full_streak(habits, completed_map, today),
+            full_streak,
+        )
 
         if today_total == 0:
             today_cal_status = 'no-habits'
@@ -1981,6 +2318,38 @@ def toggle_habit_checkin(request, pk):
 
     return redirect('habit_page')
 
+def compute_longest_full_streak(habits, completed_map, today):
+    if not habits:
+        return 0
+
+    start_dates = []
+    for h in habits:
+        s = getattr(h, 'start_date', None)
+        if not s and h.created_at:
+            s = h.created_at.date() if hasattr(h.created_at, 'date') else h.created_at
+        if s:
+            start_dates.append(s)
+
+    if not start_dates:
+        return 0
+
+    best_streak = 0
+    running_streak = 0
+    cursor = min(start_dates)
+
+    while cursor <= today:
+        active = [h for h in habits if is_habit_active_on(h, cursor)]
+        if active:
+            done_ids = completed_map.get(cursor, set())
+            if all(h.pk in done_ids for h in active):
+                running_streak += 1
+                if running_streak > best_streak:
+                    best_streak = running_streak
+            elif cursor < today:
+                running_streak = 0
+        cursor += timedelta(days=1)
+
+    return best_streak
 
 @login_required
 def add_habit(request):
@@ -2061,6 +2430,7 @@ def edit_habit(request, pk):
     messages.success(request, f'Habit "{habit.name}" updated successfully.')
     return redirect('habit_page')
 
+
 @login_required
 def delete_habit(request, pk):
     if request.method == 'POST':
@@ -2068,51 +2438,6 @@ def delete_habit(request, pk):
         habit.delete()
         messages.success(request, 'Habit deleted.')
     return redirect('habit_page')
-
-
-# ==========================================
-# MODULE 3: TASK MANAGEMENT CRUD VIEWS
-# ==========================================
-@login_required
-def task_list(request):
-    tasks = Task.objects.filter(user=request.user)
-    return render(request, 'dashboard/task_list.html', {'tasks': tasks})
-
-
-@login_required
-def task_create(request):
-    if request.method == 'POST':
-        form = TaskForm(request.POST)
-        if form.is_valid():
-            task = form.save(commit=False)
-            task.user = request.user
-            task.save()
-            return redirect('task_list')
-    else:
-        form = TaskForm()
-    return render(request, 'dashboard/task_form.html', {'form': form, 'title': 'New Task'})
-
-
-@login_required
-def task_update(request, pk):
-    task = get_object_or_404(Task, pk=pk, user=request.user)
-    if request.method == 'POST':
-        form = TaskForm(request.POST, instance=task)
-        if form.is_valid():
-            form.save()
-            return redirect('task_list')
-    else:
-        form = TaskForm(instance=task)
-    return render(request, 'dashboard/task_form.html', {'form': form, 'title': 'Edit Task'})
-
-
-@login_required
-def task_delete(request, pk):
-    task = get_object_or_404(Task, pk=pk, user=request.user)
-    if request.method == 'POST':
-        task.delete()
-        return redirect('task_list')
-    return render(request, 'dashboard/task_confirm_delete.html', {'task': task})
 
 
 # ==========================================
@@ -2178,7 +2503,7 @@ SUBSCRIPTION_BRANDS = {
     'twitch':      {'domain': 'twitch.tv',          'bg': '#9146ff', 'color': '#ffffff', 'label': 'TW'},
 
     # Music & Audio
-    'spotify':     {'domain': 'open.spotify.com',        'bg': '#191414', 'color': '#1ed760', 'label': 'S'},
+    'spotify':     {'domain': 'open.spotify.com',   'bg': '#191414', 'color': '#1ed760', 'label': 'S'},
     'apple music': {'domain': 'music.apple.com',    'bg': '#fa243c', 'color': '#ffffff', 'label': '♪'},
     'joox':        {'domain': 'joox.com',           'bg': '#10b981', 'color': '#ffffff', 'label': 'JOOX'},
     'tidal':       {'domain': 'tidal.com',          'bg': '#09090b', 'color': '#ffffff', 'label': 'TD'},
@@ -2243,14 +2568,16 @@ def get_subscription_brand(service_name):
         if key in clean:
             brand = SUBSCRIPTION_BRANDS[key].copy()
             brand['logo_url'] = f"https://www.google.com/s2/favicons?domain={brand['domain']}&sz=128"
+            brand['url'] = f"https://{brand['domain']}"
             return brand
 
-    # Automatic fallback: if user types "slack" or "trello", try "<word>.com"
     first_word = re.sub(r'[^a-z0-9]', '', clean.split()[0]) if clean else ''
-    logo_url = f"https://www.google.com/s2/favicons?domain={first_word}.com&sz=128" if len(first_word) >= 3 else ''
+    domain = f"{first_word}.com" if len(first_word) >= 3 else ''
+    logo_url = f"https://www.google.com/s2/favicons?domain={domain}&sz=128" if domain else ''
 
     return {
-        'domain': '',
+        'domain': domain,
+        'url': f"https://{domain}" if domain else '',
         'logo_url': logo_url,
         'bg': 'rgba(56, 189, 248, 0.18)',
         'color': '#38bdf8',
@@ -2336,11 +2663,23 @@ def add_subscription(request):
     user_settings, _ = UserSettings.objects.get_or_create(user=request.user)
     default_currency = (getattr(user_settings, 'currency', 'MYR') or 'MYR').upper()
 
-    service_name = request.POST.get('service_name', '').strip()
+    service_name = re.sub(r'\s+', ' ', request.POST.get('service_name', '')).strip()
     raw_cost = request.POST.get('cost', '0').strip()
     currency = request.POST.get('currency', default_currency).strip().upper()
     billing_cycle = request.POST.get('billing_cycle', 'MONTHLY').strip().upper()
     date_str = request.POST.get('next_billing_date', '').strip()
+
+    if not service_name:
+        messages.error(request, 'Service name cannot be empty.')
+        return redirect('subscription_page')
+
+    if Subscription.objects.filter(
+        user=request.user,
+        is_active=True,
+        service_name__iexact=service_name,
+    ).exists():
+        messages.error(request, f'You already have an active "{service_name}" subscription.')
+        return redirect('subscription_page')
 
     if currency not in CURRENCY_SYMBOLS:
         currency = default_currency
@@ -2357,7 +2696,7 @@ def add_subscription(request):
     except ValueError:
         next_date = today
 
-    if service_name and cost_val > 0:
+    if cost_val > 0:
         Subscription.objects.create(
             user=request.user,
             service_name=service_name,
@@ -2374,14 +2713,25 @@ def add_subscription(request):
 @require_POST
 def edit_subscription(request, pk):
     sub = get_object_or_404(Subscription, pk=pk, user=request.user)
-    service_name = request.POST.get('service_name', '').strip()
+    service_name = re.sub(r'\s+', ' ', request.POST.get('service_name', '')).strip()
     raw_cost = request.POST.get('cost', '').strip()
     currency = request.POST.get('currency', '').strip().upper()
     billing_cycle = request.POST.get('billing_cycle', '').strip().upper()
     date_str = request.POST.get('next_billing_date', '').strip()
 
-    if service_name:
-        sub.service_name = service_name
+    if not service_name:
+        messages.error(request, 'Service name cannot be empty.')
+        return redirect('subscription_page')
+
+    if Subscription.objects.filter(
+        user=request.user,
+        is_active=True,
+        service_name__iexact=service_name,
+    ).exclude(pk=sub.pk).exists():
+        messages.error(request, f'You already have an active "{service_name}" subscription.')
+        return redirect('subscription_page')
+
+    sub.service_name = service_name
     if raw_cost:
         try:
             amt = Decimal(raw_cost)
