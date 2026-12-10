@@ -1045,10 +1045,10 @@
 
     <div class="donut-wrap">
       <svg class="donut-svg" viewBox="0 0 110 110">
-        <circle cx="55" cy="55" r="42" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14" />
+        <circle cx="55" cy="55" r="42" fill="none" stroke="var(--ctrl-border)" stroke-width="14" />
         {% if category_segments %}
           {% for seg in category_segments %}
-          <circle cx="55" cy="55" r="42" fill="none" stroke="{{ seg.color }}" stroke-width="14"
+          <circle cx="55" cy="55" r="42" fill="none" stroke="{{ seg.color|default:'#34d399' }}" stroke-width="14"
                   stroke-dasharray="{{ seg.dash }} 263.9" stroke-dashoffset="{{ seg.offset }}" />
           {% endfor %}
         {% endif %}

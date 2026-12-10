@@ -1427,6 +1427,51 @@
   const TASKS_STORE_KEY = `lifeflow_account_tasks_${CURRENT_ACCOUNT_KEY}`;
   const ACTIVE_TASKS_KEY = `lifeflow_account_active_focus_${CURRENT_ACCOUNT_KEY}`;
   const SELECTED_TIMER_TASK_KEY = `lifeflow_account_selected_timer_${CURRENT_ACCOUNT_KEY}`;
+  const FOCUS_TIMER_STATE_KEY = `lifeflow_focus_timer_state_${CURRENT_ACCOUNT_KEY}`;
+
+  function saveFocusTimerState(runningOverride = null) {
+    const running = runningOverride !== null ? Boolean(runningOverride) : Boolean(isRunning);
+    localStorage.setItem(
+      FOCUS_TIMER_STATE_KEY,
+      JSON.stringify({
+        running,
+        lastSyncMs: Date.now(),
+        activeTaskIds: activeTasks.map(String),
+        selectedTaskId: selectedDisplayTaskId ? String(selectedDisplayTaskId) : null,
+      })
+    );
+  }
+
+  function settleElapsedTime(syncBackend = false) {
+    let rawState = null;
+    try {
+      rawState = JSON.parse(localStorage.getItem(FOCUS_TIMER_STATE_KEY) || "null");
+    } catch {}
+
+    if (!rawState || !rawState.running || !rawState.lastSyncMs) return false;
+
+    const nowMs = Date.now();
+    const elapsedSec = Math.floor((nowMs - Number(rawState.lastSyncMs)) / 1000);
+    if (elapsedSec <= 0) return false;
+
+    const activeSet = new Set((rawState.activeTaskIds || []).map(String));
+    let mutated = false;
+
+    tasksData.forEach((t) => {
+      if (activeSet.has(String(t.id)) && t.status === "IN_PROGRESS") {
+        t.seconds = (Number(t.seconds) || 0) + elapsedSec;
+        mutated = true;
+      }
+    });
+
+    rawState.lastSyncMs = Number(rawState.lastSyncMs) + elapsedSec * 1000;
+    localStorage.setItem(FOCUS_TIMER_STATE_KEY, JSON.stringify(rawState));
+
+    if (mutated) {
+      saveTasksStore(syncBackend, Boolean(syncBackend));
+    }
+    return mutated;
+  }
 
   let tasksData = [];
   let activeTasks = [];
@@ -1486,7 +1531,7 @@
   }
 
   let syncDebounceTimer = null;
-  function saveTasksStore(immediateSync = true) {
+  function saveTasksStore(immediateSync = true, useKeepalive = false) {
     localStorage.setItem(TASKS_STORE_KEY, JSON.stringify(tasksData));
 
     if (!immediateSync) return;
@@ -1499,6 +1544,7 @@
           "X-CSRFToken": getCsrfToken(),
         },
         body: JSON.stringify({ tasks: tasksData }),
+        keepalive: Boolean(useKeepalive),
       })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
@@ -2468,18 +2514,38 @@
   }
 
   function deleteTaskById(e, taskId) {
-    e.preventDefault();
-    e.stopPropagation();
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     const task = getTaskById(taskId);
     closeAllTaskActionMenus();
     if (!task) return;
 
     const deletedTitle = task.title;
-    removeTaskFromTimer(taskId);
-    tasksData = tasksData.filter((t) => String(t.id) !== String(taskId));
-    saveTasksStore(true);
-    filterAndSortKanban();
-    showTaskFlashBanner(`Deleted "${deletedTitle}".`);
+    const targetId = String(task.id);
+
+    if (typeof window.openDeleteConfirmModal === "function") {
+      window.openDeleteConfirmModal({
+        title: "Delete Task",
+        prefix: "Are you sure you want to delete",
+        name: deletedTitle,
+        btnLabel: "Delete",
+        onConfirm: () => {
+          removeTaskFromTimer(targetId);
+          tasksData = tasksData.filter((t) => String(t.id) !== targetId);
+          saveTasksStore(true);
+          filterAndSortKanban();
+          showTaskFlashBanner(`Deleted "${deletedTitle}".`);
+        },
+      });
+    } else {
+      removeTaskFromTimer(targetId);
+      tasksData = tasksData.filter((t) => String(t.id) !== targetId);
+      saveTasksStore(true);
+      filterAndSortKanban();
+      showTaskFlashBanner(`Deleted "${deletedTitle}".`);
+    }
   }
 
   function transitionTaskToStatus(taskId, targetStatus) {
@@ -2698,6 +2764,8 @@
   function startTimerLoop() {
     if (timerInterval) clearInterval(timerInterval);
     isRunning = true;
+    saveFocusTimerState(true);
+    saveTasksStore(true);
     document.getElementById("timerMainBtn").textContent = "Pause";
     document.getElementById("timerPlayIcon").className = "fa-solid fa-pause";
     document.getElementById("timerResetBtn").style.display = "inline-flex";
@@ -2721,6 +2789,7 @@
         const t = getTaskById(id);
         if (t) {
           t.seconds = (Number(t.seconds) || 0) + 1;
+          saveFocusTimerState(true);
         }
       });
 
@@ -2739,6 +2808,7 @@
       timerInterval = null;
     }
     isRunning = false;
+    saveFocusTimerState(false);
     saveTasksStore(true);
     document.getElementById("timerMainBtn").textContent = activeTasks.length ? "Resume" : "Start";
     document.getElementById("timerPlayIcon").className = "fa-solid fa-play";
@@ -2798,8 +2868,27 @@
     renderTimerUI();
   }
 
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      settleElapsedTime(true);
+    } else {
+      settleElapsedTime(false);
+      renderTimerUI();
+    }
+  });
+
+  window.addEventListener("pagehide", () => {
+    settleElapsedTime(true);
+  });
+
   (function initPage() {
     loadTasksStore();
+    let savedTimerState = null;
+    try {
+      savedTimerState = JSON.parse(localStorage.getItem(FOCUS_TIMER_STATE_KEY) || "null");
+    } catch {}
+
+    settleElapsedTime(false);
     try {
       const saved = JSON.parse(localStorage.getItem(ACTIVE_TASKS_KEY) || "[]");
       if (Array.isArray(saved)) {
@@ -2809,8 +2898,12 @@
         });
         saveActiveTasks();
         if (activeTasks.length > 0) {
-          document.getElementById("timerMainBtn").textContent = "Resume";
-          document.getElementById("timerResetBtn").style.display = "inline-flex";
+          if (savedTimerState && savedTimerState.running) {
+            startTimerLoop();
+          } else {
+            document.getElementById("timerMainBtn").textContent = "Resume";
+            document.getElementById("timerResetBtn").style.display = "inline-flex";
+          }
         }
       }
     } catch {}

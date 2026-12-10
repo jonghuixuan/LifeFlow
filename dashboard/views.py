@@ -341,6 +341,85 @@ def dashboard_home(request):
     }
     return render(request, 'dashboard/index.html', context)
 
+@login_required
+def global_search(request):
+    q = (request.GET.get('q') or '').strip()
+    if not q:
+        return JsonResponse({'query': q, 'results': []})
+
+    results = []
+
+    for t in (
+        Task.objects.filter(user=request.user, title__icontains=q)[:4]
+        | Task.objects.filter(user=request.user, subject__icontains=q)[:4]
+    ):
+        results.append({
+            'module': 'Tasks',
+            'title': t.title,
+            'subtitle': t.subject or t.get_status_display(),
+            'url': reverse('task_page'),
+        })
+
+    for h in Habit.objects.filter(user=request.user, name__icontains=q)[:4]:
+        results.append({
+            'module': 'Habits',
+            'title': h.name,
+            'subtitle': format_habit_frequency(h),
+            'url': reverse('habit_page'),
+        })
+
+    for m in (
+        MoodEntry.objects.filter(user=request.user, journal_text__icontains=q)
+        .order_by('-date')[:4]
+    ):
+        results.append({
+            'module': 'Mood',
+            'title': m.date.strftime('%b %d, %Y'),
+            'subtitle': m.journal_text[:70],
+            'url': f"{reverse('mood_page')}?date={m.date.isoformat()}",
+        })
+
+    for tx in (
+        Transaction.objects.filter(user=request.user, title__icontains=q).order_by('-date')[:4]
+        | Transaction.objects.filter(user=request.user, category__icontains=q).order_by('-date')[:4]
+    ):
+        results.append({
+            'module': 'Finance',
+            'title': tx.title,
+            'subtitle': f"{tx.category} • {tx.amount}",
+            'url': reverse('finance_page'),
+        })
+
+    for f in (
+        FitnessLog.objects.filter(user=request.user, activity_name__icontains=q)
+        .order_by('-date')[:4]
+    ):
+        results.append({
+            'module': 'Fitness',
+            'title': f.activity_name,
+            'subtitle': f"{f.duration_minutes} mins • {f.calories_burned} kcal",
+            'url': reverse('fitness_page'),
+        })
+
+    for s in Subscription.objects.filter(
+        user=request.user, is_active=True, service_name__icontains=q
+    )[:4]:
+        results.append({
+            'module': 'Subscriptions',
+            'title': s.service_name,
+            'subtitle': f"{s.currency} {s.cost} / {s.billing_cycle.lower()}",
+            'url': reverse('subscription_page'),
+        })
+
+    seen = set()
+    unique_results = []
+    for item in results:
+        key = (item['module'], item['title'], item['url'])
+        if key not in seen:
+            seen.add(key)
+            unique_results.append(item)
+
+    return JsonResponse({'query': q, 'results': unique_results[:12]})
 
 @login_required
 def notifications_page(request):

@@ -662,7 +662,8 @@
             },
             y: {
               min: 0,
-              max: 5,
+              suggestedMax: 5.5,
+              grace: "10%",
               grid: {
                 color: (ctx) => (ctx.tick.value === 0 ? "transparent" : gridColor),
               },
