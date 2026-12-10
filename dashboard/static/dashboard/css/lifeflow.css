@@ -506,6 +506,27 @@ html[data-theme="light"] .sidebar-link.active .sidebar-icon-wrap img {
   flex: 1;
 }
 
+.top-icon-btn.notif-bell-btn {
+  position: relative;
+}
+
+.notif-unread-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 2px var(--bg-main);
+  display: none;
+  pointer-events: none;
+}
+
+.notif-unread-dot.show {
+  display: block;
+}
+
 .mobile-menu-btn {
   display: none;
   background: var(--ctrl-bg);

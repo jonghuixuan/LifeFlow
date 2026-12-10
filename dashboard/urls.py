@@ -3,6 +3,7 @@ from . import views
 
 urlpatterns = [
     # Main Dashboard & Authentication Routes
+    path('search/', views.global_search, name='global_search'),
     path('', views.workspace_hub, name='workspace_hub'),
     path('home/', views.dashboard_home, name='dashboard_home'),
     path('login/', views.login_view, name='login_view'),

@@ -675,6 +675,40 @@
     .mood-face-btn { width: 42px; height: 42px; }
     .mood-face-btn img { width: 40px; height: 40px; }
   }
+  html:not([data-theme="dark"]) .mood-day-btn.mood-1 {
+    background: rgba(239, 68, 68, 0.22);
+    color: #b91c1c;
+    font-weight: 600;
+  }
+
+  html:not([data-theme="dark"]) .mood-day-btn.mood-2 {
+    background: rgba(249, 115, 22, 0.24);
+    color: #c2410c;
+    font-weight: 600;
+  }
+
+  html:not([data-theme="dark"]) .mood-day-btn.mood-3 {
+    background: rgba(234, 179, 8, 0.26);
+    color: #854d0e;
+    font-weight: 600;
+  }
+
+  html:not([data-theme="dark"]) .mood-day-btn.mood-4 {
+    background: rgba(132, 204, 22, 0.25);
+    color: #3f6212;
+    font-weight: 600;
+  }
+
+  html:not([data-theme="dark"]) .mood-day-btn.mood-5 {
+    background: rgba(34, 197, 94, 0.24);
+    color: #15803d;
+    font-weight: 600;
+  }
+
+  html:not([data-theme="dark"]) .mood-day-btn.selected {
+    border-color: #ca8a04;
+    box-shadow: 0 0 0 2px rgba(202, 138, 4, 0.28);
+  }
 </style>
 {% endblock %}
 
@@ -721,20 +755,14 @@
 
       <div class="mood-gauge-wrap">
         <svg class="mood-gauge-svg" viewBox="0 0 160 160">
-          <defs>
-            <linearGradient id="moodRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#34d399" />
-              <stop offset="100%" stop-color="#2dd4bf" />
-            </linearGradient>
-          </defs>
-          <circle cx="80" cy="80" r="66" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14" />
+          <circle cx="80" cy="80" r="66" fill="none" stroke="var(--ctrl-border)" stroke-width="14" />
           <circle
             id="moodInsightArc"
             cx="80"
             cy="80"
             r="66"
             fill="none"
-            stroke="url(#moodRingGrad)"
+            stroke="#34d399"
             stroke-width="14"
             stroke-linecap="round"
             stroke-dasharray="414.69"
