@@ -341,6 +341,7 @@ def dashboard_home(request):
     }
     return render(request, 'dashboard/index.html', context)
 
+
 @login_required
 def global_search(request):
     q = (request.GET.get('q') or '').strip()
@@ -420,6 +421,7 @@ def global_search(request):
             unique_results.append(item)
 
     return JsonResponse({'query': q, 'results': unique_results[:12]})
+
 
 @login_required
 def notifications_page(request):
@@ -513,6 +515,7 @@ def notifications_page(request):
                     "action_url": "habit_page",
                     "action_label": "Go to Habits",
                 })
+
         # 4. Upcoming & Overdue Subscription Alerts
         sub_window = getattr(user_settings, 'sub_reminder_days', 5) or 5
         active_subs = Subscription.objects.filter(
@@ -777,6 +780,15 @@ FINANCE_EXPENSE_CATEGORIES = [
     'Others',
 ]
 
+RECEIPT_ERROR_MESSAGES = {
+    'blurry': 'Receipt image is too blurry to read. Please upload a clearer, sharper photo.',
+    'destroyed': 'Receipt appears torn, crumpled, faded, or damaged. Please enter details manually.',
+    'cropped': 'Part of the receipt (merchant or total) is cut off. Please capture the full receipt.',
+    'low_light': 'Receipt photo is too dark or washed out by glare. Please retake in better lighting.',
+    'not_receipt': 'No receipt detected in this image. Please upload a valid receipt photo.',
+    'unreadable': 'Could not read receipt details (blurry, damaged, or faded). Please fill in manually.',
+}
+
 _EASYOCR_READER = None
 
 
@@ -788,11 +800,34 @@ def get_easyocr_reader():
     return _EASYOCR_READER
 
 
-def _prepare_receipt_image(uploaded_file, max_dim=1024):
+def _prepare_receipt_image(uploaded_file, max_dim=1800):
     img = ImageOps.exif_transpose(Image.open(uploaded_file)).convert('RGB')
     if max(img.size) > max_dim:
         img.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
     return img
+
+
+def _check_image_quality(img):
+    """Basic brightness & sharpness check before running local OCR."""
+    try:
+        import numpy as np
+        gray = np.asarray(img.convert('L'), dtype=np.float32)
+        mean_brightness = float(gray.mean())
+        if mean_brightness < 35 or mean_brightness > 248:
+            return 'low_light'
+
+        laplacian = (
+            gray[:-2, 1:-1]
+            + gray[2:, 1:-1]
+            + gray[1:-1, :-2]
+            + gray[1:-1, 2:]
+            - 4.0 * gray[1:-1, 1:-1]
+        )
+        if float(laplacian.var()) < 18.0:
+            return 'blurry'
+    except Exception:
+        pass
+    return None
 
 
 def parse_receipt_with_gemini(uploaded_file, fallback_date):
@@ -801,14 +836,24 @@ def parse_receipt_with_gemini(uploaded_file, fallback_date):
         return None
 
     client = genai.Client(api_key=api_key)
-    img = _prepare_receipt_image(uploaded_file, max_dim=1024)
+    img = _prepare_receipt_image(uploaded_file, max_dim=1800)
 
     prompt = f"""
-    Read the text and logo at the top of this receipt image to identify the merchant/store name, total amount, category, and date.
-    Do NOT use any filename—extract strictly from the receipt image itself.
+    Inspect this image and extract receipt details if it is a readable receipt.
+    Do NOT use any filename—extract strictly from the image itself.
+
+    First check if the image can be read reliably:
+    - If the text is out of focus or motion-blurred, set "readable": false and "reason": "blurry".
+    - If the receipt paper is torn, shredded, crumpled, stained, ink-faded, or physically destroyed so key text is missing, set "readable": false and "reason": "destroyed".
+    - If the merchant header or total amount is cut off outside the frame, set "readable": false and "reason": "cropped".
+    - If the image is too dark, shadowed, or overexposed/glaring to read, set "readable": false and "reason": "low_light".
+    - If the image is NOT a receipt or invoice (e.g., selfie, scenery, random object, blank screen), set "readable": false and "reason": "not_receipt".
+
     Return ONLY valid JSON with these exact keys:
+    - "readable": boolean (true if at least the merchant name OR total amount can be read, false otherwise)
+    - "reason": string ("ok" if readable, otherwise one of: "blurry", "destroyed", "cropped", "low_light", "not_receipt", "unreadable")
     - "title": Merchant, restaurant, or store name shown on the receipt (string, e.g., "McDonald's", "Lotus's", "99 Speedmart", or "" if unreadable)
-    - "amount": Final total paid as a number (e.g., 24.50)
+    - "amount": Final total paid as a number (e.g., 24.50, or 0 if unreadable)
     - "category": Closest match from {json.dumps(FINANCE_EXPENSE_CATEGORIES)}
     - "date": Receipt date in YYYY-MM-DD format (use "{fallback_date.isoformat()}" if unreadable)
     """
@@ -864,17 +909,25 @@ def _extract_merchant_from_ocr(ocr_results):
 
 
 def parse_receipt_locally(uploaded_file, fallback_date):
-    """Fallback local OCR parser when GEMINI_API_KEY is not configured."""
+    """Fallback local OCR parser when GEMINI_API_KEY is not configured or unavailable."""
     try:
         import numpy as np
 
-        img = _prepare_receipt_image(uploaded_file, max_dim=1024)
+        img = _prepare_receipt_image(uploaded_file, max_dim=1800)
+        quality_issue = _check_image_quality(img)
+        if quality_issue:
+            return {'readable': False, 'reason': quality_issue}
+
         reader = get_easyocr_reader()
         ocr_results = reader.readtext(np.array(img), detail=1, paragraph=False)
+        if not ocr_results:
+            return {'readable': False, 'reason': 'not_receipt'}
+
+        avg_conf = sum(item[2] for item in ocr_results) / len(ocr_results)
         lines = [item[1] for item in ocr_results]
         full_text = '\n'.join(lines)
     except Exception:
-        return {}
+        return {'readable': False, 'reason': 'unreadable'}
 
     # 1. Merchant Name scanned strictly from receipt text
     title = _extract_merchant_from_ocr(ocr_results)
@@ -896,6 +949,10 @@ def parse_receipt_locally(uploaded_file, fallback_date):
         ]
         if amounts:
             amount = f"{max(amounts):.2f}"
+
+    if not title and not amount:
+        reason = 'blurry' if avg_conf < 0.35 else 'destroyed'
+        return {'readable': False, 'reason': reason}
 
     # 3. Date (YYYY-MM-DD, YYYY/MM/DD, or DD/MM/YYYY)
     tx_date = fallback_date.isoformat()
@@ -923,6 +980,8 @@ def parse_receipt_locally(uploaded_file, fallback_date):
         category = 'Daily Uses'
 
     return {
+        'readable': True,
+        'reason': 'ok',
         'title': title[:150],
         'amount': amount,
         'category': category,
@@ -1033,7 +1092,11 @@ def finance_page(request):
         elif action == 'upload_receipt':
             receipt_file = request.FILES.get('receipt')
             if not receipt_file:
-                return JsonResponse({'ok': False, 'error': 'No receipt file uploaded.'}, status=400)
+                return JsonResponse({
+                    'ok': False,
+                    'reason': 'no_file',
+                    'error': 'No receipt file uploaded.',
+                })
 
             result = {
                 'title': '',
@@ -1043,22 +1106,55 @@ def finance_page(request):
             }
 
             try:
-                parsed = parse_receipt_with_gemini(receipt_file, today)
+                parsed = None
+                try:
+                    parsed = parse_receipt_with_gemini(receipt_file, today)
+                except Exception as gemini_exc:
+                    print(f"[Gemini Receipt Scan Error] {gemini_exc}")
+                    parsed = None
+
                 if not parsed:
                     receipt_file.seek(0)
                     parsed = parse_receipt_locally(receipt_file, today)
 
-                if parsed:
-                    if parsed.get('title'):
-                        result['title'] = str(parsed['title']).strip()[:150]
-                    if parsed.get('amount') not in (None, '', 0, '0', '0.00'):
-                        result['amount'] = f"{Decimal(str(parsed['amount'])):.2f}"
-                    if parsed.get('category') in FINANCE_EXPENSE_CATEGORIES:
-                        result['category'] = parsed['category']
-                    if parsed.get('date'):
-                        result['date'] = str(parsed['date'])[:10]
+                if not parsed or parsed.get('readable') is False:
+                    reason = (parsed or {}).get('reason', 'unreadable')
+                    if reason not in RECEIPT_ERROR_MESSAGES:
+                        reason = 'unreadable'
+                    return JsonResponse({
+                        'ok': False,
+                        'reason': reason,
+                        'error': RECEIPT_ERROR_MESSAGES[reason],
+                    })
+
+                if parsed.get('title'):
+                    result['title'] = str(parsed['title']).strip()[:150]
+                if parsed.get('amount') not in (None, '', 0, '0', '0.00'):
+                    try:
+                        amt_dec = Decimal(str(parsed['amount']))
+                        if amt_dec > 0:
+                            result['amount'] = f"{amt_dec:.2f}"
+                    except (InvalidOperation, ValueError):
+                        pass
+                if parsed.get('category') in FINANCE_EXPENSE_CATEGORIES:
+                    result['category'] = parsed['category']
+                if parsed.get('date'):
+                    result['date'] = str(parsed['date'])[:10]
+
+                if not result['title'] and not result['amount']:
+                    return JsonResponse({
+                        'ok': False,
+                        'reason': 'unreadable',
+                        'error': RECEIPT_ERROR_MESSAGES['unreadable'],
+                    })
+
             except Exception as exc:
                 print(f"[Receipt Scan Error] {exc}")
+                return JsonResponse({
+                    'ok': False,
+                    'reason': 'unreadable',
+                    'error': RECEIPT_ERROR_MESSAGES['unreadable'],
+                })
 
             return JsonResponse({'ok': True, 'data': result})
 
@@ -1068,10 +1164,6 @@ def finance_page(request):
     month_start = today.replace(day=1)
     prev_month_end = month_start - timedelta(days=1)
     prev_month_start = prev_month_end.replace(day=1)
-
-    monthly_spending = Decimal('0.00')
-    prev_month_spending = Decimal('0.00')
-    category_totals = {}
 
     monthly_income = Decimal('0.00')
     monthly_spending = Decimal('0.00')
@@ -2373,6 +2465,7 @@ def toggle_habit_checkin(request, pk):
 
     return redirect('habit_page')
 
+
 def compute_longest_full_streak(habits, completed_map, today):
     if not habits:
         return 0
@@ -2405,6 +2498,7 @@ def compute_longest_full_streak(habits, completed_map, today):
         cursor += timedelta(days=1)
 
     return best_streak
+
 
 @login_required
 def add_habit(request):
