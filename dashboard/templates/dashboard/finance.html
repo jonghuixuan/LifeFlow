@@ -1972,23 +1972,60 @@
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
   (function () {
+    function getTodayLocalISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
     const recordDatePicker = flatpickr("#recordDatePicker", {
       altInput: true,
       altFormat: "d/m/Y",
       altInputClass: "lf-input",
       dateFormat: "Y-m-d",
       defaultDate: "today",
+      maxDate: "today", // Disables future dates in the calendar
       allowInput: true,
       disableMobile: true,
       static: true,
       position: "above",
       monthSelectorType: "static",
       appendTo: document.querySelector("#addRecordModal .lf-date-wrap"),
+      onChange: function (selectedDates, dateStr, fp) {
+        if (dateStr && dateStr > getTodayLocalISO()) {
+          fp.clear(false);
+          showLfValidationToast(
+            "Future dates are invalid. Please select today or an earlier date.",
+            fp.altInput || fp.input,
+            2200
+          );
+        }
+      },
       onReady: function (_, __, fp) {
         if (fp.altInput) {
           fp.altInput.addEventListener("input", () => {
             if (!fp.altInput.value.trim()) {
               fp.clear(false);
+            }
+          });
+
+          fp.altInput.addEventListener("blur", () => {
+            const raw = fp.altInput.value.trim();
+            if (!raw) return;
+
+            const match = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            if (match) {
+              const iso = `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
+              if (iso > getTodayLocalISO()) {
+                fp.clear(false);
+                showLfValidationToast(
+                  "Future dates are invalid. Please select today or an earlier date.",
+                  fp.altInput,
+                  2200
+                );
+              }
             }
           });
         }
@@ -2261,6 +2298,15 @@
             e.preventDefault();
             const label = field.closest(".lf-form-group")?.querySelector("label")?.textContent?.trim();
             showLfValidationToast(label ? `Please enter ${label}.` : "Please fill out this field.", targetInput);
+            return;
+          }
+          if (field.id === "recordDatePicker" && val > getTodayLocalISO()) {
+            e.preventDefault();
+            showLfValidationToast(
+              "Future dates are invalid. Please select today or an earlier date.",
+              targetInput,
+              2200
+            );
             return;
           }
           if (field.pattern && !new RegExp(field.pattern).test(val)) {
