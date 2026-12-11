@@ -1547,21 +1547,26 @@ def add_fitness_log(request):
 @login_required
 @require_POST
 def edit_fitness_log(request, pk):
+    today = timezone.localdate()
     log = get_object_or_404(FitnessLog, pk=pk, user=request.user)
     activity_name = request.POST.get('activity_name', '').strip()
     duration_raw = request.POST.get('duration_minutes', '').strip()
     intensity = request.POST.get('intensity', 'moderate').strip().lower()
     date_str = request.POST.get('date', '').strip()
 
+    try:
+        parsed_date = date.fromisoformat(date_str) if date_str else log.date
+        if parsed_date > today:
+            messages.error(request, 'Log date cannot be in the future.')
+            return redirect('fitness_page')
+    except ValueError:
+        parsed_date = log.date
+
     if activity_name:
         log.activity_name = activity_name
     if duration_raw.isdigit() and int(duration_raw) > 0:
         log.duration_minutes = int(duration_raw)
-    if date_str:
-        try:
-            log.date = date.fromisoformat(date_str)
-        except ValueError:
-            pass
+    log.date = parsed_date
 
     active_weight = get_user_latest_weight(request.user, fallback=65.0)
     log.calories_burned = calculate_calories_burned(
@@ -1574,7 +1579,6 @@ def edit_fitness_log(request, pk):
     log.save()
     messages.success(request, f'Workout "{log.activity_name}" updated successfully!')
     return redirect('fitness_page')
-
 
 @login_required
 @require_POST

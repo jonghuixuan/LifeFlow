@@ -1490,6 +1490,20 @@
     appendTo: document.getElementById("editWorkoutDateWrap"),
   });
 
+  const editWorkoutForm = document.getElementById("editWorkoutForm");
+  if (editWorkoutForm) {
+    editWorkoutForm.addEventListener("submit", (e) => {
+      const pickedDate = document.getElementById("editWorkoutDatePicker")?.value;
+      if (pickedDate && pickedDate > "{{ today_iso }}") {
+        e.preventDefault();
+        showLfValidationToast(
+          "Log date cannot be in the future.",
+          editWorkoutPicker.altInput || document.getElementById("editWorkoutDatePicker")
+        );
+      }
+    });
+  }
+
   // MET Calorie Auto-Calculation Engine
   const USER_DEFAULT_WEIGHT = parseFloat("{{ effective_weight }}") || 65.0;
   const MET_TABLE = {{ activity_mets_json|safe }};
