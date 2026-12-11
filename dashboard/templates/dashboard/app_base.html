@@ -992,59 +992,104 @@
   };
 
   // Global Three-Dots Action Menu Toggle (Habits, Fitness, etc.)
-  window.toggleLfActionMenu = function (e, btn) {
-    e.stopPropagation();
-    const wrap = btn.closest(".lf-action-menu-wrap");
-    const dropdown = wrap?.querySelector(".lf-action-dropdown");
-    const row = btn.closest(".habit-row, .workout-item");
-    if (!dropdown) return;
+  let activeLfActionDropdown = null;
 
-    const isOpen = dropdown.classList.contains("open");
+function closeAllLfActionMenus() {
+  if (activeLfActionDropdown) {
+    const menu = activeLfActionDropdown;
+    activeLfActionDropdown = null;
 
-    document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
-      menu.classList.remove("open");
-      menu.closest(".habit-row, .workout-item")?.classList.remove("menu-open");
-    });
+    menu.classList.remove("open");
+    menu.style.position = "";
+    menu.style.left = "";
+    menu.style.top = "";
+    menu.style.right = "";
+    menu.style.bottom = "";
+    menu.style.zIndex = "";
 
-    if (!isOpen) {
-      const btnRect = btn.getBoundingClientRect();
-      const menuWidth = 140;
-
-      dropdown.style.position = "fixed";
-      dropdown.style.right = "auto";
-      dropdown.style.bottom = "auto";
-      dropdown.style.left = `${Math.max(12, btnRect.right - menuWidth)}px`;
-
-      if (window.innerHeight - btnRect.bottom < 110) {
-        dropdown.style.top = `${btnRect.top - 92}px`;
-      } else {
-        dropdown.style.top = `${btnRect.bottom + 6}px`;
-      }
-
-      dropdown.classList.add("open");
-      row?.classList.add("menu-open");
+    const originWrap = menu._originWrap;
+    if (originWrap && menu.parentElement !== originWrap) {
+      originWrap.appendChild(menu);
     }
-  };
 
-  window.toggleWorkoutMenu = window.toggleLfActionMenu;
+    const parentRow = menu._originRow || menu.closest(".habit-row, .workout-item");
+    if (parentRow) parentRow.classList.remove("menu-open");
+  }
 
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".lf-action-menu-wrap")) {
-      document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
-        menu.classList.remove("open");
-        menu.closest(".habit-row, .workout-item")?.classList.remove("menu-open");
-      });
-    }
+  document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
+    menu.classList.remove("open");
+    const parentRow = menu._originRow || menu.closest(".habit-row, .workout-item");
+    if (parentRow) parentRow.classList.remove("menu-open");
   });
+}
 
-  document.addEventListener("scroll", (e) => {
-    if (e.target !== document) {
-      document.querySelectorAll(".lf-action-dropdown.open").forEach((menu) => {
-        menu.classList.remove("open");
-        menu.closest(".habit-row, .workout-item")?.classList.remove("menu-open");
-      });
+window.toggleLfActionMenu = function (e, btn) {
+  if (e) e.stopPropagation();
+  const wrap = btn ? btn.closest(".lf-action-menu-wrap") : null;
+  const row = btn ? btn.closest(".habit-row, .workout-item") : null;
+  const dropdown =
+    wrap?.querySelector(".lf-action-dropdown") ||
+    (activeLfActionDropdown && activeLfActionDropdown._originWrap === wrap
+      ? activeLfActionDropdown
+      : null);
+
+  if (!dropdown) return;
+
+  const wasOpen =
+    dropdown.classList.contains("open") && activeLfActionDropdown === dropdown;
+
+  closeAllLfActionMenus();
+
+  if (!wasOpen && btn) {
+    const btnRect = btn.getBoundingClientRect();
+    const menuWidth = 140;
+    const menuHeight = 92;
+    const pad = 12;
+
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 768;
+
+    let left = btnRect.right - menuWidth;
+    if (!Number.isFinite(left)) left = pad;
+    left = Math.min(vw - menuWidth - pad, Math.max(pad, left));
+
+    let top = btnRect.bottom + 6;
+    if (!Number.isFinite(top)) top = pad;
+    if (top + menuHeight > vh - pad) {
+      top = btnRect.top - menuHeight - 6;
     }
-  }, true);
+    top = Math.min(vh - menuHeight - pad, Math.max(pad, top));
+
+    dropdown._originWrap = wrap;
+    dropdown._originRow = row;
+    document.body.appendChild(dropdown);
+
+    dropdown.style.position = "fixed";
+    dropdown.style.right = "auto";
+    dropdown.style.bottom = "auto";
+    dropdown.style.left = `${Math.round(left)}px`;
+    dropdown.style.top = `${Math.round(top)}px`;
+    dropdown.style.zIndex = "9999";
+
+    dropdown.classList.add("open");
+    activeLfActionDropdown = dropdown;
+    if (row) row.classList.add("menu-open");
+  }
+};
+
+window.toggleWorkoutMenu = window.toggleLfActionMenu;
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".lf-action-menu-wrap, .lf-action-dropdown")) {
+    closeAllLfActionMenus();
+  }
+});
+
+document.addEventListener("scroll", (e) => {
+  if (e.target !== document) {
+    closeAllLfActionMenus();
+  }
+}, true);
 
   document.addEventListener("DOMContentLoaded", () => {
     // Auto-bind clicks for pill bars that don't use inline onclick=""
