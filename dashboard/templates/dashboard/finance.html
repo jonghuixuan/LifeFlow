@@ -358,11 +358,53 @@
   .tx-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    flex: 1;
-    max-height: 345px;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 330px;
     overflow-y: auto;
-    padding-right: 4px;
+    overflow-x: hidden;
+    padding-right: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+  }
+
+  .tx-list::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .tx-list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .tx-list::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.32);
+    border-radius: 999px;
+  }
+
+  .tx-list::-webkit-scrollbar-thumb:hover {
+    background: rgba(56, 189, 248, 0.6);
+  }
+
+  .tx-row {
+    position: relative;
+    flex-shrink: 0; /* Prevents flexbox from squishing rows vertically */
+    overflow: hidden;
+    border-radius: 16px;
+  }
+
+  .tx-row-main {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1.5fr) minmax(0, 1fr) 0.7fr;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: transparent;
+    transform: translateX(0);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
   }
 
   .tx-empty-state {
@@ -1770,7 +1812,7 @@
         <div class="lf-form-group mb-2">
           <label>Date</label>
           <div class="lf-date-wrap">
-            <input type="text" id="recordDatePicker" name="date" class="lf-input" placeholder="DD/MM/YYYY" required />
+            <input type="text" id="recordDatePicker" name="date" class="lf-input" placeholder="DD Mon YYYY" required />
             <i class="fa-regular fa-calendar"></i>
           </div>
         </div>
@@ -1982,17 +2024,25 @@
 
     const recordDatePicker = flatpickr("#recordDatePicker", {
       altInput: true,
-      altFormat: "d/m/Y",
+      altFormat: "j M Y", // Displays as "11 Dec 2026" (use "M j, Y" for "Dec 11, 2026")
       altInputClass: "lf-input",
-      dateFormat: "Y-m-d",
+      dateFormat: "Y-m-d", // Keeps backend submission format as YYYY-MM-DD
       defaultDate: "today",
-      maxDate: "today", // Disables future dates in the calendar
+      maxDate: "today",
       allowInput: true,
       disableMobile: true,
       static: true,
       position: "above",
       monthSelectorType: "static",
       appendTo: document.querySelector("#addRecordModal .lf-date-wrap"),
+      parseDate: (datestr, format) => {
+        // Supports typing "11 Dec 2026", "Dec 11, 2026", "11/12/2026", or "2026-12-11"
+        const dmySlash = datestr.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (dmySlash) {
+          return new Date(Number(dmySlash[3]), Number(dmySlash[2]) - 1, Number(dmySlash[1]));
+        }
+        return flatpickr.parseDate(datestr, format);
+      },
       onChange: function (selectedDates, dateStr, fp) {
         if (dateStr && dateStr > getTodayLocalISO()) {
           fp.clear(false);
@@ -2005,19 +2055,19 @@
       },
       onReady: function (_, __, fp) {
         if (fp.altInput) {
+          fp.altInput.placeholder = "DD Mon YYYY";
           fp.altInput.addEventListener("input", () => {
             if (!fp.altInput.value.trim()) {
               fp.clear(false);
             }
           });
-
           fp.altInput.addEventListener("blur", () => {
             const raw = fp.altInput.value.trim();
             if (!raw) return;
 
-            const match = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-            if (match) {
-              const iso = `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
+            const parsed = fp.parseDate(raw, "j M Y");
+            if (parsed && !isNaN(parsed.getTime())) {
+              const iso = fp.formatDate(parsed, "Y-m-d");
               if (iso > getTodayLocalISO()) {
                 fp.clear(false);
                 showLfValidationToast(
@@ -2025,6 +2075,8 @@
                   fp.altInput,
                   2200
                 );
+              } else {
+                fp.setDate(parsed, false);
               }
             }
           });
@@ -2153,12 +2205,15 @@
     });
 
     // Custom Icon Category Dropdown Logic (Modal)
+    // Custom Icon Category Dropdown Logic (Modal)
     const catDropdown = document.getElementById("categoryDropdown");
     const catTrigger = document.getElementById("categoryTrigger");
     const catHiddenInput = document.getElementById("categoryHiddenInput");
     const selectedCatIcon = document.getElementById("selectedCatIcon");
     const selectedCatLabel = document.getElementById("selectedCatLabel");
     const catItems = document.querySelectorAll("#categoryMenu .cat-dropdown-item");
+
+    const INCOME_ALLOWED_CATEGORIES = ["Salary / Income", "Others"];
 
     function selectCategoryItem(item) {
       catItems.forEach((el) => el.classList.remove("active"));
@@ -2167,6 +2222,30 @@
       selectedCatIcon.src = item.dataset.icon;
       selectedCatLabel.textContent = item.dataset.value;
       catDropdown.classList.remove("open");
+    }
+
+    function syncCategoryOptionsForType(txType) {
+      catItems.forEach((item) => {
+        const isAllowed =
+          txType === "income"
+            ? INCOME_ALLOWED_CATEGORIES.includes(item.dataset.value)
+            : item.dataset.value !== "Salary / Income";
+        item.style.display = isAllowed ? "flex" : "none";
+      });
+
+      if (txType === "income") {
+        if (!INCOME_ALLOWED_CATEGORIES.includes(catHiddenInput.value)) {
+          const incomeItem = document.querySelector(
+            '#categoryMenu .cat-dropdown-item[data-value="Salary / Income"]'
+          );
+          if (incomeItem) selectCategoryItem(incomeItem);
+        }
+      } else if (catHiddenInput.value === "Salary / Income") {
+        const defaultItem = document.querySelector(
+          '#categoryMenu .cat-dropdown-item[data-value="Daily Uses"]'
+        );
+        if (defaultItem) selectCategoryItem(defaultItem);
+      }
     }
 
     catTrigger?.addEventListener("click", (e) => {
@@ -2207,17 +2286,12 @@
           val === "income" ? "fa-solid fa-arrow-trend-up" : "fa-solid fa-arrow-trend-down";
 
         typeDropdown.classList.remove("open");
-
-        if (val === "income") {
-          const incomeItem = document.querySelector('#categoryMenu .cat-dropdown-item[data-value="Salary / Income"]');
-          if (incomeItem) selectCategoryItem(incomeItem);
-        } else if (catHiddenInput.value === "Salary / Income") {
-          const defaultItem = document.querySelector('#categoryMenu .cat-dropdown-item[data-value="Daily Uses"]');
-          if (defaultItem) selectCategoryItem(defaultItem);
-        }
+        syncCategoryOptionsForType(val);
       });
     });
 
+    // Ensure initial state (Expense) hides Salary / Income on page load
+    syncCategoryOptionsForType(typeHiddenInput?.value || "expense");
     document.addEventListener("click", (e) => {
       if (txFilterDropdown && !txFilterDropdown.contains(e.target)) {
         txFilterDropdown.classList.remove("open");
@@ -2312,6 +2386,11 @@
           if (field.pattern && !new RegExp(field.pattern).test(val)) {
             e.preventDefault();
             showLfValidationToast("Please enter a valid amount (e.g., 1000.00).", targetInput);
+            return;
+          }
+          if (field.id === "recordAmountInput" && parseFloat(val) <= 0) {
+            e.preventDefault();
+            showLfValidationToast("Amount must be greater than 0.", targetInput, 2000);
             return;
           }
         }
