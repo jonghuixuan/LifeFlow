@@ -1043,6 +1043,8 @@ def finance_page(request):
                     date=tx_date,
                 )
                 messages.success(request, f'Added {tx_type} "{title}" ({amount_val:.2f}).')
+            elif amount_val <= 0:
+                messages.error(request, 'Invalid amount. Please enter an amount greater than 0.')
             return redirect('finance_page')
 
         elif action == 'edit_record':
@@ -1080,7 +1082,9 @@ def finance_page(request):
                 tx.date = tx_date
                 tx.save()
                 messages.success(request, f'Updated "{tx.title}".')
-            return redirect('finance_page')
+            elif amount_val <= 0:
+                messages.error(request, 'Invalid amount. Please enter an amount greater than 0.')
+            return redirect('finance_page') 
 
         elif action == 'delete_record':
             tx_id = request.POST.get('tx_id', '').strip()
